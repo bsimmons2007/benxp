@@ -55,6 +55,20 @@ export function localDateStr(d: Date): string {
 }
 
 /**
+ * True if `next` is exactly one calendar day after `prev` (both YYYY-MM-DD,
+ * local timezone). Uses Date.setDate calendar arithmetic rather than a raw
+ * millisecond-difference divide — a ms-diff divided by 86400000 drifts by
+ * ~1hr across a DST transition (a civil day is 23 or 25 real hours, not 24),
+ * which can misfire a strict "=== 1 day" gap check on the two days per year
+ * the clock changes. Always use this for streak/consecutive-day logic.
+ */
+export function isNextCalendarDay(prevIso: string, nextIso: string): boolean {
+  const d = new Date(prevIso + 'T12:00:00')
+  d.setDate(d.getDate() + 1)
+  return localDateStr(d) === nextIso
+}
+
+/**
  * Returns today's date as YYYY-MM-DD in local timezone.
  * Days start at 1AM — anything between midnight and 1AM still counts as "yesterday".
  */

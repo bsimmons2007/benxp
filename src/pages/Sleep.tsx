@@ -13,7 +13,7 @@ import { EditModal } from '../components/ui/EditModal'
 import { EmptyState, FirstUseTip } from '../components/ui/EmptyState'
 import { ErrorState } from '../components/ui/ErrorState'
 import { supabase } from '../lib/supabase'
-import { CHART_TOOLTIP_STYLE, today, formatDate, formatDateTooltip, localDateStr } from '../lib/utils'
+import { CHART_TOOLTIP_STYLE, today, formatDate, formatDateTooltip, localDateStr, isNextCalendarDay } from '../lib/utils'
 import { playXPGain, playPR } from '../lib/sounds'
 import type { SleepLog } from '../types'
 import { MoonIcon, CheckIcon, EditIcon, CloseIcon } from '../components/ui/Icon'
@@ -758,10 +758,7 @@ export function Sleep() {
     let best = 0, run = 0
     for (let i = 0; i < sorted.length; i++) {
       if (i === 0) { run = 1; continue }
-      const prev = new Date(sorted[i - 1] + 'T12:00:00')
-      const curr = new Date(sorted[i]     + 'T12:00:00')
-      const gap  = Math.round((curr.getTime() - prev.getTime()) / 86400000)
-      run = gap === 1 ? run + 1 : 1
+      run = isNextCalendarDay(sorted[i - 1], sorted[i]) ? run + 1 : 1
       if (run > best) best = run
     }
     return Math.max(best, run)

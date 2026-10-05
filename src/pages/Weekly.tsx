@@ -3,7 +3,7 @@ import { Card } from '../components/ui/Card'
 import { ProgressBar } from '../components/ui/ProgressBar'
 import { supabase } from '../lib/supabase'
 import { XP_RATES } from '../lib/xp'
-import { today as appToday, localDateStr } from '../lib/utils'
+import { today as appToday, localDateStr, isNextCalendarDay } from '../lib/utils'
 
 function getMondayOfWeek(date: Date): string {
   const d = new Date(date)
@@ -126,8 +126,7 @@ export function WeeklyContent() {
       let streak = activeSorted.length > 0 ? 1 : 0
       let cur = 1
       for (let i = 1; i < activeSorted.length; i++) {
-        const diff = (new Date(activeSorted[i]).getTime() - new Date(activeSorted[i - 1]).getTime()) / 86400000
-        cur = diff === 1 ? cur + 1 : 1
+        cur = isNextCalendarDay(activeSorted[i - 1], activeSorted[i]) ? cur + 1 : 1
         streak = Math.max(streak, cur)
       }
 

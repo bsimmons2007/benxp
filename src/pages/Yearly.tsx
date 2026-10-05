@@ -4,7 +4,7 @@ import { Card } from '../components/ui/Card'
 import { useStore } from '../store/useStore'
 import type { RawActivityData } from '../store/useStore'
 import { XP_RATES } from '../lib/xp'
-import { CHART_TOOLTIP_STYLE, localDateStr } from '../lib/utils'
+import { CHART_TOOLTIP_STYLE, localDateStr, isNextCalendarDay } from '../lib/utils'
 import { CalendarIcon } from '../components/ui/Icon'
 import { EmptyState } from '../components/ui/EmptyState'
 
@@ -147,10 +147,7 @@ function longestStreakInYear(activeDates: Set<string>, year: number): number {
   let best = 0, run = 0
   for (let i = 0; i < dates.length; i++) {
     if (i === 0) { run = 1 } else {
-      const prev = new Date(dates[i - 1] + 'T12:00:00')
-      const curr = new Date(dates[i]     + 'T12:00:00')
-      const gap  = Math.round((curr.getTime() - prev.getTime()) / 86400000)
-      run = gap === 1 ? run + 1 : 1
+      run = isNextCalendarDay(dates[i - 1], dates[i]) ? run + 1 : 1
     }
     if (run > best) best = run
   }

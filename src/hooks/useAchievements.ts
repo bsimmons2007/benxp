@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useStore } from '../store/useStore'
-import { localDateStr } from '../lib/utils'
+import { localDateStr, isNextCalendarDay } from '../lib/utils'
 
 export interface Badge {
   id: string
@@ -113,8 +113,7 @@ function evaluate(data: RawData): Badge[] {
     const sorted = [...new Set(dates)].sort()
     let best = 1, cur = 1
     for (let i = 1; i < sorted.length; i++) {
-      const diff = (new Date(sorted[i] + 'T12:00:00').getTime() - new Date(sorted[i - 1] + 'T12:00:00').getTime()) / 86400000
-      cur = diff === 1 ? cur + 1 : 1
+      cur = isNextCalendarDay(sorted[i - 1], sorted[i]) ? cur + 1 : 1
       best = Math.max(best, cur)
     }
     return best

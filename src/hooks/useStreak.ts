@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { useStore } from '../store/useStore'
-import { localDateStr, today as appToday } from '../lib/utils'
+import { localDateStr, today as appToday, isNextCalendarDay } from '../lib/utils'
 import { tokensEarned, getSpentDates, recordSpend } from '../lib/streakTokens'
 import { walkStreak } from '../lib/streakWalk'
 
@@ -39,8 +39,8 @@ function calcStreakPair(dates: Set<string>, todayStr: string): { cur: number; lo
   for (const d of sorted) {
     if (prev === null) { run = 1 }
     else {
-      const gap = (new Date(prev + 'T12:00:00').getTime() - new Date(d + 'T12:00:00').getTime()) / 86400000
-      run = gap === 1 ? run + 1 : 1
+      // sorted descending, so `d` is chronologically one step before `prev`
+      run = isNextCalendarDay(d, prev) ? run + 1 : 1
     }
     if (run > long) long = run
     prev = d
