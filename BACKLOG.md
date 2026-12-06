@@ -125,7 +125,7 @@ A prioritized, grounded audit of the codebase (July 2026) — every item below t
 ## Added Dec 2026 (expert review round: UX friction, a11y, product clarity)
 
 - [x] Done this round: toast a11y/timer/undo size, AA contrast tokens + test, one synced water goal, switch semantics, delete-with-Undo everywhere, shared `useModal` hook, reduced motion via `lib/motion.ts`, Home hierarchy (ring first, new-account card), ring-close moment, tutorial/onboarding rewrite, quick-log water/mood/sleep/win-loss flow, details folding on Sleep/Cardio/Mood, lift prefill, Settings advanced fold, push copy, 11px text floor, glyph cleanup.
-- [ ] **Redeploy `send-notifications`** (copy changes; PR nudge now off by default in `push.ts` and the function). Effort: S, Impact: 2.
+- [x] **Redeploy `send-notifications`** (done: v5, verify_jwt off) (copy changes; PR nudge now off by default in `push.ts` and the function). Effort: S, Impact: 2.
 - [x] **Quick-log Chess as win/loss** (draws still via the Chess page). Fortnite is also one-tap (mode + win, kills 0); placement/kills via the Fortnite page. Effort: M, Impact: 2.
 - [x] **Quick-log: confirm before discarding a half-filled form** on scrim tap (second tap discards). Effort: S, Impact: 1.
 - [x] **Workout templates sync via prefs** (`workoutTemplates`; legacy local key is read as fallback). Effort: S, Impact: 2.
