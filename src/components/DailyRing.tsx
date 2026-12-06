@@ -19,7 +19,7 @@ const SEG_META: Record<RingSegment, { label: string; Icon: IconComponent; color:
 }
 
 const chip: React.CSSProperties = {
-  padding: '6px 11px', borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: 'pointer',
+  padding: '9px 12px', minHeight: 38, borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: 'pointer',
   background: 'var(--accent-subtle)', border: '1px solid var(--accent-dim)', color: 'var(--accent)',
 }
 
@@ -111,7 +111,7 @@ export function DailyRing() {
           const { label, Icon, color } = SEG_META[s]
           const done = t[s] >= 1
           return (
-            <div key={s} className="flex items-center gap-3" style={{ minHeight: 34 }}>
+            <div key={s} className="flex items-center gap-3" style={{ minHeight: 34, flexWrap: 'wrap' }}>
               <div style={{
                 width: 30, height: 30, borderRadius: 9, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
                 background: done ? 'color-mix(in srgb, var(--green) 15%, transparent)' : 'var(--input-bg)',
@@ -119,7 +119,7 @@ export function DailyRing() {
               }}>
                 {done ? <CheckIcon size={15} color="var(--green)" /> : <Icon size={15} color={color} />}
               </div>
-              <span style={{ fontSize: 13, fontWeight: 500, flex: 1, color: done ? 'var(--text-secondary)' : 'var(--text-primary)' }}>
+              <span style={{ fontSize: 13, fontWeight: 500, flex: 1, minWidth: 90, color: done ? 'var(--text-secondary)' : 'var(--text-primary)' }}>
                 {label}
                 <span className="font-mono" style={{ marginLeft: 8, fontSize: 11, color: 'var(--text-muted)' }}>
                   {s === 'sleep' && (t.sleepHours != null ? `${t.sleepHours}h` : '')}
@@ -127,21 +127,21 @@ export function DailyRing() {
                 </span>
               </span>
               {!done && s === 'sleep' && (
-                <div className="flex gap-1.5">
+                <div className="flex gap-1.5" style={{ marginLeft: 'auto' }}>
                   {[6, 7, 8, 9].map(h => (
                     <button key={h} type="button" disabled={busy} onClick={() => logSleep(h)} className="font-mono" style={chip} aria-label={`Log ${h} hours of sleep`}>{h}h</button>
                   ))}
                 </div>
               )}
               {!done && s === 'water' && (
-                <div className="flex gap-1.5">
+                <div className="flex gap-1.5" style={{ marginLeft: 'auto' }}>
                   {[8, 16, 24].map(oz => (
                     <button key={oz} type="button" disabled={busy} onClick={() => logWater(oz)} className="font-mono" style={chip} aria-label={`Add ${oz} ounces of water`}>+{oz}</button>
                   ))}
                 </div>
               )}
               {!done && s === 'move' && (
-                <div className="flex gap-1.5">
+                <div className="flex gap-1.5" style={{ marginLeft: 'auto' }}>
                   <Link to="/lifting" style={{ ...chip, textDecoration: 'none' }}>Lift</Link>
                   <button type="button" onClick={() => openQuickLog('cardio')} style={chip}>Cardio</button>
                 </div>

@@ -1,4 +1,4 @@
-:root { --bg: #f3efe6; --card: #fbf9f4; --line: #ddd6c6; --text: #1e1b16; --muted: #7a7366; --accent: #e5443f; --green: #2f9e5b; }
+:root { --bg: #f3efe6; --card: #fbf9f4; --line: #ddd6c6; --text: #1e1b16; --muted: #7a7366; --accent: #e5443f; --green: #2f9e5b; --sleep: #818cf8; --water: #34d399; }
 * { box-sizing: border-box; }
 body { margin: 0; width: 320px; background: var(--bg); color: var(--text); font: 13px/1.4 system-ui, sans-serif; }
 #app { padding: 14px; }
@@ -9,6 +9,7 @@ h1 { font-size: 15px; margin: 0 0 2px; }
 .row .label small { font-weight: 400; color: var(--muted); margin-left: 6px; }
 .row.done .label { color: var(--muted); text-decoration: line-through; }
 button, input { font: inherit; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .chip { min-width: 34px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font-weight: 700; cursor: pointer; }
 .chip:disabled { opacity: .5; cursor: default; }
 .mood { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; margin-top: 6px; }
@@ -19,7 +20,7 @@ button, input { font: inherit; }
 .bar { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; display: flex; justify-content: space-between; }
 a, .link { color: var(--accent); text-decoration: none; background: none; border: none; cursor: pointer; padding: 0; }
 input { width: 100%; padding: 8px 10px; margin-top: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
-.primary { width: 100%; margin-top: 10px; padding: 9px; border: none; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 700; cursor: pointer; }
+.primary { width: 100%; margin-top: 10px; padding: 9px; border: none; border-radius: 8px; background: var(--accent); color: var(--card); font-weight: 700; cursor: pointer; }
 .err { color: var(--accent); margin-top: 8px; }
 #toast { position: fixed; left: 14px; right: 14px; bottom: 10px; background: var(--text); color: var(--bg); padding: 8px 12px; border-radius: 8px; display: flex; justify-content: space-between; }
 #toast[hidden] { display: none; }

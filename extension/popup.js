@@ -9,9 +9,9 @@ let lastInsert = null
 let toastTimer = null
 
 const SEG = {
-  sleep: { label: 'Sleep', color: '#6f6bd8' },
-  water: { label: 'Water', color: '#2c9bd6' },
-  move:  { label: 'Move',  color: '#e5443f' },
+  sleep: { label: 'Sleep', color: 'var(--sleep)' },
+  water: { label: 'Water', color: 'var(--water)' },
+  move:  { label: 'Move',  color: 'var(--accent)' },
 }
 
 function ringSvg() {
@@ -22,7 +22,7 @@ function ringSvg() {
     const frac = Math.min(1, ring.today[s])
     const base = `cx="38" cy="38" r="${R}" fill="none" stroke-width="7" stroke-linecap="round"`
     return `<g transform="rotate(${rot} 38 38)">
-      <circle ${base} stroke="#ddd6c6" stroke-dasharray="${arc} ${C}"/>
+      <circle ${base} stroke="var(--line)" stroke-dasharray="${arc} ${C}"/>
       <circle ${base} stroke="${SEG[s].color}" stroke-dasharray="${arc * frac} ${C}"/></g>`
   }).join('')
   return `<svg width="76" height="76" viewBox="0 0 76 76">${arcs}</svg>`

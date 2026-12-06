@@ -52,7 +52,7 @@ export function StatsOverview() {
                     aria-pressed={pinned}
                     aria-label={pinned ? `Unpin ${d.label} from Home` : `Pin ${d.label} to Home`}
                     style={{
-                      position: 'absolute', top: 6, right: 6, width: 28, height: 28, borderRadius: 8,
+                      position: 'absolute', top: 2, right: 2, width: 40, height: 40, borderRadius: 8,
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       background: 'transparent', border: 'none', cursor: full ? 'default' : 'pointer',
                       opacity: full ? 0.3 : 1,

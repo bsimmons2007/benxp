@@ -53,7 +53,7 @@ export function WeekRecap() {
               aria-pressed={which === k}
               onClick={() => setWhich(k)}
               style={{
-                padding: '5px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700, cursor: 'pointer', textTransform: 'capitalize',
+                padding: '9px 14px', borderRadius: 8, fontSize: 11, fontWeight: 700, cursor: 'pointer', textTransform: 'capitalize',
                 background: which === k ? 'var(--accent)' : 'var(--input-bg)',
                 color: which === k ? 'var(--base-bg)' : 'var(--text-muted)',
                 border: '1px solid var(--border-subtle)',

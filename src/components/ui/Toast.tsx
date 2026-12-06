@@ -43,7 +43,7 @@ export function Toast({ message, onDone, onUndo, duration }: ToastProps) {
     <div
       className="fixed left-1/2 z-50 overflow-hidden rounded-xl shadow-xl transition-all duration-280"
       style={{
-        bottom: 88,
+        bottom: 'calc(140px + env(safe-area-inset-bottom))',
         transform: `translateX(-50%) translateY(${vis ? 0 : 12}px)`,
         opacity: vis ? 1 : 0,
         background: 'var(--accent)',

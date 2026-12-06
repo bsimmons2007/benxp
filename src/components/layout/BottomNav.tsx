@@ -82,7 +82,7 @@ export function BottomNav() {
             to={tab.to}
             end={tab.to === '/'}
             className="flex flex-col items-center gap-0.5 px-1"
-            style={{ color: isActive ? 'var(--accent)' : 'var(--text-muted)', minWidth: 48, textDecoration: 'none' }}
+            style={{ color: isActive ? 'var(--accent)' : 'var(--text-tertiary)', minWidth: 48, textDecoration: 'none' }}
           >
             <span style={{
               display: 'flex', alignItems: 'center', justifyContent: 'center',

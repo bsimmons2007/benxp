@@ -406,7 +406,7 @@ export function Settings() {
               type="button"
               onClick={() => { const next = navLayout === 'v2' ? 'classic' : 'v2'; setNavLayout(next); saveNavLayout(next) }}
               className="text-xs font-semibold"
-              style={{ padding: '6px 12px', borderRadius: 8, cursor: 'pointer', background: 'var(--accent-subtle)', border: '1px solid var(--accent-dim)', color: 'var(--accent)' }}
+              style={{ padding: '10px 14px', borderRadius: 8, cursor: 'pointer', background: 'var(--accent-subtle)', border: '1px solid var(--accent-dim)', color: 'var(--accent)' }}
             >
               Switch to {navLayout === 'v2' ? 'classic' : 'new'}
             </button>
@@ -433,9 +433,9 @@ export function Settings() {
                   }}
                   className="flex-1 text-xs font-semibold"
                   style={{
-                    padding: '8px 0', borderRadius: 8, cursor: 'pointer', textTransform: 'capitalize',
+                    padding: '11px 0', borderRadius: 8, cursor: 'pointer', textTransform: 'capitalize',
                     background: on ? 'var(--accent-subtle)' : 'var(--input-bg)',
-                    border: `1px solid ${on ? 'var(--accent)' : 'var(--border)'}`,
+                    border: `1px solid ${on ? 'var(--accent)' : 'var(--border-default)'}`,
                     color: on ? 'var(--accent)' : 'var(--text-muted)',
                   }}
                 >
