@@ -161,6 +161,7 @@ type RingSeg = 'sleep' | 'water' | 'move'
 
 interface RingData {
   segments: RingSeg[]
+  goal: number
   sleep: Set<string>
   water: Map<string, number>
   move: Set<string>
@@ -168,7 +169,10 @@ interface RingData {
 
 async function ringData(userId: string, from: string, to: string): Promise<RingData> {
   const { data: pref } = await admin.from('user_preferences').select('prefs').eq('user_id', userId).maybeSingle()
-  const saved = (pref?.prefs as { ringSegments?: string[] } | null)?.ringSegments
+  const prefs = pref?.prefs as { ringSegments?: string[]; waterGoalOz?: number } | null
+  const saved = prefs?.ringSegments
+  const goalPref = Number(prefs?.waterGoalOz)
+  const goal = goalPref > 0 ? goalPref : 64
   const valid = (saved ?? []).filter((s): s is RingSeg => s === 'sleep' || s === 'water' || s === 'move')
   const segments: RingSeg[] = valid.length ? valid : ['sleep', 'water', 'move']
 
@@ -184,11 +188,11 @@ async function ringData(userId: string, from: string, to: string): Promise<RingD
   ])
   const water = new Map<string, number>()
   for (const w of waterRows as { date: string; oz: number }[]) water.set(w.date, (water.get(w.date) ?? 0) + Number(w.oz))
-  return { segments, sleep: new Set(sleepD), water, move: new Set((moves as string[][]).flat()) }
+  return { segments, goal, sleep: new Set(sleepD), water, move: new Set((moves as string[][]).flat()) }
 }
 
 function ringDayDone(d: RingData, date: string): Record<RingSeg, boolean> {
-  return { sleep: d.sleep.has(date), water: (d.water.get(date) ?? 0) >= 64, move: d.move.has(date) }
+  return { sleep: d.sleep.has(date), water: (d.water.get(date) ?? 0) >= d.goal, move: d.move.has(date) }
 }
 
 async function ringClosedDays(userId: string, from: string, to: string): Promise<string[]> {
@@ -205,7 +209,7 @@ async function ringGap(userId: string, date: string): Promise<string | null> {
   const done = ringDayDone(d, date)
   const missing: string[] = []
   if (d.segments.includes('sleep') && !done.sleep) missing.push('sleep not logged')
-  if (d.segments.includes('water') && !done.water) missing.push(`water ${Math.round(d.water.get(date) ?? 0)}/64oz`)
+  if (d.segments.includes('water') && !done.water) missing.push(`water ${Math.round(d.water.get(date) ?? 0)}/${d.goal}oz`)
   if (d.segments.includes('move') && !done.move) missing.push('no movement yet')
   return missing.length ? missing.join(', ') : null
 }

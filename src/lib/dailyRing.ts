@@ -1,5 +1,5 @@
 import type { RawActivityData } from './xp'
-import { getPref } from './prefs'
+import { getPref, setPref } from './prefs'
 
 export type RingSegment = 'sleep' | 'water' | 'move'
 
@@ -13,7 +13,10 @@ export function getWaterGoal(): number {
   if (isFinite(pref) && pref > 0) return pref
   try {
     const legacy = parseInt(localStorage.getItem('youxp-water-goal-oz') ?? '', 10)
-    if (isFinite(legacy) && legacy > 0) return legacy
+    if (isFinite(legacy) && legacy > 0) {
+      setPref('waterGoalOz', legacy)   // one-time sync so the extension and push function see it
+      return legacy
+    }
   } catch { /* storage unavailable */ }
   return RING_WATER_GOAL
 }

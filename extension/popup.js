@@ -54,7 +54,7 @@ function render() {
   const t = ring.today
   const rows = ring.segments.map(s => {
     const done = t[s] >= 1
-    const detail = s === 'sleep' ? (t.sleepHours != null ? `${t.sleepHours}h` : '') : s === 'water' ? `${t.waterOz}/64oz` : ''
+    const detail = s === 'sleep' ? (t.sleepHours != null ? `${t.sleepHours}h` : '') : s === 'water' ? `${t.waterOz}/${ring.goal}oz` : ''
     const controls = done ? '' : s === 'sleep'
       ? chips([6, 7, 8, 9].map(h => ({ v: h, t: `${h}h` })), 'data-sleep')
       : s === 'water'
