@@ -1,5 +1,5 @@
 import { useEffect, useRef, useMemo } from 'react'
-import { animate } from 'animejs'
+import { animate } from '../../lib/motion'
 
 function coinCount(xp: number) {
   return Math.min(30, Math.max(8, Math.round(xp / 10)))

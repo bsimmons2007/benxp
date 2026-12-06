@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { prefersReducedMotion } from '../../lib/motion'
 
 const COUNT  = 60
 
@@ -16,6 +17,7 @@ export function Confetti({ onDone }: { onDone?: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
+    if (prefersReducedMotion()) { onDone?.(); return }
     const canvas = canvasRef.current
     if (!canvas) return
     const ctx = canvas.getContext('2d')

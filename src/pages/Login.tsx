@@ -285,7 +285,7 @@ export function Login() {
         className="hidden md:flex flex-col justify-between"
         style={{
           width:     '52%',
-          minHeight: '100vh',
+          minHeight: '100dvh',
           padding:   '52px 56px',
           position:  'relative',
           overflow:  'hidden',
@@ -438,7 +438,7 @@ export function Login() {
       {/* ── Right: auth form ── */}
       <div
         className="flex-1 flex flex-col items-center justify-center px-6 relative overflow-hidden"
-        style={{ minHeight: '100vh' }}
+        style={{ minHeight: '100dvh' }}
       >
         <div className="relative z-10 w-full" style={{ maxWidth: 380 }}>
 

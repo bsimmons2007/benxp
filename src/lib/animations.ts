@@ -1,4 +1,5 @@
-import { animate, createTimeline, stagger } from 'animejs'
+import { createTimeline, stagger } from 'animejs'
+import { animate } from './motion'
 
 // Spring squish on button press — call from onPointerDown
 export function animateSquish(el: HTMLElement): void {

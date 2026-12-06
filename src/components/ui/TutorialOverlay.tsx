@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { TUTORIAL_STEPS, markTutorialDone } from '../../lib/tutorial'
 import type { TutorialStep } from '../../lib/tutorial'
+import { prefersReducedMotion } from '../../lib/motion'
 
 interface Rect {
   top: number
@@ -76,7 +77,6 @@ function computeTooltipPos(
   }
 }
 
-const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 interface TutorialOverlayProps {
   onDone: () => void
@@ -156,7 +156,7 @@ export function TutorialOverlay({ onDone }: TutorialOverlayProps) {
           <div style={{ position: 'fixed', top: highlightRect.top, left: highlightRect.left, width: highlightRect.width, height: highlightRect.height, borderRadius: 12, boxShadow: '0 0 0 2px var(--accent), 0 0 24px 6px var(--accent-dim)', pointerEvents: 'none', zIndex: 9002 }} />
 
           {/* Expanding pulse rings — skipped when user prefers reduced motion */}
-          {!reduceMotion && [0, 0.6].map((delay, i) => (
+          {!prefersReducedMotion() && [0, 0.6].map((delay, i) => (
             <div
               key={i}
               style={{

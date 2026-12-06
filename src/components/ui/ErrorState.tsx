@@ -9,9 +9,12 @@ interface ErrorStateProps {
 
 /** Mirrors EmptyState's shape but signals a failed fetch with a Retry action,
  *  so a network error no longer looks like "no data yet". */
-export function ErrorState({ icon, title = 'Could not load', sub = 'Something went wrong fetching your data.', onRetry }: ErrorStateProps) {
+export function ErrorState({ icon, title = 'Could not load', sub, onRetry }: ErrorStateProps) {
+  const offline = typeof navigator !== 'undefined' && !navigator.onLine
+  const message = sub ?? (offline ? "You're offline. Reconnect, then retry." : 'Something went wrong fetching your data.')
   return (
     <div
+      role="alert"
       className="flex flex-col items-center justify-center text-center py-10 px-6 fade-in"
       style={{ border: '1.5px dashed var(--border)', borderRadius: 14 }}
     >
@@ -24,7 +27,7 @@ export function ErrorState({ icon, title = 'Could not load', sub = 'Something we
         {title}
       </p>
       <p className="text-sm" style={{ color: 'var(--text-muted)', maxWidth: 230, lineHeight: 1.6 }}>
-        {sub}
+        {message}
       </p>
       <button
         onClick={onRetry}

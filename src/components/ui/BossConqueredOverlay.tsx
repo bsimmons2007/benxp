@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { TrophyIcon, ZapIcon } from './Icon'
 import { playBossConquered } from '../../lib/sounds'
 import { Confetti } from './Confetti'
+import { useModal } from '../../hooks/useModal'
 
 const BOSS_COLOR    = '#f5a623'
 const PARTICLE_COUNT = 28
@@ -17,6 +18,8 @@ export function BossConqueredOverlay({
   nextName: string
   onDone:   () => void
 }) {
+  const dialogRef = useRef<HTMLDivElement>(null)
+  useModal(true, dialogRef, () => handleDismiss(), { history: false })
   const [dismissing,   setDismissing]   = useState(false)
   const [showConfetti, setShowConfetti] = useState(true)
 
@@ -36,8 +39,13 @@ export function BossConqueredOverlay({
       {showConfetti && <Confetti onDone={() => setShowConfetti(false)} />}
 
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Boss conquered"
         onClick={handleDismiss}
         style={{
+          outline: 'none',
           position: 'fixed', inset: 0, zIndex: 9998,
           background: 'radial-gradient(ellipse at 50% 38%, #1c0d00 0%, #0c0500 50%, #000 100%)',
           display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',

@@ -43,8 +43,17 @@ function tone(
 }
 
 // ── Sound effects ─────────────────────────────────────────────
+// A page and the Toast can both ask for the same cue; drop repeats inside 700ms.
+const lastPlayed: Record<string, number> = {}
+function recentlyPlayed(name: string): boolean {
+  const now = Date.now()
+  if (now - (lastPlayed[name] ?? 0) < 700) return true
+  lastPlayed[name] = now
+  return false
+}
+
 export function playXPGain() {
-  if (!sfxEnabled()) return
+  if (!sfxEnabled() || recentlyPlayed('playXPGain')) return
   const ac = getCtx()
   const t  = ac.currentTime
   tone(ac, 523.25, t,        0.14, 0.15)
@@ -61,7 +70,7 @@ export function playLevelUp() {
 }
 
 export function playPR() {
-  if (!sfxEnabled()) return
+  if (!sfxEnabled() || recentlyPlayed('playPR')) return
   const ac = getCtx()
   const t  = ac.currentTime
   tone(ac, 196.00, t,        0.45, 0.14, 'sawtooth')

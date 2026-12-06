@@ -8,11 +8,12 @@ import { getLastUsed, setLastUsed } from '../lib/lastUsed'
 import { playXPGain, playPR } from '../lib/sounds'
 import { enqueueWrite } from '../lib/offlineQueue'
 import { Toast } from './ui/Toast'
+import { useModal } from '../hooks/useModal'
 import {
   DumbbellIcon, RunIcon, MoonIcon, BrainIcon, DropletIcon, BookIcon,
   GamepadIcon, BasketballIcon, TargetIcon, PoolIcon, TableTennisIcon,
   VolleyballIcon, SpikeballIcon, ChessIcon, GolfIcon, DiscIcon,
-  MountainIcon, SkateIcon, ChevronRightIcon, UtensilsIcon,
+  MountainIcon, SkateIcon, ChevronRightIcon, ChevronLeftIcon, CloseIcon, UtensilsIcon,
   type IconComponent,
 } from './ui/Icon'
 
@@ -598,13 +599,8 @@ export function QuickLogSheet({ open, onClose, initialActivity }: {
     }
   }, [open, initialActivity]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
-    if (!open) return
-    function onKey(e: KeyboardEvent) { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    document.body.style.overflow = 'hidden'
-    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = '' }
-  }, [open, onClose])
+  const sheetRef = useRef<HTMLDivElement>(null)
+  useModal(open, sheetRef, onClose)
 
   function handleTile(a: QuickActivity) {
     if (a.kind === 'link' && a.to) { navigate(a.to); onClose(); return }
@@ -628,7 +624,9 @@ export function QuickLogSheet({ open, onClose, initialActivity }: {
         style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'var(--overlay)' }}
       />
       <div
+        ref={sheetRef}
         role="dialog"
+        aria-modal="true"
         aria-label="Quick log"
         className="quicklog-sheet"
         style={{
@@ -653,11 +651,11 @@ export function QuickLogSheet({ open, onClose, initialActivity }: {
           </p>
           <button
             type="button"
-            aria-label="Close"
+            aria-label={activeAct ? 'Back to activities' : 'Close'}
             onClick={activeAct ? () => setExpanded(null) : onClose}
-            style={{ background: 'var(--input-bg)', border: 'none', borderRadius: 8, width: 30, height: 30, cursor: 'pointer', color: 'var(--text-muted)', fontSize: 18, lineHeight: 1 }}
+            style={{ background: 'var(--input-bg)', border: 'none', borderRadius: 10, width: 44, height: 44, margin: '-7px -7px -7px 0', cursor: 'pointer', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
           >
-            {activeAct ? '‹' : '×'}
+            {activeAct ? <ChevronLeftIcon size={18} /> : <CloseIcon size={16} />}
           </button>
         </div>
 

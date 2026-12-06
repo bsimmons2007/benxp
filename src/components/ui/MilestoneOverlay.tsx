@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { StrengthMilestone } from '../../lib/xp'
 import { FlameIcon } from './Icon'
 import { Confetti } from './Confetti'
+import { useModal } from '../../hooks/useModal'
 import { Wordmark } from '../brand/Wordmark'
 
 interface Props {
@@ -16,6 +17,8 @@ export function MilestoneOverlay({ milestone, liftName, onDismiss }: Props) {
   const [visible,      setVisible]      = useState(false)
   const [showConfetti, setShowConfetti] = useState(true)
   const drainDuration  = useRef(MILESTONE_DURATION)
+  const dialogRef      = useRef<HTMLDivElement>(null)
+  useModal(true, dialogRef, () => dismiss(), { history: false })
 
   useEffect(() => {
     const t1 = setTimeout(() => setVisible(true), 30)
@@ -37,8 +40,13 @@ export function MilestoneOverlay({ milestone, liftName, onDismiss }: Props) {
 
       {/* Mode-aware scrim */}
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Strength milestone reached"
         onClick={dismiss}
         style={{
+          outline: 'none',
           position: 'fixed', inset: 0, zIndex: 'var(--z-modal)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           background: 'color-mix(in srgb, var(--surface-0) 65%, transparent)',

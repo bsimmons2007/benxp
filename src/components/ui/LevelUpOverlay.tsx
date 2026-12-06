@@ -3,6 +3,7 @@ import { useStore } from '../../store/useStore'
 import { getLevelTitle } from '../../lib/xp'
 import { playLevelUp } from '../../lib/sounds'
 import { Confetti } from './Confetti'
+import { useModal } from '../../hooks/useModal'
 import { Wordmark } from '../brand/Wordmark'
 import { animateLevelUpOverlay } from '../../lib/animations'
 
@@ -11,6 +12,7 @@ export function LevelUpOverlay() {
   const [dismissing,   setDismissing]   = useState(false)
   const [showConfetti, setShowConfetti] = useState(false)
 
+  const dialogRef    = useRef<HTMLDivElement>(null)
   const ringRef      = useRef<HTMLDivElement>(null)
   const levelNumRef  = useRef<HTMLSpanElement>(null)
   const labelRef     = useRef<HTMLParagraphElement>(null)
@@ -42,6 +44,8 @@ export function LevelUpOverlay() {
     return () => clearTimeout(t)
   }, [levelUpPending]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  useModal(!!levelUpPending, dialogRef, () => handleDismiss(), { history: false })
+
   if (!levelUpPending) return null
 
   const title = getLevelTitle(levelUpPending)
@@ -56,6 +60,10 @@ export function LevelUpOverlay() {
       {showConfetti && <Confetti onDone={() => setShowConfetti(false)} />}
 
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Level ${levelUpPending} reached`}
         onClick={handleDismiss}
         className="level-up-bg"
         style={{

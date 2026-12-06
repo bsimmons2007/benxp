@@ -6,10 +6,11 @@ interface ToastProps {
   message:   string
   onDone:    () => void
   onUndo?:   () => void
+  kind?:     'xp' | 'pr' | 'silent'   // sound cue; default sniffs the message
   duration?: number        // ms before auto-dismiss (default 2800, or 6000 with undo)
 }
 
-export function Toast({ message, onDone, onUndo, duration }: ToastProps) {
+export function Toast({ message, onDone, onUndo, duration, kind }: ToastProps) {
   const ms      = duration ?? (onUndo ? 6000 : 2800)
   // Freeze ms at mount so the drain bar animation never resets mid-life
   const msRef   = useRef(ms)
@@ -20,8 +21,9 @@ export function Toast({ message, onDone, onUndo, duration }: ToastProps) {
   onDoneRef.current   = onDone
 
   useEffect(() => {
-    if (message.includes('PR')) playPR()
-    else if (message.includes('XP')) playXPGain()
+    const cue = kind ?? (message.includes('PR') ? 'pr' : message.includes('XP') ? 'xp' : 'silent')
+    if (cue === 'pr') playPR()
+    else if (cue === 'xp') playXPGain()
 
     timerRef.current = setTimeout(() => {
       setVis(false)

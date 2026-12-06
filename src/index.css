@@ -602,3 +602,5 @@ input:focus, select:focus, textarea:focus {
   .star-fill, .xp-number, .number-pop, .progress-bar-fill,
   .check-pop, .spin { animation-duration: 0.01ms !important; }
 }
+
+[role="dialog"]:focus { outline: none; }

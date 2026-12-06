@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
-import { useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { CloseIcon } from './Icon'
+import { useModal } from '../../hooks/useModal'
 
 interface EditModalProps {
   title:     string
@@ -13,6 +14,9 @@ interface EditModalProps {
 
 export function EditModal({ title, onClose, onDelete, onSave, saving, children }: EditModalProps) {
   const [deleting, setDeleting] = useState(false)
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const titleId = useId()
+  useModal(true, dialogRef, onClose)
 
   // Delete is immediate; callers use deleteWithUndo, which shows an Undo toast.
   async function handleDelete() {
@@ -28,6 +32,10 @@ export function EditModal({ title, onClose, onDelete, onSave, saving, children }
       onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
     >
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
         className="w-full pop-in"
         style={{
           background:   'var(--surface-3)',
@@ -37,6 +45,7 @@ export function EditModal({ title, onClose, onDelete, onSave, saving, children }
           maxHeight:    '80vh',
           overflowY:    'auto',
           maxWidth:     480,
+          outline:      'none',
           boxShadow:    'var(--shadow-lg)',
         }}
       >
@@ -48,14 +57,14 @@ export function EditModal({ title, onClose, onDelete, onSave, saving, children }
 
         {/* Header */}
         <div className="flex items-center justify-between mb-5">
-          <p style={{ fontSize: 17, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
+          <p id={titleId} style={{ fontSize: 17, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
             {title}
           </p>
           <button
             onClick={onClose}
             aria-label="Close"
             style={{
-              width: 30, height: 30, borderRadius: 8, border: 'none',
+              width: 44, height: 44, margin: '-7px -7px -7px 0', borderRadius: 10, border: 'none',
               background: 'var(--surface-2)', cursor: 'pointer',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               color: 'var(--text-muted)',
