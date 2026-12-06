@@ -424,10 +424,15 @@ async function markSent(sub: Sub, type: string, date: string): Promise<void> {
 Deno.serve(async (req: Request) => {
   // JWT verification is disabled at the platform level so pg_cron can call
   // this; verify the shared secret ourselves. The cron job sends the
-  // service-role key as its bearer token (phase5-cron.sql).
+  // stored secret (phase9-cron-secret.sql) or the service-role key as bearer.
   const auth = req.headers.get('Authorization') ?? ''
   if (auth !== `Bearer ${SERVICE_ROLE}`) {
-    return new Response('unauthorized', { status: 401 })
+    // Cron path: phase9-cron-secret.sql stores a random secret in public.cron_auth.
+    const token = auth.startsWith('Bearer ') ? auth.slice(7) : ''
+    const { data: row } = token
+      ? await admin.from('cron_auth').select('secret').eq('id', 1).maybeSingle()
+      : { data: null }
+    if (!row || row.secret !== token) return new Response('unauthorized', { status: 401 })
   }
 
   const { data: subs } = await admin.from('push_subscriptions').select('*')
