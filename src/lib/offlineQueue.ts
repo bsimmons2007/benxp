@@ -1,31 +1,8 @@
 import { supabase } from './supabase'
 import { useStore } from '../store/useStore'
+import { enqueueWrite, readQueue, writeQueue, type QueuedInsert } from './offlineStore'
 
-const QUEUE_KEY = 'youxp-offline-queue'
-
-interface QueuedInsert {
-  id: string
-  table: string
-  payload: Record<string, unknown>
-  timestamp: number
-}
-
-function readQueue(): QueuedInsert[] {
-  try {
-    const raw = localStorage.getItem(QUEUE_KEY)
-    return raw ? JSON.parse(raw) : []
-  } catch { return [] }
-}
-
-function writeQueue(q: QueuedInsert[]) {
-  localStorage.setItem(QUEUE_KEY, JSON.stringify(q))
-}
-
-export function enqueueWrite(table: string, payload: Record<string, unknown>): void {
-  const q = readQueue()
-  q.push({ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, table, payload, timestamp: Date.now() })
-  writeQueue(q)
-}
+export { enqueueWrite }
 
 // Postgres error codes that mean "this row will never succeed" — drop rather
 // than retry forever and jam the queue behind it. Network/timeout failures

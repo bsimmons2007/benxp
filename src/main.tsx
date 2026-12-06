@@ -7,8 +7,10 @@ import App from './App.tsx'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { initSentry } from './lib/sentry'
 import { seedPrefsFromLegacy, hydratePrefs } from './lib/prefs'
+import { installInputGuards } from './lib/inputGuards'
 
 initSentry()
+installInputGuards()
 
 // Migrate existing youxp-* prefs into the prefs doc synchronously (so theme /
 // stat picks read seeded values on first paint), then pull the server doc.

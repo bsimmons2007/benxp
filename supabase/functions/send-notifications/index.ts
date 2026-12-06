@@ -85,6 +85,12 @@ function localParts(tz: string): { date: string; hour: number; minute: number; w
   return { date, hour, minute, weekday: wdMap[parts.weekday] ?? 0 }
 }
 
+// Calendar date (YYYY-MM-DD) in a timezone, `daysAgo` days back.
+function dayIn(tz: string, daysAgo = 0): string {
+  const d = new Date(Date.now() - daysAgo * 86400000)
+  return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d)
+}
+
 function inQuietHours(hour: number, minute: number, start: string, end: string): boolean {
   const toMin = (s: string) => { const [h, m] = s.split(':').map(Number); return h * 60 + m }
   const cur = hour * 60 + minute
@@ -111,11 +117,10 @@ async function anyActivityOn(userId: string, date: string): Promise<boolean> {
   return checks.some((c) => c > 0) || books > 0
 }
 
-async function overallStreak(userId: string): Promise<number> {
+async function overallStreak(userId: string, tz: string): Promise<number> {
   // Mirrors useStreak.ts's allDates set (gym/skate/game/book/sleep/mood/cardio
   // + all W/L sports; water/meals/measurements intentionally excluded there too).
-  const since = new Date(); since.setDate(since.getDate() - 60)
-  const sinceStr = since.toISOString().slice(0, 10)
+  const sinceStr = dayIn(tz, 60)
   const dateSets = await Promise.all([
     admin.from('lifting_log').select('date').eq('user_id', userId).gte('date', sinceStr),
     admin.from('cardio_sessions').select('date').eq('user_id', userId).gte('date', sinceStr),
@@ -141,11 +146,9 @@ async function overallStreak(userId: string): Promise<number> {
     const d = (row as { date_finished: string | null }).date_finished
     if (d) dates.add(d)
   }
-  const dayStr = (d: Date) => d.toISOString().slice(0, 10)
   let count = 0
-  const cursor = new Date()
-  if (!dates.has(dayStr(cursor))) cursor.setDate(cursor.getDate() - 1)
-  while (dates.has(dayStr(cursor))) { count++; cursor.setDate(cursor.getDate() - 1) }
+  let back = dates.has(dayIn(tz, 0)) ? 0 : 1
+  while (dates.has(dayIn(tz, back))) { count++; back++ }
   return count
 }
 
@@ -214,9 +217,8 @@ async function ringGap(userId: string, date: string): Promise<string | null> {
   return missing.length ? missing.join(', ') : null
 }
 
-async function weeklyXP(userId: string): Promise<number> {
-  const start = new Date(); start.setDate(start.getDate() - 7)
-  const s = start.toISOString().slice(0, 10)
+async function weeklyXP(userId: string, tz: string): Promise<number> {
+  const s = dayIn(tz, 7)
   const [
     lift, skate, pr, books, fn, sleep, cardio, mood, water, measurements,
     bb, pb, golf, dg, hike, tt, chess, vb, sb, pool, meals,
@@ -282,13 +284,13 @@ async function weeklyXP(userId: string): Promise<number> {
   xp += Object.values(mealsByDate).reduce((a, c) => a + Math.min(c, 4), 0) * XP.meal
   xp += Object.values(mealsByDate).filter((c) => c >= 3).length * XP.nutrition_full_day
 
-  const ringDays = (await ringClosedDays(userId, s, new Date().toISOString().slice(0, 10))).filter((d) => d >= RING_START)
+  const ringDays = (await ringClosedDays(userId, s, dayIn(tz, 0))).filter((d) => d >= RING_START)
   xp += ringDays.length * XP.ring_day
 
   return Math.round(xp)
 }
 
-async function userLevel(userId: string): Promise<number> {
+async function userLevel(userId: string, tz: string): Promise<number> {
   // Reuse the server aggregates RPC if present; fall back to 1.
   const { data } = await admin.rpc('get_xp_aggregates', { uid: userId })
   if (!data) return 1
@@ -319,7 +321,7 @@ async function userLevel(userId: string): Promise<number> {
     n('pool_games') * XP.pool_game + n('pool_wins') * XP.pool_win + n('pool_bnr') * XP.pool_bnr +
     n('meals_logged') * XP.meal + n('nutrition_full_days') * XP.nutrition_full_day
   )
-  const ringDone = (await ringClosedDays(userId, RING_START, new Date().toISOString().slice(0, 10))).length
+  const ringDone = (await ringClosedDays(userId, RING_START, dayIn(tz, 0))).length
   const xp = baseXp + ringDone * XP.ring_day
   // calculateLevel() from src/lib/xp.ts — sqrt curve through level 30, flat 8550/level after.
   const CAP_XP = 126150, STEP = 8550
@@ -453,8 +455,8 @@ Deno.serve(async (req: Request) => {
 
     // Monday-morning weekly recap (07:00–10:00 local, Monday).
     if (settings.weekly && weekday === 1 && hour >= 7 && hour < 10 && lastSent.weekly !== date) {
-      const xp = await weeklyXP(sub.user_id)
-      const lvl = await userLevel(sub.user_id)
+      const xp = await weeklyXP(sub.user_id, tz)
+      const lvl = await userLevel(sub.user_id, tz)
       await send(sub, 'Your week in XP', `You earned ${xp.toLocaleString()} XP last week and you're level ${lvl}. Tap for the full recap.`, '/weekly', 'weekly')
       await markSent(sub, 'weekly', date); sent++
       continue
@@ -474,7 +476,7 @@ Deno.serve(async (req: Request) => {
       }
 
       if (!loggedToday && settings.streak && lastSent.streak !== date) {
-        const streak = await overallStreak(sub.user_id)
+        const streak = await overallStreak(sub.user_id, tz)
         if (streak >= 3) {
           await send(sub, 'Keep your streak', `Your ${streak}-day streak ends at midnight. Log anything to keep it (a freeze token may cover it).`, '/', 'streak')
           await markSent(sub, 'streak', date); sent++

@@ -277,7 +277,7 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
       if (up <= bed) up += 24 * 60
       hrs = Math.round(((up - bed) / 60) * 10) / 10
     }
-    if (hrs == null || !isFinite(hrs) || hrs <= 0) return
+    if (hrs == null || !isFinite(hrs) || hrs <= 0 || hrs > 24) return
     await withUser(async uid => {
       const sleepDate = (() => { const d = new Date(); if (sleepDay === 'yesterday') d.setDate(d.getDate() - 1); return sleepDay === 'yesterday' ? localDateStr(d) : today() })()
       const payload = { user_id: uid, date: sleepDate, hours_slept: hrs, bedtime: bedtime || null, wake_time: wake || null }
@@ -292,7 +292,7 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
   // ── Cardio ──
   async function saveCardio() {
     const m = parseFloat(miles)
-    if (!isFinite(m) || m <= 0) return
+    if (!isFinite(m) || m <= 0 || m > 500) return
     setLastUsed('cardio-type', cardioType)
     const rate = CARDIO_TYPES.find(c => c.key === cardioType)?.rate ?? XP_RATES.cardio_per_mile
     await withUser(async uid => {
@@ -307,7 +307,7 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
   // ── Skate ──
   async function saveSkate() {
     const m = parseFloat(miles)
-    if (!isFinite(m) || m <= 0) return
+    if (!isFinite(m) || m <= 0 || m > 500) return
     await withUser(async uid => {
       const payload = { user_id: uid, date: today(), miles: m }
       const { data, error } = await supabase.from('skate_sessions')
@@ -320,7 +320,7 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
   // ── Hiking ──
   async function saveHiking() {
     const m = parseFloat(miles)
-    if (!isFinite(m) || m <= 0) return
+    if (!isFinite(m) || m <= 0 || m > 500) return
     await withUser(async uid => {
       const payload = { user_id: uid, date: today(), distance_miles: m }
       const { data, error } = await supabase.from('hiking_sessions')
@@ -333,7 +333,7 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
   // ── Nutrition ──
   async function saveMeal() {
     const cals = parseFloat(calories)
-    if (!isFinite(cals) || cals <= 0) return
+    if (!isFinite(cals) || cals <= 0 || cals > 10000) return
     setLastUsed('meal_type', mealType)
     await withUser(async uid => {
       const payload = {
