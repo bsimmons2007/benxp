@@ -60,6 +60,8 @@ import { useNavStore } from './store/useNavStore'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { Wordmark } from './components/brand/Wordmark'
 
+import { UndoToastHost } from './components/ui/UndoToastHost'
+
 // Auth state is resolved once at the App root and shared via context so that
 // navigating between routes doesn't create a new getSession() call each time.
 const AuthContext = createContext<ReturnType<typeof useAuth>>(null as never)
@@ -353,6 +355,7 @@ function AppInner() {
       <OfflineBanner />
       <TopLoadBar />
       <Suspense fallback={null}><LevelUpOverlay /></Suspense>
+      <UndoToastHost />
       {showOnboarding && (
         <Suspense fallback={null}>
           <OnboardingPicker onDone={() => setOnboardDone(true)} />

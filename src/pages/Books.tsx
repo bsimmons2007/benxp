@@ -12,6 +12,7 @@ import { EmptyState } from '../components/ui/EmptyState'
 import { ErrorState } from '../components/ui/ErrorState'
 import { EditIcon, CheckIcon, BookIcon, CloseIcon, PlusIcon } from '../components/ui/Icon'
 import { supabase } from '../lib/supabase'
+import { deleteWithUndo } from '../lib/deleteWithUndo'
 import { XP_RATES } from '../lib/xp'
 import { CHART_TOOLTIP_STYLE, today, formatDate } from '../lib/utils'
 import { useStore } from '../store/useStore'
@@ -285,8 +286,8 @@ function EditBookModal({ book, onClose, onSaved }: { book: Book; onClose: () => 
   }
 
   async function del() {
-    const { error } = await supabase.from('books').delete().eq('id', book.id)
-    if (!error) { onSaved(); onClose() }
+    const ok = await deleteWithUndo('books', book.id, onSaved)
+    if (ok) { onSaved(); onClose() }
   }
 
   return (

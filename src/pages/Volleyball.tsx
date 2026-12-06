@@ -11,6 +11,7 @@ import { EmptyState } from '../components/ui/EmptyState'
 import { ErrorState } from '../components/ui/ErrorState'
 import { Card } from '../components/ui/Card'
 import { supabase } from '../lib/supabase'
+import { deleteWithUndo } from '../lib/deleteWithUndo'
 import { CHART_TOOLTIP_STYLE, today, formatDate } from '../lib/utils'
 import { useStore } from '../store/useStore'
 import { playXPGain, playPR } from '../lib/sounds'
@@ -265,8 +266,8 @@ function EditVBModal({ session, onClose, onSaved }: { session: VolleyballSession
     if (!error) { onSaved(); onClose() }
   }
   async function del() {
-    const { error } = await supabase.from('volleyball_sessions').delete().eq('id', session.id)
-    if (!error) { onSaved(); onClose() }
+    const ok = await deleteWithUndo('volleyball_sessions', session.id, onSaved)
+    if (ok) { onSaved(); onClose() }
   }
 
   return (

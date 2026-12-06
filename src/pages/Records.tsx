@@ -9,6 +9,7 @@ import { VolumeTrendChart } from '../components/charts/VolumeTrendChart'
 import { EditModal } from '../components/ui/EditModal'
 import { StrengthTab } from '../components/StrengthTab'
 import { supabase } from '../lib/supabase'
+import { deleteWithUndo } from '../lib/deleteWithUndo'
 import { playTabSwitch } from '../lib/sounds'
 import { formatDate, today } from '../lib/utils'
 import { checkForPR, getMilestoneHit, LIFT_MILESTONES, XP_RATES, epleyEst1RM } from '../lib/xp'
@@ -894,17 +895,13 @@ function EditLiftModal({ row, onClose, onSaved }: { row: LiftingLog; onClose: ()
 
   async function del() {
     setSaving(true)
-    const { error } = await supabase.from('lifting_log').delete().eq('id', row.id)
-    if (error) { setSaving(false); return }
-    // Remove orphaned pr_history entry that was created from this set
-    if (row.is_pr && row.est_1rm) {
-      await supabase.from('pr_history')
-        .delete()
-        .eq('lift', row.lift)
-        .eq('est_1rm', row.est_1rm)
-        .eq('date', row.date)
-    }
+    // Also removes the pr_history entry created from this set; Undo restores both
+    const related = row.is_pr && row.est_1rm
+      ? [{ table: 'pr_history', match: { lift: row.lift, est_1rm: row.est_1rm, date: row.date } }]
+      : []
+    const ok = await deleteWithUndo('lifting_log', row.id, onSaved, related)
     setSaving(false)
+    if (!ok) return
     onSaved()
     onClose()
   }

@@ -14,6 +14,7 @@ import { Toast } from '../components/ui/Toast'
 import { EmptyState } from '../components/ui/EmptyState'
 import { ErrorState } from '../components/ui/ErrorState'
 import { supabase } from '../lib/supabase'
+import { deleteWithUndo } from '../lib/deleteWithUndo'
 import { CHART_TOOLTIP_STYLE, today, formatDate, formatDateTooltip } from '../lib/utils'
 import { XP_RATES } from '../lib/xp'
 import { useStore } from '../store/useStore'
@@ -213,8 +214,8 @@ function EditFortniteModal({ game, onClose, onSaved }: { game: FortniteGame; onC
     if (!error) { onSaved(); onClose() }
   }
   async function del() {
-    const { error } = await supabase.from('fortnite_games').delete().eq('id', game.id)
-    if (!error) { onSaved(); onClose() }
+    const ok = await deleteWithUndo('fortnite_games', game.id, onSaved)
+    if (ok) { onSaved(); onClose() }
   }
 
   return (

@@ -1,32 +1,24 @@
 import type { ReactNode } from 'react'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { CloseIcon } from './Icon'
 
 interface EditModalProps {
   title:     string
   onClose:   () => void
-  onDelete?: () => void
+  onDelete?: () => void | Promise<unknown>
   onSave?:   () => void
   saving?:   boolean
   children:  ReactNode
 }
 
 export function EditModal({ title, onClose, onDelete, onSave, saving, children }: EditModalProps) {
-  const [deleteArmed, setDeleteArmed] = useState(false)
-  const armTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [deleting, setDeleting] = useState(false)
 
-  useEffect(() => () => { if (armTimer.current) clearTimeout(armTimer.current) }, [])
-
-  function handleDelete() {
-    if (!onDelete) return
-    if (deleteArmed) {
-      if (armTimer.current) clearTimeout(armTimer.current)
-      setDeleteArmed(false)
-      onDelete()
-      return
-    }
-    setDeleteArmed(true)
-    armTimer.current = setTimeout(() => setDeleteArmed(false), 3000)
+  // Delete is immediate; callers use deleteWithUndo, which shows an Undo toast.
+  async function handleDelete() {
+    if (!onDelete || deleting) return
+    setDeleting(true)
+    try { await onDelete() } finally { setDeleting(false) }
   }
 
   return (
@@ -81,15 +73,17 @@ export function EditModal({ title, onClose, onDelete, onSave, saving, children }
             {onDelete && (
               <button
                 onClick={handleDelete}
+                disabled={deleting}
                 className="flex-1 py-3 rounded-xl font-semibold transition-all"
                 style={{
-                  background: deleteArmed ? 'var(--red)' : 'color-mix(in srgb, var(--red) 10%, transparent)',
-                  color:      deleteArmed ? 'var(--base-bg)' : 'var(--red)',
-                  border:     deleteArmed ? '1px solid var(--red)' : '1px solid color-mix(in srgb, var(--red) 25%, transparent)',
+                  background: 'color-mix(in srgb, var(--red) 10%, transparent)',
+                  color:      'var(--red)',
+                  border:     '1px solid color-mix(in srgb, var(--red) 25%, transparent)',
+                  opacity:    deleting ? 0.6 : 1,
                   fontSize:   14,
                 }}
               >
-                {deleteArmed ? 'Tap again to confirm' : 'Delete'}
+                Delete
               </button>
             )}
             {onSave && (

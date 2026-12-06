@@ -12,6 +12,7 @@ import { EmptyState } from '../components/ui/EmptyState'
 import { ErrorState } from '../components/ui/ErrorState'
 import { HistoryControls, useHistoryFilter } from '../components/ui/HistoryControls'
 import { supabase } from '../lib/supabase'
+import { deleteWithUndo } from '../lib/deleteWithUndo'
 import { CHART_TOOLTIP_STYLE, today, formatDate } from '../lib/utils'
 import { getLastUsed, setLastUsed } from '../lib/lastUsed'
 import { useStore } from '../store/useStore'
@@ -197,8 +198,8 @@ function EditChessModal({ game, onClose, onSaved }: { game: ChessGame; onClose: 
     if (!error) { onSaved(); onClose() }
   }
   async function del() {
-    const { error } = await supabase.from('chess_games').delete().eq('id', game.id)
-    if (!error) { onSaved(); onClose() }
+    const ok = await deleteWithUndo('chess_games', game.id, onSaved)
+    if (ok) { onSaved(); onClose() }
   }
 
   return (

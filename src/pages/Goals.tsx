@@ -9,6 +9,7 @@ import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { Toast } from '../components/ui/Toast'
 import { supabase } from '../lib/supabase'
+import { deleteWithUndo } from '../lib/deleteWithUndo'
 import { useStore } from '../store/useStore'
 import { playGoalComplete } from '../lib/sounds'
 import type { Goal } from '../types'
@@ -403,8 +404,7 @@ export function Goals() {
   }
 
   async function deleteGoal(id: string) {
-    const { error } = await supabase.from('goals').delete().eq('id', id)
-    if (!error) await load()
+    if (await deleteWithUndo('goals', id, load)) await load()
   }
 
   const active    = goals.filter(g => g.status === 'active')

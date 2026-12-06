@@ -11,6 +11,7 @@ import { EmptyState } from '../components/ui/EmptyState'
 import { ErrorState } from '../components/ui/ErrorState'
 import { Card } from '../components/ui/Card'
 import { supabase } from '../lib/supabase'
+import { deleteWithUndo } from '../lib/deleteWithUndo'
 import { XP_RATES } from '../lib/xp'
 import { CHART_TOOLTIP_STYLE, today, formatDate, formatDateTooltip } from '../lib/utils'
 import { useStore } from '../store/useStore'
@@ -114,8 +115,8 @@ function EditSkateModal({ row, onClose, onSaved }: { row: SkateSession; onClose:
   }
 
   async function del() {
-    const { error } = await supabase.from('skate_sessions').delete().eq('id', row.id)
-    if (!error) { onSaved(); onClose() }
+    const ok = await deleteWithUndo('skate_sessions', row.id, onSaved)
+    if (ok) { onSaved(); onClose() }
   }
 
   return (

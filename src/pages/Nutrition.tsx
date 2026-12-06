@@ -15,6 +15,7 @@ import { CalorieVolumeChart } from '../components/charts/CalorieVolumeChart'
 import { SurplusWeightChart } from '../components/charts/SurplusWeightChart'
 import { NutritionWellnessChart } from '../components/charts/NutritionWellnessChart'
 import { supabase } from '../lib/supabase'
+import { deleteWithUndo } from '../lib/deleteWithUndo'
 import { today as appToday, formatDate, isMissingTableError } from '../lib/utils'
 import { getLastUsed, setLastUsed } from '../lib/lastUsed'
 import { playXPGain } from '../lib/sounds'
@@ -189,8 +190,7 @@ export function Nutrition() {
 
   async function deleteMeal() {
     if (!editMeal) return
-    const { error } = await supabase.from('meals').delete().eq('id', editMeal.id)
-    if (!error) { setEditMeal(null); await load(); refreshXP(); refreshActivity() }
+    if (await deleteWithUndo('meals', editMeal.id, load)) { setEditMeal(null); await load(); refreshXP(); refreshActivity() }
   }
 
   // History — grouped by day, searched + range-filtered

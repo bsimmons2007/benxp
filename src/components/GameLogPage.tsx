@@ -11,6 +11,7 @@ import { EditModal } from './ui/EditModal'
 import { EmptyState } from './ui/EmptyState'
 import { Card } from './ui/Card'
 import { supabase } from '../lib/supabase'
+import { deleteWithUndo } from '../lib/deleteWithUndo'
 import { CHART_TOOLTIP_STYLE, today, formatDate } from '../lib/utils'
 import { getLastUsed, setLastUsed } from '../lib/lastUsed'
 import { useStore } from '../store/useStore'
@@ -323,8 +324,8 @@ function EditGameModal<Row extends GameRowBase>({ cfg, row, onClose, onSaved }: 
     if (!error) { onSaved(); onClose() }
   }
   async function del() {
-    const { error } = await supabase.from(cfg.table).delete().eq('id', row.id)
-    if (!error) { onSaved(); onClose() }
+    const ok = await deleteWithUndo(cfg.table, row.id, onSaved)
+    if (ok) { onSaved(); onClose() }
   }
 
   return (

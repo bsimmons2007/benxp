@@ -9,6 +9,7 @@ import { ErrorState } from '../components/ui/ErrorState'
 import { HistoryControls, useHistoryFilter } from '../components/ui/HistoryControls'
 import { EditIcon, DropletIcon } from '../components/ui/Icon'
 import { supabase } from '../lib/supabase'
+import { deleteWithUndo } from '../lib/deleteWithUndo'
 import { setPref } from '../lib/prefs'
 import { getWaterGoal } from '../lib/dailyRing'
 import { today as appToday, formatDate } from '../lib/utils'
@@ -265,8 +266,8 @@ export function Water() {
   }
 
   async function deleteEntry(id: string) {
-    const { error } = await supabase.from('water_log').delete().eq('id', id)
-    if (!error) { load(); loadHistory() }
+    const reload = () => { load(); loadHistory() }
+    if (await deleteWithUndo('water_log', id, reload)) reload()
   }
 
   async function saveEdit() {

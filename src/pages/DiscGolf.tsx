@@ -12,6 +12,7 @@ import { ErrorState } from '../components/ui/ErrorState'
 import { HistoryControls, useHistoryFilter } from '../components/ui/HistoryControls'
 import { Card } from '../components/ui/Card'
 import { supabase } from '../lib/supabase'
+import { deleteWithUndo } from '../lib/deleteWithUndo'
 import { CHART_TOOLTIP_STYLE, today, formatDate } from '../lib/utils'
 import { useStore } from '../store/useStore'
 import { playXPGain, playPR } from '../lib/sounds'
@@ -141,8 +142,8 @@ function EditDiscGolfModal({ round, onClose, onSaved }: { round: DiscGolfRound; 
     if (!error) { onSaved(); onClose() }
   }
   async function del() {
-    const { error } = await supabase.from('disc_golf_rounds').delete().eq('id', round.id)
-    if (!error) { onSaved(); onClose() }
+    const ok = await deleteWithUndo('disc_golf_rounds', round.id, onSaved)
+    if (ok) { onSaved(); onClose() }
   }
 
   return (

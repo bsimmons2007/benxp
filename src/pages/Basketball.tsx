@@ -11,6 +11,7 @@ import { Button } from '../components/ui/Button'
 import { Toast } from '../components/ui/Toast'
 import { Card } from '../components/ui/Card'
 import { supabase } from '../lib/supabase'
+import { deleteWithUndo } from '../lib/deleteWithUndo'
 import { CHART_TOOLTIP_STYLE, today, formatDate, localDateStr } from '../lib/utils'
 import { useStore } from '../store/useStore'
 import { playXPGain, playPR } from '../lib/sounds'
@@ -262,8 +263,8 @@ function EditBbModal({ session, onClose, onSaved }: { session: BasketballSession
   }
 
   async function del() {
-    const { error } = await supabase.from('basketball_sessions').delete().eq('id', session.id)
-    if (!error) { onSaved(); onClose() }
+    const ok = await deleteWithUndo('basketball_sessions', session.id, onSaved)
+    if (ok) { onSaved(); onClose() }
   }
 
   const field = (label: string, key: keyof typeof vals) => (

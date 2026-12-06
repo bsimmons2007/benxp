@@ -10,6 +10,7 @@ import { Input } from '../components/ui/Input'
 import { Button } from '../components/ui/Button'
 import { Toast } from '../components/ui/Toast'
 import { supabase } from '../lib/supabase'
+import { deleteWithUndo } from '../lib/deleteWithUndo'
 import { CHART_TOOLTIP_STYLE, today, formatDate, formatDateTooltip } from '../lib/utils'
 import { playXPGain } from '../lib/sounds'
 import { XP_RATES } from '../lib/xp'
@@ -145,8 +146,7 @@ export function Mood() {
 
   async function deleteMoodEntry() {
     if (!editEntry) return
-    const { error } = await supabase.from('mood_log').delete().eq('id', editEntry.id)
-    if (!error) { setEditEntry(null); loadRecent() }
+    if (await deleteWithUndo('mood_log', editEntry.id, loadRecent)) { setEditEntry(null); loadRecent() }
   }
 
   const onSubmit = async (data: MoodForm) => {

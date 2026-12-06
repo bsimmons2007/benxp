@@ -13,6 +13,7 @@ import { EditModal } from '../components/ui/EditModal'
 import { EmptyState, FirstUseTip } from '../components/ui/EmptyState'
 import { ErrorState } from '../components/ui/ErrorState'
 import { supabase } from '../lib/supabase'
+import { deleteWithUndo } from '../lib/deleteWithUndo'
 import { CHART_TOOLTIP_STYLE, today, formatDate, formatDateTooltip, localDateStr, isNextCalendarDay } from '../lib/utils'
 import { playXPGain, playPR } from '../lib/sounds'
 import type { SleepLog } from '../types'
@@ -244,8 +245,8 @@ function EditSleepModal({ entry, onClose, onSaved }: { entry: SleepLog; onClose:
   }
 
   async function del() {
-    const { error } = await supabase.from('sleep_log').delete().eq('id', entry.id)
-    if (!error) { onSaved(); onClose() }
+    const ok = await deleteWithUndo('sleep_log', entry.id, onSaved)
+    if (ok) { onSaved(); onClose() }
   }
 
   return (

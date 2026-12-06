@@ -9,6 +9,7 @@ import { Button } from '../components/ui/Button'
 import { Toast } from '../components/ui/Toast'
 import { EditModal } from '../components/ui/EditModal'
 import { supabase } from '../lib/supabase'
+import { deleteWithUndo } from '../lib/deleteWithUndo'
 import { XP_RATES } from '../lib/xp'
 import { CHART_TOOLTIP_STYLE, today, formatDate, formatDateTooltip } from '../lib/utils'
 import { getLastUsed, setLastUsed } from '../lib/lastUsed'
@@ -249,8 +250,8 @@ function EditSessionModal({ session, onClose, onSaved }: { session: Session; onC
 
   async function del() {
     const table = session.source === 'skate' ? 'skate_sessions' : 'cardio_sessions'
-    const { error } = await supabase.from(table).delete().eq('id', session.id)
-    if (!error) { onSaved(); onClose() }
+    const ok = await deleteWithUndo(table, session.id, onSaved)
+    if (ok) { onSaved(); onClose() }
   }
 
   const { label } = activityMeta(session.activity)
