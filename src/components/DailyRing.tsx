@@ -31,7 +31,7 @@ export function DailyRing() {
   const refreshActivity = useStore(s => s.refreshActivity)
   const openQuickLog    = useNavStore(s => s.openQuickLog)
   const [busy, setBusy]   = useState(false)
-  const [toast, setToast] = useState<{ msg: string; undo?: () => void; kind?: 'xp' | 'pr' | 'silent' } | null>(null)
+  const [toast, setToast] = useState<{ id?: number; msg: string; undo?: () => void; kind?: 'xp' | 'pr' | 'silent' } | null>(null)
   const [celebrate, setCelebrate] = useState(false)
   const wasClosed = useRef<boolean | null>(null)
 
@@ -46,7 +46,7 @@ export function DailyRing() {
     if (wasClosed.current === false && closedNow) {
       setCelebrate(true)
       playGoalComplete()
-      setToast({ msg: `Ring closed! +${XP_RATES.ring_day} XP bonus`, kind: 'silent' })
+      setToast({ id: Date.now(), msg: `Ring closed! +${XP_RATES.ring_day} XP bonus`, kind: 'silent' })
     }
     wasClosed.current = closedNow
   }, [closedNow])
@@ -67,10 +67,10 @@ export function DailyRing() {
     const { data, error } = await supabase.from(table)
       .insert({ user_id: user.id, date: todayStr, ...extra }).select('id').single()
     setBusy(false)
-    if (error || !data) { setToast({ msg: 'Could not save. Try again.', kind: 'silent' }); return }
+    if (error || !data) { setToast({ id: Date.now(), msg: 'Could not save. Try again.', kind: 'silent' }); return }
     const id = data.id as string
     setToast({
-      msg, kind,
+      id: Date.now(), msg, kind,
       undo: async () => { await supabase.from(table).delete().eq('id', id); await refreshXP(); refreshActivity() },
     })
     await refreshXP(); refreshActivity()
@@ -78,6 +78,18 @@ export function DailyRing() {
 
   const logSleep = (h: number) => insert('sleep_log', { hours_slept: h },
     `+${XP_RATES.sleep_log + (h >= 7 ? XP_RATES.sleep_quality_bonus : 0)} XP - ${h}h sleep`)
+  const lastCardio = (rawRows?.cardioRows ?? []).reduce<{ date: string; distance_miles: number; activity: string } | null>(
+    (best, r) => (!best || r.date > best.date ? r : best), null)
+  const CARDIO_RATE: Record<string, number> = {
+    run: XP_RATES.cardio_run_per_mile, bike: XP_RATES.cardio_bike_per_mile,
+    swim: XP_RATES.cardio_swim_per_mile, walk: XP_RATES.cardio_walk_per_mile,
+  }
+  const repeatCardio = () => {
+    if (!lastCardio) return
+    const m = Number(lastCardio.distance_miles)
+    const xp = Math.round(m * (CARDIO_RATE[lastCardio.activity] ?? XP_RATES.cardio_per_mile))
+    insert('cardio_sessions', { activity: lastCardio.activity, distance_miles: m }, `+${xp} XP - ${m} mi ${lastCardio.activity}`)
+  }
   const logWater = (oz: number) => insert('water_log', { oz }, `+${oz}oz · ${Math.round(t.waterOz + oz)}/${getWaterGoal()}oz`, 'silent')
 
   return (
@@ -158,6 +170,12 @@ export function DailyRing() {
               {!done && s === 'move' && (
                 <div className="flex gap-1.5" style={{ marginLeft: 'auto' }}>
                   <Link to="/lifting" style={{ ...chip, textDecoration: 'none' }}>Lift</Link>
+                  {lastCardio && Number(lastCardio.distance_miles) > 0 && (
+                    <button type="button" disabled={busy} onClick={repeatCardio} className="font-mono" style={chip}
+                      aria-label={`Repeat last ${lastCardio.activity} of ${lastCardio.distance_miles} miles`}>
+                      {lastCardio.activity} {Number(lastCardio.distance_miles)}mi
+                    </button>
+                  )}
                   <button type="button" onClick={() => openQuickLog('cardio')} style={chip}>Cardio</button>
                 </div>
               )}
@@ -167,7 +185,7 @@ export function DailyRing() {
       </div>
 
       {celebrate && <Confetti onDone={() => setCelebrate(false)} />}
-      {toast && <Toast message={toast.msg} kind={toast.kind} onUndo={toast.undo} onDone={() => setToast(null)} />}
+      {toast && <Toast key={toast.id} message={toast.msg} kind={toast.kind} onUndo={toast.undo} onDone={() => setToast(null)} />}
     </div>
   )
 }

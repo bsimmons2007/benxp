@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useStore } from '../store/useStore'
 import { XP_RATES } from '../lib/xp'
-import { today } from '../lib/utils'
+import { today, localDateStr } from '../lib/utils'
+import { getWaterGoal } from '../lib/dailyRing'
 import { getLastUsed, setLastUsed } from '../lib/lastUsed'
 import { playXPGain, playPR } from '../lib/sounds'
 import { enqueueWrite } from '../lib/offlineQueue'
@@ -176,7 +177,8 @@ const inputStyle: React.CSSProperties = {
 const labelCls = 'section-label'
 
 // ── Inline form per activity ───────────────────────────────────────
-function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: string, undo: (() => Promise<void>) | undefined, isPR: boolean) => void }) {
+function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: string, undo: (() => Promise<void>) | undefined, isPR: boolean, keepOpen?: boolean) => void }) {
+  const rawRows         = useStore(s => s.rawRows)
   const refreshXP       = useStore(s => s.refreshXP)
   const refreshActivity = useStore(s => s.refreshActivity)
 
@@ -184,7 +186,7 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
   const [showDetails, setShowDetails] = useState(false)
 
   // Shared field state
-  const [result, setResult]     = useState<boolean | null>(null)
+  const [resultState, setResult]     = useState<boolean | null>(null)
   const [sel, setSel]           = useState(() => act.select ? getLastUsed(`${act.id}-${act.select.key}`, act.select.options[0]) : '')
   const [myScore, setMyScore]   = useState('')
   const [oppScore, setOppScore] = useState('')
@@ -197,6 +199,9 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
   const [mealType, setMealType] = useState(() => getLastUsed('meal_type', 'Lunch'))
   const [calories, setCalories] = useState('')
   const [mealName, setMealName] = useState('')
+  const [customOz, setCustomOz] = useState('')
+  const [moodPick, setMoodPick] = useState<number | null>(null)
+  const [sleepDay, setSleepDay] = useState<'today' | 'yesterday'>('today')
   const [protein, setProtein]   = useState('')
   const [carbs, setCarbs]       = useState('')
   const [fat, setFat]           = useState('')
@@ -209,14 +214,14 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
     setSaving(false)
   }
 
-  function finish(msg: string, table: string, id: string, isPR: boolean) {
+  function finish(msg: string, table: string, id: string, isPR: boolean, keepOpen = false) {
     const undo = async () => {
       await supabase.from(table).delete().eq('id', id)
       await refreshXP(); refreshActivity()
     }
     if (isPR) playPR(); else playXPGain()
     refreshXP().then(() => refreshActivity())
-    onSaved(msg, undo, isPR)
+    onSaved(msg, undo, isPR, keepOpen)
   }
 
   // Offline fallback: queues the write and surfaces a toast with no undo
@@ -235,12 +240,14 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
       const { data, error } = await supabase.from('water_log')
         .insert(payload).select('id').single()
       if (error || !data) { queueIfOffline('water_log', payload); return }
-      finish(`+${oz}oz logged`, 'water_log', data.id, false)
+      setCustomOz('')
+      finish(`+${oz}oz logged`, 'water_log', data.id, false, true)
     })
   }
 
   // ── Mood ──
   async function saveMood(score: number) {
+    setMoodPick(null)
     await withUser(async uid => {
       const payload = { user_id: uid, date: today(), mood: score, notes: notes || null }
       const { data, error } = await supabase.from('mood_log')
@@ -263,7 +270,8 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
     }
     if (hrs == null || !isFinite(hrs) || hrs <= 0) return
     await withUser(async uid => {
-      const payload = { user_id: uid, date: today(), hours_slept: hrs, bedtime: bedtime || null, wake_time: wake || null }
+      const sleepDate = (() => { const d = new Date(); if (sleepDay === 'yesterday') d.setDate(d.getDate() - 1); return sleepDay === 'yesterday' ? localDateStr(d) : today() })()
+      const payload = { user_id: uid, date: sleepDate, hours_slept: hrs, bedtime: bedtime || null, wake_time: wake || null }
       const { data, error } = await supabase.from('sleep_log')
         .insert(payload).select('id').single()
       if (error || !data) { queueIfOffline('sleep_log', payload); return }
@@ -332,7 +340,8 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
   }
 
   // ── Win/Loss sports ──
-  async function saveWinLoss() {
+  async function saveWinLoss(picked?: boolean) {
+    const result = picked ?? resultState
     if (result == null || !act.table || !act.buildInsert || !act.winXP) return
     if (act.select) setLastUsed(`${act.id}-${act.select.key}`, sel)
     const payload = { user_id: '', date: today(), ...act.buildInsert(result, sel, myScore, oppScore), notes: notes || null }
@@ -347,8 +356,15 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
 
   // ── Renders ──
   if (act.kind === 'water') {
+    const todayStr = today()
+    const todayOz = Math.round((rawRows?.waterRows ?? []).filter(w => w.date === todayStr).reduce((n, w) => n + Number(w.oz), 0))
+    const goal = getWaterGoal()
+    const customVal = parseFloat(customOz)
     return (
       <div className="flex flex-col gap-3 pt-1">
+        <p className="font-mono" aria-live="polite" style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+          <span style={{ color: todayOz >= goal ? 'var(--green)' : 'var(--text-primary)', fontWeight: 700 }}>{todayOz}</span>/{goal}oz today
+        </p>
         <div className="grid grid-cols-3 gap-2">
           {[8, 16, 24].map(oz => (
             <button
@@ -362,6 +378,17 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
               +{oz}oz
             </button>
           ))}
+        </div>
+        <div className="flex gap-2">
+          <input value={customOz} onChange={e => setCustomOz(e.target.value)} type="number" inputMode="decimal" placeholder="Custom oz" aria-label="Custom ounces" style={inputStyle} />
+          <button
+            type="button"
+            disabled={saving || !isFinite(customVal) || customVal <= 0}
+            onClick={() => addWater(customVal)}
+            style={{ minWidth: 80, borderRadius: 10, border: 'none', cursor: 'pointer', background: 'var(--accent)', color: 'var(--base-bg)', fontWeight: 700, fontSize: 14, opacity: (!isFinite(customVal) || customVal <= 0) ? 0.5 : 1 }}
+          >
+            Add
+          </button>
         </div>
       </div>
     )
@@ -378,17 +405,21 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
               type="button"
               disabled={saving}
               aria-label={`Mood ${n}`}
-              onClick={() => saveMood(n)}
+              aria-pressed={moodPick === n}
+              onClick={() => (showDetails ? setMoodPick(n) : saveMood(n))}
               className="font-mono"
-              style={{ padding: '10px 0', borderRadius: 8, cursor: 'pointer', fontWeight: 700, fontSize: 13, background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text-secondary)' }}
+              style={{ padding: '12px 0', borderRadius: 8, cursor: 'pointer', fontWeight: 700, fontSize: 13, background: moodPick === n ? 'var(--accent-subtle)' : 'var(--input-bg)', border: `1px solid ${moodPick === n ? 'var(--accent)' : 'var(--border)'}`, color: moodPick === n ? 'var(--accent)' : 'var(--text-secondary)' }}
             >
               {n}
             </button>
           ))}
         </div>
-        <DetailsToggle open={showDetails} onToggle={() => setShowDetails(v => !v)} />
+        <DetailsToggle label="Add a note" open={showDetails} onToggle={() => { setShowDetails(v => !v); setMoodPick(null) }} />
         {showDetails && (
-          <input value={notes} onChange={e => setNotes(e.target.value)} placeholder="Notes (optional)" style={inputStyle} />
+          <>
+            <input value={notes} onChange={e => setNotes(e.target.value)} placeholder="Notes (optional)" style={inputStyle} />
+            <SaveBtn saving={saving} onClick={() => moodPick != null && saveMood(moodPick)} disabled={moodPick == null} />
+          </>
         )}
       </div>
     )
@@ -397,8 +428,18 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
   if (act.kind === 'sleep') {
     return (
       <div className="flex flex-col gap-3 pt-1">
-        <div className="grid grid-cols-4 gap-2">
-          {[6, 7, 8, 9].map(h => (
+        <div className="flex gap-2" role="group" aria-label="Which night">
+          {(['today', 'yesterday'] as const).map(d => (
+            <button key={d} type="button" aria-pressed={sleepDay === d} onClick={() => setSleepDay(d)}
+              style={{ flex: 1, minHeight: 40, borderRadius: 10, cursor: 'pointer', fontSize: 13, fontWeight: sleepDay === d ? 700 : 500, textTransform: 'capitalize',
+                background: sleepDay === d ? 'var(--accent-subtle)' : 'var(--input-bg)', border: `1px solid ${sleepDay === d ? 'var(--accent)' : 'var(--border)'}`,
+                color: sleepDay === d ? 'var(--accent)' : 'var(--text-muted)' }}>
+              {d === 'today' ? 'Last night' : 'Night before'}
+            </button>
+          ))}
+        </div>
+        <div className="grid grid-cols-5 gap-2">
+          {[6, 7, 7.5, 8, 9].map(h => (
             <button
               key={h}
               type="button"
@@ -524,7 +565,7 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
     <div className="flex flex-col gap-3 pt-1">
       <div className="flex flex-col gap-1">
         <span className={labelCls}>Result</span>
-        <ResultPick value={result} onChange={setResult} />
+        <ResultPick value={resultState} onChange={w => { if (showDetails) setResult(w); else saveWinLoss(w) }} />
       </div>
       {act.select && (
         <div className="flex flex-col gap-1">
@@ -534,7 +575,7 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
           </select>
         </div>
       )}
-      <DetailsToggle open={showDetails} onToggle={() => setShowDetails(v => !v)} />
+      <DetailsToggle label="Add score or notes" open={showDetails} onToggle={() => setShowDetails(v => !v)} />
       {showDetails && (
         <div className="flex flex-col gap-2">
           {act.scores && (
@@ -546,7 +587,7 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
           <input value={notes} onChange={e => setNotes(e.target.value)} placeholder="Notes (optional)" style={inputStyle} />
         </div>
       )}
-      <SaveBtn saving={saving} onClick={saveWinLoss} disabled={result == null} />
+      {showDetails && <SaveBtn saving={saving} onClick={() => saveWinLoss()} disabled={resultState == null} />}
     </div>
   )
 }
@@ -584,7 +625,7 @@ export function QuickLogSheet({ open, onClose, initialActivity }: {
   const navigate    = useNavigate()
   const activities  = useQuickActivities()
   const [expanded, setExpanded] = useState<string | null>(null)
-  const [toast, setToast] = useState<{ msg: string; undo?: () => Promise<void> } | null>(null)
+  const [toast, setToast] = useState<{ id: number; msg: string; undo?: () => Promise<void> } | null>(null)
   const scrimRef = useRef<HTMLDivElement>(null)
 
   // Deep-link: open a specific activity (or just the sheet) when asked.
@@ -607,9 +648,9 @@ export function QuickLogSheet({ open, onClose, initialActivity }: {
     setExpanded(prev => (prev === a.id ? null : a.id))
   }
 
-  function handleSaved(msg: string, undo?: () => Promise<void>) {
-    setToast({ msg, undo })
-    onClose()
+  function handleSaved(msg: string, undo?: () => Promise<void>, _isPR?: boolean, keepOpen?: boolean) {
+    setToast({ id: Date.now(), msg, undo })
+    if (!keepOpen) onClose()
   }
 
   const activeAct = activities.find(a => a.id === expanded)
@@ -669,7 +710,7 @@ export function QuickLogSheet({ open, onClose, initialActivity }: {
                   key={a.id}
                   type="button"
                   onClick={() => handleTile(a)}
-                  aria-label={`Log ${a.label}`}
+                  aria-label={a.kind === 'link' ? `Open ${a.label} page` : `Log ${a.label}`}
                   style={{
                     display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6,
                     padding: '14px 4px', borderRadius: 12, cursor: 'pointer',
@@ -682,8 +723,8 @@ export function QuickLogSheet({ open, onClose, initialActivity }: {
                     {a.label}
                   </span>
                   {a.kind === 'link' && (
-                    <span style={{ position: 'absolute', top: 4, right: 4, opacity: 0.4 }}>
-                      <ChevronRightIcon size={11} color="var(--text-muted)" />
+                    <span style={{ position: 'absolute', top: 4, right: 4 }}>
+                      <ChevronRightIcon size={12} color="var(--text-secondary)" />
                     </span>
                   )}
                 </button>
@@ -697,6 +738,7 @@ export function QuickLogSheet({ open, onClose, initialActivity }: {
 
       {toast && (
         <Toast
+          key={toast.id}
           message={toast.msg}
           onUndo={toast.undo ? () => toast.undo!() : undefined}
           onDone={() => setToast(null)}
