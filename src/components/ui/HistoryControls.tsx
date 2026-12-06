@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { SearchIcon } from './Icon'
+import { localDateStr } from '../../lib/utils'
 
 export const HISTORY_RANGES = [
   { key: '30d',  label: '30d',  days: 30 },
@@ -19,7 +20,7 @@ export function useHistoryFilter<T extends { date: string }>(rows: T[], fields: 
     const days = HISTORY_RANGES.find(r => r.key === range)?.days ?? 0
     if (!days) return ''
     const d = new Date(); d.setDate(d.getDate() - days)
-    return d.toISOString().slice(0, 10)
+    return localDateStr(d)
   }, [range])
 
   const filtered = useMemo(() => {

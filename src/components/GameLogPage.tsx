@@ -12,7 +12,7 @@ import { EmptyState } from './ui/EmptyState'
 import { Card } from './ui/Card'
 import { supabase } from '../lib/supabase'
 import { deleteWithUndo } from '../lib/deleteWithUndo'
-import { CHART_TOOLTIP_STYLE, today, formatDate } from '../lib/utils'
+import { CHART_TOOLTIP_STYLE, today, formatDate, localDateStr } from '../lib/utils'
 import { getLastUsed, setLastUsed } from '../lib/lastUsed'
 import { useStore } from '../store/useStore'
 import { playXPGain, playPR } from '../lib/sounds'
@@ -472,7 +472,7 @@ export function GameLogPage<Row extends GameRowBase>({ cfg }: { cfg: GameLogConf
     const days = RANGES.find(r => r.key === range)?.days ?? 0
     if (!days) return ''
     const d = new Date(); d.setDate(d.getDate() - days)
-    return d.toISOString().slice(0, 10)
+    return localDateStr(d)
   }, [range])
 
   const filtered = useMemo(() => {

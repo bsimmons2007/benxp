@@ -11,6 +11,7 @@ import { Input } from '../components/ui/Input'
 import { Button } from '../components/ui/Button'
 import { Toast } from '../components/ui/Toast'
 import { supabase } from '../lib/supabase'
+import { enqueueWrite } from '../lib/offlineQueue'
 import { deleteWithUndo } from '../lib/deleteWithUndo'
 import { CHART_TOOLTIP_STYLE, today, formatDate, formatDateTooltip } from '../lib/utils'
 import { playXPGain } from '../lib/sounds'
@@ -152,6 +153,17 @@ export function Mood() {
   }
 
   const onSubmit = async (data: MoodForm) => {
+    if (!navigator.onLine) {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session) return
+      enqueueWrite('mood_log', {
+        user_id: session.user.id, date: data.date, mood: parseInt(data.mood),
+        energy: parseInt(data.energy), stress: parseInt(data.stress),
+        activities: data.activities || null, notes: data.notes || null,
+      })
+      setToast('Saved offline - will sync when online'); setToastUndo(undefined)
+      return
+    }
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return
     const { data: inserted, error } = await supabase.from('mood_log').insert({

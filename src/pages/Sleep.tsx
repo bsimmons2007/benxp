@@ -14,6 +14,7 @@ import { EditModal } from '../components/ui/EditModal'
 import { EmptyState, FirstUseTip } from '../components/ui/EmptyState'
 import { ErrorState } from '../components/ui/ErrorState'
 import { supabase } from '../lib/supabase'
+import { enqueueWrite } from '../lib/offlineQueue'
 import { deleteWithUndo } from '../lib/deleteWithUndo'
 import { CHART_TOOLTIP_STYLE, today, formatDate, formatDateTooltip, localDateStr, isNextCalendarDay } from '../lib/utils'
 import { playXPGain, playPR } from '../lib/sounds'
@@ -100,6 +101,16 @@ function LogSleepPanel({ onLogged }: { onLogged: () => void }) {
     if (parsedHours !== null && (parsedHours < 1.5 || parsedHours > 18) && unusualOk !== data.hours_slept) {
       setUnusualOk(data.hours_slept)
       setToast('That sleep duration looks unusual. Tap Log again to save it anyway.')
+      return
+    }
+    if (!navigator.onLine) {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session) return
+      enqueueWrite('sleep_log', {
+        user_id: session.user.id, date: data.date, bedtime: data.bedtime || null,
+        hours_slept: parsedHours, wake_time: data.wake_time || null,
+      })
+      setToast('Saved offline - will sync when online')
       return
     }
     const { data: { user } } = await supabase.auth.getUser()

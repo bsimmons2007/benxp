@@ -9,6 +9,7 @@ import { ErrorState } from '../components/ui/ErrorState'
 import { HistoryControls, useHistoryFilter } from '../components/ui/HistoryControls'
 import { EditIcon, DropletIcon } from '../components/ui/Icon'
 import { supabase } from '../lib/supabase'
+import { enqueueWrite } from '../lib/offlineQueue'
 import { deleteWithUndo } from '../lib/deleteWithUndo'
 import { setPref } from '../lib/prefs'
 import { getWaterGoal } from '../lib/dailyRing'
@@ -239,6 +240,11 @@ export function Water() {
 
   async function addWater(oz: number) {
     if (!userId || oz <= 0 || adding) return
+    if (!navigator.onLine) {
+      enqueueWrite('water_log', { user_id: userId, date: todayStr, oz })
+      setToast('Saved offline - will sync when online'); setToastUndo(undefined)
+      return
+    }
     setAdding(true)
     const wasGoalMet = totalOz >= goalOz
     const { data: inserted, error } = await supabase.from('water_log').insert({ user_id: userId, date: todayStr, oz }).select('id').single()
