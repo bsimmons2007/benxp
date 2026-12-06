@@ -208,7 +208,7 @@ Returns `{ totalXP, seasonXP, stats, rawRows }`. Cache key `youxp-xp-cache-v3`.
 ## GameLogPage (`src/components/GameLogPage.tsx`)
 Config-driven page for win/loss sports. A sport page is just a `GameLogConfig<Row>`: table name, title, backTo, select/text/toggle fields (essential vs optional), stat cards (`StatDef`), monthly W/L chart, XP rate keys, toast copy. Provides for free: required Win/Loss segmented pick (no default, submit disabled until chosen), two-tier form ("Add details…"), last-used select defaults, undo toast, search + date-range filters (HistoryControls), load-more (10 + 20/tap), monthly chart placeholder (<2 months), edit modal, ErrorState, EmptyState.
 
-**Current consumers**: Pickleball, Pool, Spikeball, TableTennis. Basketball/Chess/Golf/DiscGolf/Volleyball stayed bespoke (box scores, ELO trend, scorecards, Indoor/Sand dual forms) but implement the same conventions manually. **New W/L sport → write a config, not a page.**
+**Current consumers**: Pickleball, Pool, Spikeball, TableTennis, Chess (`ratingField`), DiscGolf (`resultMode: 'vs-par'`), Volleyball (`variants`). Basketball (box score) and Golf (per-hole scorecards) stay bespoke but follow the same conventions. **New W/L sport → write a config, not a page.**
 
 ---
 
@@ -219,6 +219,13 @@ Config-driven page for win/loss sports. A sport page is just a `GameLogConfig<Ro
 
 ## Chrome extension (`extension/`)
 Plain-JS MV3 extension (no bundler): toolbar badge shows today's ring (`2/3` / `OK`) refreshed every 15 min; popup has 1-click sleep/water/mood logging with undo and the ring + ring streak. Signs in with its own email+password session (not the web app's, to avoid refresh-token rotation clashes) and talks to Supabase REST directly under RLS. `lib.js` re-implements the ring math from `src/lib/dailyRing.ts` — keep in sync. `npm run extension` generates `extension/config.js` (gitignored) from `.env.local` and copies the icon; then Load unpacked at chrome://extensions.
+
+## Offline & hooks (Dec 2026)
+- `src/lib/supabase.ts` wraps `.insert/.update/.delete` and `auth.getUser()`: while `navigator.onLine` is false, writes are queued in localStorage (`offlineStore.ts`, flushed by `offlineQueue.ts`) and resolve as success with a synthetic `offline-` id; edits/deletes of rows made offline fold into the queued insert.
+- `migrations/phase9-cron-secret.sql`: push cron authenticates with a random secret in `public.cron_auth` (not the service role key). Function `send-notifications` accepts it.
+- Settings is composed from `src/components/settings/*Card.tsx`; Records from `src/components/records/*`; non-default theme palettes live in `themePalettes.ts` (dynamic import, boot applies cached `youxp-theme-vars`).
+- Data hooks: `useXPHistory`, `useProfileData`, `useGoals` in `src/hooks/`.
+- Drift tests in `src/lib/__tests__/` (`edgeRatesDrift`, `aggregatesDrift`, `extensionXpDrift`) fail if XP rate/aggregate copies diverge.
 
 ## Quick-log system
 - **QuickLogSheet** (bottom sheet off TopBar +): activity tiles from user's active sections (`sections.ts` + rawRows), recency-sorted; inline minimal forms (water +8/+16/+24oz, mood 1–10 row, sleep, cardio, skate/hiking miles, W/L sports); complex pages (Lifting, Books, etc.) link out. Saves insert → XP toast with **Undo** → refreshXP/refreshActivity.

@@ -1,10 +1,11 @@
-import { getSession, signIn, signOut, loadRing, insertRow, deleteRow, updateBadge } from './lib.js'
+import { getSession, signIn, signOut, loadRing, loadXP, insertRow, deleteRow, updateBadge } from './lib.js'
 
 const APP_URL = 'https://you-xp.com'
 const app = document.getElementById('app')
 const toast = document.getElementById('toast')
 let session = null
 let ring = null
+let xp = null
 const undoStack = []
 let toastTimer = null
 
@@ -63,7 +64,12 @@ function render() {
     return `<div class="row ${done ? 'done' : ''}"><span class="label">${SEG[s].label}<small>${detail}</small></span>${done ? '<b style="color:var(--green)">done</b>' : controls}</div>`
   }).join('')
 
+  const xpBlock = xp ? `<div class="xp"><div class="xp-top"><b>Lv ${xp.level} <span class="xp-title">${xp.title}</span></b><span class="muted">${xp.total.toLocaleString()} XP</span></div>
+      <div class="xp-bar"><div style="width:${Math.max(0, Math.min(100, xp.progress * 100))}%"></div></div>
+      <div class="muted xp-next">${xp.into.toLocaleString()} / ${xp.span.toLocaleString()} to Lv ${xp.level + 1}</div></div>` : ''
+
   app.innerHTML = `
+    ${xpBlock}
     <div class="ring">${ringSvg()}
       <div><div class="big">${ring.closed ? 'Day closed' : `${ring.done}/${ring.segments.length}`}</div>
       <div class="muted">${ring.streak} day ring streak</div></div></div>
@@ -75,7 +81,7 @@ function render() {
   app.querySelectorAll('[data-sleep]').forEach(b => b.addEventListener('click', () => log('sleep_log', { hours_slept: +b.dataset.sleep }, `${b.dataset.sleep}h sleep logged`)))
   app.querySelectorAll('[data-water]').forEach(b => b.addEventListener('click', () => log('water_log', { oz: +b.dataset.water }, `+${b.dataset.water}oz logged`)))
   app.querySelectorAll('[data-mood]').forEach(b => b.addEventListener('click', () => log('mood_log', { mood: +b.dataset.mood }, `Mood ${b.dataset.mood} logged`)))
-  document.getElementById('out').addEventListener('click', async () => { await signOut(); session = null; ring = null; render() })
+  document.getElementById('out').addEventListener('click', async () => { await signOut(); session = null; ring = null; xp = null; chrome.storage.local.remove('xpCache'); render() })
 }
 
 function showToast(msg) {
@@ -109,6 +115,8 @@ async function load() {
     await updateBadge(ring)
   } catch { ring = null; app.innerHTML = '<p class="muted">Could not load. Check your connection.</p>' ; return }
   render()
+  xp = await loadXP(session, ring).catch(() => null)
+  if (xp) render()
 }
 
 session = await getSession()

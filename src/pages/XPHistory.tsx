@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { supabase } from '../lib/supabase'
+import { useXPHistory } from '../hooks/useXPHistory'
+import type { XPSources } from '../hooks/useXPHistory'
 import { XP_RATES } from '../lib/xp'
 import { useXP } from '../hooks/useXP'
 import { useStore } from '../store/useStore'
@@ -37,35 +38,12 @@ interface XPEvent {
   iconBg:    string
 }
 
-async function fetchXPEvents(userId: string): Promise<XPEvent[]> {
+function buildXPEvents(sources: XPSources): XPEvent[] {
   const [
     lifting, prs, books, skate, games, sleep, challenges, cardio, goals,
     basketball, pickleball, golf, discGolf, hiking, tableTennis, chess,
     volleyball, spikeball, pool, mood, water, measurements,
-  ] = await Promise.all([
-    supabase.from('lifting_log').select('date').eq('user_id', userId).order('date', { ascending: false }).limit(500),
-    supabase.from('pr_history').select('date, lift, est_1rm').eq('user_id', userId).order('date', { ascending: false }).limit(500),
-    supabase.from('books').select('date_finished, title').eq('user_id', userId).not('date_finished', 'is', null).order('date_finished', { ascending: false }).limit(500),
-    supabase.from('skate_sessions').select('date, miles').eq('user_id', userId).order('date', { ascending: false }).limit(500),
-    supabase.from('fortnite_games').select('date, kills, mode').eq('user_id', userId).eq('win', true).order('date', { ascending: false }).limit(500),
-    supabase.from('sleep_log').select('date, hours_slept').eq('user_id', userId).order('date', { ascending: false }).limit(500),
-    supabase.from('challenges').select('challenge_name, xp_reward, completed_at').eq('user_id', userId).in('status', ['completed', 'claimed']).not('completed_at', 'is', null).order('completed_at', { ascending: false }).limit(500),
-    supabase.from('cardio_sessions').select('date, activity, distance_miles').eq('user_id', userId).order('date', { ascending: false }).limit(500),
-    supabase.from('goals').select('title, xp_reward, completed_at').eq('user_id', userId).eq('status', 'completed').not('completed_at', 'is', null).order('completed_at', { ascending: false }).limit(500),
-    supabase.from('basketball_sessions').select('date, points').eq('user_id', userId).order('date', { ascending: false }).limit(500),
-    supabase.from('pickleball_games').select('date, win').eq('user_id', userId).order('date', { ascending: false }).limit(500),
-    supabase.from('golf_rounds').select('date, score, par').eq('user_id', userId).order('date', { ascending: false }).limit(500),
-    supabase.from('disc_golf_rounds').select('date, score, par').eq('user_id', userId).order('date', { ascending: false }).limit(500),
-    supabase.from('hiking_sessions').select('date, distance_miles, elevation_gain_ft, trail').eq('user_id', userId).order('date', { ascending: false }).limit(500),
-    supabase.from('table_tennis_games').select('date, win').eq('user_id', userId).order('date', { ascending: false }).limit(500),
-    supabase.from('chess_games').select('date, result').eq('user_id', userId).order('date', { ascending: false }).limit(500),
-    supabase.from('volleyball_sessions').select('date, win').eq('user_id', userId).order('date', { ascending: false }).limit(500),
-    supabase.from('spikeball_games').select('date, win').eq('user_id', userId).order('date', { ascending: false }).limit(500),
-    supabase.from('pool_games').select('date, win, break_and_run').eq('user_id', userId).order('date', { ascending: false }).limit(500),
-    supabase.from('mood_log').select('date').eq('user_id', userId).order('date', { ascending: false }).limit(500),
-    supabase.from('water_log').select('date, oz').eq('user_id', userId).order('date', { ascending: false }).limit(500),
-    supabase.from('body_measurements').select('date').eq('user_id', userId).order('date', { ascending: false }).limit(500),
-  ])
+  ] = sources
 
   const events: XPEvent[] = []
 
@@ -372,29 +350,10 @@ function formatDate(iso: string): string {
 }
 
 export function XPHistoryContent() {
-  const [fetched,      setEvents]       = useState<XPEvent[]>([])
+  const { events: fetched, loading, loadError, reload: load } = useXPHistory<XPEvent>(buildXPEvents)
   const rawRows = useStore(s => s.rawRows)
-  const [loading,      setLoading]      = useState(true)
-  const [loadError,    setLoadError]    = useState(false)
   const [visibleCount, setVisibleCount] = useState(40)
   const { totalXP, level, loading: xpLoading } = useXP()
-
-  async function load() {
-    setLoadError(false)
-    setLoading(true)
-    try {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) { setLoading(false); return }
-      const evs = await fetchXPEvents(user.id)
-      setEvents(evs)
-      setLoading(false)
-    } catch {
-      setLoadError(true)
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => { load() }, [])
 
   const events = useMemo(() => {
     if (!rawRows) return fetched

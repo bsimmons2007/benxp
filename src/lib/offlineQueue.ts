@@ -22,7 +22,15 @@ export async function flushQueue(): Promise<void> {
   let succeeded = 0
   for (const item of q) {
     try {
-      const { error } = await supabase.from(item.table).insert(item.payload)
+      let error: unknown = null
+      if (item.op === 'update' || item.op === 'delete') {
+        const base = supabase.from(item.table)
+        let q = item.op === 'update' ? base.update(item.payload) : base.delete()
+        for (const [col, val] of item.filters ?? []) q = q.eq(col, val as string)
+        error = (await q).error
+      } else {
+        error = (await supabase.from(item.table).insert(item.payload)).error
+      }
       if (error) {
         if (isPermanentError(error)) continue // drop poison row
         remaining.push(item)

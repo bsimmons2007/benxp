@@ -7,6 +7,7 @@ const MOVE_TABLES = [
   'pickleball_games', 'golf_rounds', 'disc_golf_rounds', 'table_tennis_games', 'pool_games',
   'volleyball_sessions', 'spikeball_games',
 ]
+const RING_START = '2026-12-05'
 
 // ── dates (same 1AM day boundary as the web app) ──
 const pad = n => String(n).padStart(2, '0')
@@ -105,7 +106,7 @@ async function loadPrefs(session) {
 
 export async function loadRing(session) {
   const today = appToday()
-  const since = shiftDay(today, -120)
+  const since = [shiftDay(today, -120), RING_START].sort()[0]
   const safe = p => p.catch(() => [])
   const [{ segments, goal }, sleep, water, ...moves] = await Promise.all([
     loadPrefs(session),
@@ -127,13 +128,16 @@ export async function loadRing(session) {
   })
   const closed = d => { const f = frac(d); return segments.every(s => f[s] >= 1) }
 
+  let ringDays = 0
+  for (let x = RING_START; x <= today; x = shiftDay(x, 1)) if (closed(x)) ringDays++
+
   let streak = 0
   let d = closed(today) ? today : shiftDay(today, -1)
   while (closed(d)) { streak++; d = shiftDay(d, -1) }
 
   const t = frac(today)
   return {
-    segments, goal, streak, closed: closed(today),
+    segments, goal, streak, ringDays, closed: closed(today),
     done: segments.filter(s => t[s] >= 1).length,
     today: { ...t, waterOz: Math.round(waterByDate.get(today) ?? 0), sleepHours: sleepDates.get(today) > 0.05 ? sleepDates.get(today) : null },
   }
@@ -154,4 +158,83 @@ export async function refreshBadge() {
     await updateBadge(ring)
     return ring
   } catch { return null }
+}
+
+// ── XP / level (mirrors src/lib/xp.ts; src/lib/__tests__/extensionXpDrift.test.ts guards the rates) ──
+const XP = {
+  per_set: 15, workout_day: 60, new_pr: 200, book: 250, skate_mi: 12,
+  fn_win: 100, fn_blitz_win: 30, fn_kill: 3, sleep: 20, sleep_bonus: 35,
+  cardio_run: 15, cardio_bike: 6, cardio_swim: 25, cardio_walk: 4, cardio_other: 12,
+  mood: 15, measurement: 5, water_goal: 50, ring_day: 40,
+  bb_session: 25, bb_point: 1, pb_game: 15, pb_win: 20,
+  golf_round: 50, golf_under_par: 25, dg_round: 30, dg_under_par: 15,
+  hike_mi: 20, hike_500ft: 15, tt_game: 10, tt_win: 15,
+  chess_game: 15, chess_win: 25, chess_draw: 8,
+  vb_game: 15, vb_win: 20, sb_game: 15, sb_win: 20,
+  pool_game: 10, pool_win: 15, pool_bnr: 25, meal: 10, nutrition_full_day: 25,
+}
+
+export function xpFromAggregates(a) {
+  const n = k => Number(a[k] ?? 0)
+  return Math.round(
+    n('set_count') * XP.per_set + n('workout_days') * XP.workout_day + n('pr_count') * XP.new_pr
+    + n('book_count') * XP.book + n('skate_miles') * XP.skate_mi
+    + n('fn_wins') * XP.fn_win + n('fn_blitz_wins') * XP.fn_blitz_win + n('fn_kills') * XP.fn_kill
+    + n('sleep_nights') * XP.sleep + n('sleep_quality') * XP.sleep_bonus
+    + n('cardio_run_mi') * XP.cardio_run + n('cardio_bike_mi') * XP.cardio_bike
+    + n('cardio_swim_mi') * XP.cardio_swim + n('cardio_walk_mi') * XP.cardio_walk + n('cardio_other_mi') * XP.cardio_other
+    + n('challenge_xp') + n('goal_xp')
+    + n('mood_count') * XP.mood + n('measurement_count') * XP.measurement + n('water_goal_days') * XP.water_goal
+    + n('bb_sessions') * XP.bb_session + n('bb_points') * XP.bb_point
+    + n('pb_games') * XP.pb_game + n('pb_wins') * XP.pb_win
+    + n('golf_rounds') * XP.golf_round + n('golf_under_par') * XP.golf_under_par
+    + n('dg_rounds') * XP.dg_round + n('dg_under_par') * XP.dg_under_par
+    + n('hike_miles') * XP.hike_mi + n('hike_elev_buckets') * XP.hike_500ft
+    + n('tt_games') * XP.tt_game + n('tt_wins') * XP.tt_win
+    + n('chess_games') * XP.chess_game + n('chess_wins') * XP.chess_win + n('chess_draws') * XP.chess_draw
+    + n('vb_games') * XP.vb_game + n('vb_wins') * XP.vb_win
+    + n('sb_games') * XP.sb_game + n('sb_wins') * XP.sb_win
+    + n('pool_games') * XP.pool_game + n('pool_wins') * XP.pool_win + n('pool_bnr') * XP.pool_bnr
+    + n('meals_logged') * XP.meal + n('nutrition_full_days') * XP.nutrition_full_day
+  )
+}
+
+const LEVEL_TITLES = [
+  [1, 'Newcomer'], [5, 'Rookie'], [10, 'Contender'], [15, 'Grinder'], [20, 'Athlete'],
+  [25, 'Competitor'], [30, 'Dedicated'], [35, 'Disciplined'], [40, 'Focused'], [45, 'Seasoned'],
+  [50, 'Veteran'], [55, 'Hardened'], [60, 'Champion'], [65, 'Titan'], [70, 'Warlord'],
+  [75, 'Ascendant'], [80, 'Immortal'], [85, 'Mythic'], [90, 'Legendary'], [95, 'Transcendent'], [100, 'Godlike'],
+]
+const LEVEL_CAP = 30
+const CAP_XP = 126150
+const FLAT_STEP = 8550
+
+export function xpForLevel(L) { return L <= LEVEL_CAP ? (L - 1) ** 2 * 150 : CAP_XP + (L - LEVEL_CAP) * FLAT_STEP }
+export function calculateLevel(xp) {
+  if (xp < CAP_XP) return Math.floor(1 + Math.sqrt(xp / 150))
+  return LEVEL_CAP + Math.floor((xp - CAP_XP) / FLAT_STEP)
+}
+export function levelTitle(level) {
+  let t = LEVEL_TITLES[0][1]
+  for (const [th, name] of LEVEL_TITLES) { if (level >= th) t = name; else break }
+  return t
+}
+
+const XP_CACHE_MS = 5 * 60_000
+
+export async function loadXP(session, ring) {
+  const { xpCache } = await chrome.storage.local.get('xpCache')
+  const fresh = xpCache && xpCache.uid === session.user_id && Date.now() - xpCache.at < XP_CACHE_MS
+  if (fresh) return xpCache.value
+  try {
+    const agg = await rest(session, 'rpc/get_xp_aggregates', { method: 'POST', body: { uid: session.user_id } })
+    const total = xpFromAggregates(agg) + (ring?.ringDays ?? 0) * XP.ring_day
+    const level = calculateLevel(total)
+    const floor = xpForLevel(level), ceil = xpForLevel(level + 1)
+    const value = { total, level, title: levelTitle(level), into: total - floor, span: ceil - floor, progress: (total - floor) / (ceil - floor) }
+    await chrome.storage.local.set({ xpCache: { uid: session.user_id, at: Date.now(), value } })
+    return value
+  } catch {
+    return xpCache?.uid === session.user_id ? xpCache.value : null
+  }
 }

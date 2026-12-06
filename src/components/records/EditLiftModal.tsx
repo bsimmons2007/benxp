@@ -1,0 +1,69 @@
+import { useState } from 'react'
+import { EditModal } from '../ui/EditModal'
+import { supabase } from '../../lib/supabase'
+import { deleteWithUndo } from '../../lib/deleteWithUndo'
+import { formatDate } from '../../lib/utils'
+import type { LiftingLog } from '../../types'
+
+// ── Edit modal ────────────────────────────────────────────────────
+
+export function EditLiftModal({ row, onClose, onSaved }: { row: LiftingLog; onClose: () => void; onSaved: () => void }) {
+  const [weight, setWeight] = useState(String(row.weight ?? ''))
+  const [sets, setSets] = useState(String(row.sets ?? ''))
+  const [reps, setReps] = useState(String(row.reps ?? ''))
+  const [saving, setSaving] = useState(false)
+
+  async function save() {
+    setSaving(true)
+    const newWeight = weight ? parseFloat(weight) : null
+    const newReps   = reps   ? parseInt(reps)     : null
+    // Recompute est_1rm so PR comparisons stay accurate after an edit
+    const newEst1rm = newWeight && newReps
+      ? Math.round(newWeight * (1 + Math.min(newReps, 12) / 30))
+      : null
+    const { error } = await supabase.from('lifting_log').update({
+      weight: newWeight,
+      sets:   sets ? parseInt(sets) : null,
+      reps:   newReps,
+      est_1rm: newEst1rm,
+    }).eq('id', row.id)
+    setSaving(false)
+    if (!error) { onSaved(); onClose() }
+  }
+
+  async function del() {
+    setSaving(true)
+    // Also removes the pr_history entry created from this set; Undo restores both
+    const related = row.is_pr && row.est_1rm
+      ? [{ table: 'pr_history', match: { lift: row.lift, est_1rm: row.est_1rm, date: row.date } }]
+      : []
+    const ok = await deleteWithUndo('lifting_log', row.id, onSaved, related)
+    setSaving(false)
+    if (!ok) return
+    onSaved()
+    onClose()
+  }
+
+  return (
+    <EditModal title={`${row.lift} — ${formatDate(row.date)}`} onClose={onClose} onDelete={del} onSave={save} saving={saving}>
+      <div className="flex flex-col gap-4">
+        {row.weight !== null && (
+          <div className="flex flex-col gap-1">
+            <label className="section-label">Weight (lbs)</label>
+            <input type="number" step="2.5" value={weight} onChange={e => setWeight(e.target.value)} className="px-3 py-2.5 rounded-xl outline-none w-full text-sm" style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text-primary)' }} />
+          </div>
+        )}
+        <div className="flex gap-3">
+          <div className="flex flex-col gap-1 flex-1">
+            <label className="section-label">Sets</label>
+            <input type="number" value={sets} onChange={e => setSets(e.target.value)} className="px-3 py-2.5 rounded-xl outline-none w-full text-sm" style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text-primary)' }} />
+          </div>
+          <div className="flex flex-col gap-1 flex-1">
+            <label className="section-label">Reps</label>
+            <input type="number" value={reps} onChange={e => setReps(e.target.value)} className="px-3 py-2.5 rounded-xl outline-none w-full text-sm" style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text-primary)' }} />
+          </div>
+        </div>
+      </div>
+    </EditModal>
+  )
+}

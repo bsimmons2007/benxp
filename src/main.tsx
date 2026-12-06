@@ -8,6 +8,7 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { initSentry } from './lib/sentry'
 import { seedPrefsFromLegacy, hydratePrefs } from './lib/prefs'
 import { installInputGuards } from './lib/inputGuards'
+import { applyBootTheme } from './lib/theme'
 
 initSentry()
 installInputGuards()
@@ -15,6 +16,7 @@ installInputGuards()
 // Migrate existing youxp-* prefs into the prefs doc synchronously (so theme /
 // stat picks read seeded values on first paint), then pull the server doc.
 seedPrefsFromLegacy()
+applyBootTheme()
 void hydratePrefs()
 
 // Auto-reload on stale chunk errors (old bundle hash after a new deploy)

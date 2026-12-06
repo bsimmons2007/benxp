@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react'
+﻿import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { TopBar } from '../components/layout/TopBar'
@@ -8,13 +8,13 @@ import { ProgressBar } from '../components/ui/ProgressBar'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { Toast } from '../components/ui/Toast'
-import { supabase } from '../lib/supabase'
+import { useMetricValues, useGoalsList, insertGoal, removeGoal, markGoalComplete } from '../hooks/useGoals'
+import type { MetricValues } from '../hooks/useGoals'
 import { deleteWithUndo } from '../lib/deleteWithUndo'
 import { useStore } from '../store/useStore'
 import { playGoalComplete } from '../lib/sounds'
 import type { Goal } from '../types'
 import { DumbbellIcon, SkateIcon, RunIcon, BookIcon, GamepadIcon, TargetIcon, TrophyIcon, TrashIcon, MoonIcon, ArrowUpRightIcon, UtensilsIcon, BasketballIcon, ChessIcon, GolfIcon, MountainIcon } from '../components/ui/Icon'
-import { localDateStr } from '../lib/utils'
 import { usePageTitle } from '../hooks/usePageTitle'
 
 // ── Preset metric options ────────────────────────────────────
@@ -60,99 +60,6 @@ function GoalIcon({ metricKey, size = 18, color = 'var(--text-muted)' }: { metri
   return <TargetIcon size={size} color={color} />
 }
 
-// ── Current values hook ──────────────────────────────────────
-interface MetricValues {
-  squat_1rm:          number
-  bench_1rm:          number
-  deadlift_1rm:       number
-  total_skate_miles:  number
-  total_cardio_miles: number
-  books_read:         number
-  fn_wins:            number
-  avg_sleep:          number
-  meal_log_days:      number
-  nutrition_full_days: number
-  bb_games:           number
-  bb_points:          number
-  chess_rating:       number
-  golf_best_vs_par:   number
-  pb_wins:            number
-  hike_miles:         number
-}
-
-function useMetricValues() {
-  const [vals, setVals] = useState<MetricValues | null>(null)
-
-  useEffect(() => {
-    async function load() {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) return
-      const thirtyDaysAgo = new Date()
-      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30)
-      const cutoff = localDateStr(thirtyDaysAgo)
-
-      const [prs, skate, cardio, books, wins, sleep, meals, basketball, chess, golf, pickleball, hiking] = await Promise.all([
-        supabase.from('pr_history').select('lift, est_1rm').eq('user_id', user.id),
-        supabase.from('skate_sessions').select('miles').eq('user_id', user.id),
-        supabase.from('cardio_sessions').select('distance_miles').eq('user_id', user.id),
-        supabase.from('books').select('id').eq('user_id', user.id).not('date_finished', 'is', null),
-        supabase.from('fortnite_games').select('id').eq('user_id', user.id).eq('win', true),
-        supabase.from('sleep_log').select('hours_slept').eq('user_id', user.id).eq('is_nap', false).gte('date', cutoff),
-        supabase.from('meals').select('date').eq('user_id', user.id),
-        supabase.from('basketball_sessions').select('points').eq('user_id', user.id),
-        supabase.from('chess_games').select('rating_after').eq('user_id', user.id),
-        supabase.from('golf_rounds').select('score, par').eq('user_id', user.id),
-        supabase.from('pickleball_games').select('id').eq('user_id', user.id).eq('win', true),
-        supabase.from('hiking_sessions').select('distance_miles').eq('user_id', user.id),
-      ])
-
-      const bestPR = (lift: string) =>
-        (prs.data ?? [])
-          .filter((r: { lift: string; est_1rm: number }) => r.lift === lift)
-          .reduce((m: number, r: { lift: string; est_1rm: number }) => Math.max(m, r.est_1rm), 0)
-
-      const sleepRows = sleep.data ?? []
-      const avgSleep  = sleepRows.length
-        ? sleepRows.reduce((s: number, r: { hours_slept: number }) => s + (r.hours_slept ?? 0), 0) / sleepRows.length
-        : 0
-
-      // meals table may not exist yet (phase7 migration) — error -> empty rows, degrades silently
-      const mealsByDate: Record<string, number> = {}
-      for (const r of (meals.data ?? []) as { date: string }[]) mealsByDate[r.date] = (mealsByDate[r.date] ?? 0) + 1
-      const mealLogDays  = Object.keys(mealsByDate).length
-      const fullDays     = Object.values(mealsByDate).filter(c => c >= 3).length
-
-      const chessRatings = (chess.data ?? []).map((r: { rating_after: number | null }) => r.rating_after).filter((r): r is number => r != null)
-      const bestChessRating = chessRatings.length ? Math.max(...chessRatings) : 0
-
-      const golfVsPar = (golf.data ?? []).map((r: { score: number; par: number }) => r.par - r.score)
-      const bestGolfVsPar = golfVsPar.length ? Math.max(...golfVsPar) : 0
-
-      setVals({
-        squat_1rm:          bestPR('Squat'),
-        bench_1rm:          bestPR('Bench'),
-        deadlift_1rm:       bestPR('Deadlift'),
-        total_skate_miles:  (skate.data ?? []).reduce((s: number, r: { miles: number }) => s + r.miles, 0),
-        total_cardio_miles: (cardio.data ?? []).reduce((s: number, r: { distance_miles: number }) => s + r.distance_miles, 0),
-        books_read:         books.data?.length ?? 0,
-        fn_wins:            wins.data?.length ?? 0,
-        avg_sleep:          Math.round(avgSleep * 10) / 10,
-        meal_log_days:      mealLogDays,
-        nutrition_full_days: fullDays,
-        bb_games:           basketball.data?.length ?? 0,
-        bb_points:          (basketball.data ?? []).reduce((s: number, r: { points: number }) => s + (r.points ?? 0), 0),
-        chess_rating:       bestChessRating,
-        golf_best_vs_par:   bestGolfVsPar,
-        pb_wins:            pickleball.data?.length ?? 0,
-        hike_miles:         (hiking.data ?? []).reduce((s: number, r: { distance_miles: number }) => s + (r.distance_miles ?? 0), 0),
-      })
-    }
-    load()
-  }, [])
-
-  return vals
-}
-
 function currentFor(key: string, vals: MetricValues | null): number {
   if (!vals || key === 'manual') return 0
   return (vals as unknown as Record<string, number>)[key] ?? 0
@@ -178,24 +85,22 @@ function AddGoalPanel({ onAdded, onToast }: { onAdded: () => void; onToast: (mes
   }
 
   const onSubmit = async (data: GoalForm) => {
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return
     const p = presetFor(data.metric_key)
-    const { data: inserted, error } = await supabase.from('goals').insert({
-      user_id: user.id,
+    const res = await insertGoal({
       title: data.title || `${p.label} goal`,
       metric_key: data.metric_key,
       target_value: parseFloat(data.target_value),
       target_unit: p.unit,
       xp_reward: parseInt(data.xp_reward) || 500,
-    }).select('id').single()
-    if (error || !inserted) { onToast('Failed to save — try again'); return }
-    const insertedId = inserted.id
+    })
+    if (res.kind === 'no-user') return
+    if (res.kind === 'error') { onToast('Failed to save — try again'); return }
+    const insertedId = res.id
     reset()
     setOpen(false)
     onAdded()
     onToast('Goal added', () => {
-      supabase.from('goals').delete().eq('id', insertedId).then(() => onAdded())
+      removeGoal(insertedId).then(() => onAdded())
     })
   }
 
@@ -374,7 +279,7 @@ function GoalCard({ goal, current, onComplete, onDelete, onNavigate }: {
 export function Goals() {
   usePageTitle('Goals')
   const navigate = useNavigate()
-  const [goals, setGoals] = useState<Goal[]>([])
+  const { goals, load } = useGoalsList()
   const [toast, setToast] = useState<string | null>(null)
   const [undo,  setUndo]  = useState<(() => void) | null>(null)
   const vals = useMetricValues()
@@ -385,18 +290,8 @@ export function Goals() {
     setUndo(() => undoFn ?? null)
   }
 
-  async function load() {
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return
-    const { data } = await supabase.from('goals').select('*').eq('user_id', user.id).order('created_at', { ascending: false })
-    setGoals((data ?? []) as Goal[])
-  }
-
-  useEffect(() => { load() }, [])
-
   async function complete(goal: Goal) {
-    const { error } = await supabase.from('goals').update({ status: 'completed', completed_at: new Date().toISOString() }).eq('id', goal.id)
-    if (error) return
+    if (!(await markGoalComplete(goal.id))) return
     playGoalComplete()
     showToast(`+${goal.xp_reward} XP · Goal complete!`)
     await refreshXP()
@@ -446,19 +341,18 @@ export function Goals() {
                 <button
                   key={t.metric}
                   onClick={async () => {
-                    const { data: { user } } = await supabase.auth.getUser()
-                    if (!user) return
-                    const { data: inserted, error } = await supabase.from('goals').insert({
-                      user_id: user.id, title: t.label,
+                    const res = await insertGoal({
+                      title: t.label,
                       metric_key: t.metric, target_value: t.target,
                       target_unit: t.unit, xp_reward: t.xp,        // P1-10: required fields
                       status: 'active',
-                    }).select('id').single()
-                    if (error || !inserted) { showToast('Failed to add — try again'); return }
+                    })
+                    if (res.kind === 'no-user') return
+                    if (res.kind === 'error') { showToast('Failed to add — try again'); return }
                     await load()  // P1-11: await so list refreshes immediately
-                    const insertedId = inserted.id
+                    const insertedId = res.id
                     showToast('Goal added', () => {
-                      supabase.from('goals').delete().eq('id', insertedId).then(() => load())
+                      removeGoal(insertedId).then(() => load())
                     })
                   }}
                   style={{

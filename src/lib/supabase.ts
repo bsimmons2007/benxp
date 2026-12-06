@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
-import { enqueueWrite } from './offlineStore'
+import { enqueueWrite, enqueueMutation } from './offlineStore'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
@@ -16,8 +16,7 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey)
 // offlineQueue) and resolves as a success with a synthetic id, so every log form
 // works offline without per-page code. Callers that chain .select().single()
 // get { id }, ones that .select() get [{ id }], bare inserts get null data.
-function offlineInsertResult(rows: number) {
-  const id = `offline-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+function offlineInsertResult(rows: number, id: string) {
   let wantsRows = false, wantsSingle = false
   const result = () => ({
     data: wantsRows ? (wantsSingle ? { id } : Array.from({ length: rows }, () => ({ id }))) : null,
@@ -38,11 +37,35 @@ const rawFrom = supabase.from.bind(supabase)
 ;(supabase as { from: typeof supabase.from }).from = ((table: string) => {
   const builder = rawFrom(table)
   const rawInsert = builder.insert.bind(builder)
+  const rawUpdate = builder.update.bind(builder)
+  const rawDelete = builder.delete.bind(builder)
+  // Offline update/delete: collect the .eq() filters, queue on await, resolve success.
+  const offlineMutation = (op: 'update' | 'delete', payload: Record<string, unknown>) => {
+    const filters: [string, unknown][] = []
+    const t: Record<string, unknown> = {
+      eq(col: string, val: unknown) { filters.push([col, val]); return t },
+      select() { return t }, single() { return t }, maybeSingle() { return t },
+      then(res: (v: unknown) => unknown, rej?: (e: unknown) => unknown) {
+        enqueueMutation(table, op, payload, filters)
+        return Promise.resolve({ data: null, error: null, count: null, status: 204, statusText: 'Queued offline' }).then(res, rej)
+      },
+    }
+    return t
+  }
+  ;(builder as { update: unknown }).update = (values: Record<string, unknown>, options?: unknown) =>
+    (typeof navigator !== 'undefined' && !navigator.onLine)
+      ? offlineMutation('update', values)
+      : (rawUpdate as (v: unknown, o?: unknown) => unknown)(values, options)
+  ;(builder as { delete: unknown }).delete = (options?: unknown) =>
+    (typeof navigator !== 'undefined' && !navigator.onLine)
+      ? offlineMutation('delete', {})
+      : (rawDelete as (o?: unknown) => unknown)(options)
   ;(builder as { insert: unknown }).insert = (values: unknown, options?: unknown) => {
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       const list = (Array.isArray(values) ? values : [values]) as Record<string, unknown>[]
-      list.forEach(v => enqueueWrite(table, v))
-      return offlineInsertResult(list.length)
+      const id = `offline-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+      list.forEach(v => enqueueWrite(table, v, id))
+      return offlineInsertResult(list.length, id)
     }
     return (rawInsert as (v: unknown, o?: unknown) => unknown)(values, options)
   }

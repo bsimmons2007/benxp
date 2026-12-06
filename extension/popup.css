@@ -25,3 +25,11 @@ input { width: 100%; padding: 8px 10px; margin-top: 8px; border-radius: 8px; bor
 #toast { position: fixed; left: 14px; right: 14px; bottom: 10px; background: var(--text); color: var(--bg); padding: 8px 12px; border-radius: 8px; display: flex; justify-content: space-between; }
 #toast[hidden] { display: none; }
 #toast button { background: none; border: none; color: var(--bg); font-weight: 700; text-decoration: underline; cursor: pointer; }
+.xp { margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.xp-top { display: flex; justify-content: space-between; align-items: baseline; }
+.xp-top b { font-size: 15px; }
+.xp-title { font-weight: 600; color: var(--muted); margin-left: 4px; }
+.xp-top .muted, .xp-next { font-variant-numeric: tabular-nums; }
+.xp-bar { height: 8px; margin-top: 6px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.xp-bar > div { height: 100%; background: var(--accent); border-radius: 4px; }
+.xp-next { margin-top: 4px; }

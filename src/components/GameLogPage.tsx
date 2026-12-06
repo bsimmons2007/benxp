@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
+import type { UseFormRegister } from 'react-hook-form'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
 import { TopBar } from './layout/TopBar'
 import { PageWrapper } from './layout/PageWrapper'
@@ -20,6 +21,8 @@ import { playXPGain, playPR } from '../lib/sounds'
 import { EditIcon, TrophyIcon, CircleIcon, SearchIcon } from './ui/Icon'
 import type { IconComponent } from './ui/Icon'
 import { ErrorState } from './ui/ErrorState'
+import { vsParLabel, vsParColor } from './gamelog/vsPar'
+import { RatingHero, RatingTrend, ratingSeries } from './gamelog/RatingBlocks'
 
 const PAGE_SIZE = 10
 const LOAD_MORE = 20
@@ -47,12 +50,67 @@ export interface GameTextField {
   label: string
   placeholder?: string
   type?: 'text' | 'number'
+  /** consecutive fields sharing a group render in one 3-column grid row */
+  group?: string
+}
+
+/** Custom score pair (defaults to my_score / opp_score when hasScores is set) */
+export interface GameScorePair {
+  aKey: string
+  bKey: string
+  aLabel: string
+  bLabel: string
+  aPlaceholder: string
+  bPlaceholder: string
+  /** show "a—b" in the history row's right column (default true) */
+  showInHistory?: boolean
+}
+
+const DEFAULT_PAIR: GameScorePair = {
+  aKey: 'my_score', bKey: 'opp_score', aLabel: 'My Score', bLabel: 'Opp Score', aPlaceholder: '11', bPlaceholder: '9',
+}
+
+/** Rating column (e.g. chess ELO): hero number, trend chart, form + edit field */
+export interface GameRatingField {
+  key: string
+  formLabel: string
+  editLabel: string
+  placeholder?: string
+  heroLabel: string
+  trendTitle: string
+  tooltipLabel: string
+}
+
+/** Score-vs-par rounds (disc golf): no win/loss pick, result is score - par */
+export interface VsParConfig {
+  scoreKey: string
+  parKey: string
+  holesKey: string
+  titleKey: string
+  titleLabel: string
+  titlePlaceholder: string
+  holesLabel: string
+  holesOptions: string[]
+  defaultHoles: string
+  defaultPar: (holes: number) => number
+  parPlaceholder: string
+  scorePlaceholder: string
+  notesPlaceholder: string
+  xp: (diff: number) => number
+  toast: (diff: number) => string
+}
+
+/** One format of a multi-format sport; overrides are merged over the base config */
+export interface GameVariant<Row extends GameRowBase> extends Partial<Pick<GameLogConfig<Row>,
+  'scorePair' | 'textFields' | 'buildInsert' | 'xp' | 'toast' | 'historySub' | 'historyTag' | 'emptySub'>> {
+  key: string
+  label: string
 }
 
 export interface StatDef<Row> {
   label: string
   value: (rows: Row[]) => string | number
-  color?: string
+  color?: string | ((rows: Row[]) => string | undefined)
 }
 
 export interface GameToggleField {
@@ -71,9 +129,34 @@ export interface GameLogConfig<Row extends GameRowBase> {
   emptySub: string
   logButtonLabel: string      // e.g. "Log Game"
   /** win/loss or win/draw/loss */
-  resultMode: 'winloss' | 'wdl'
+  resultMode: 'winloss' | 'wdl' | 'vs-par'
   /** score inputs shown in log form + history (my_score / opp_score) */
   hasScores?: boolean
+  scorePair?: GameScorePair
+  /** required selects shown beside the result (outside "Add details"); last-used remembered */
+  essentialSelects?: GameSelectField[]
+  /** prefix for last-used keys (defaults to table) */
+  lastUsedPrefix?: string
+  ratingField?: GameRatingField
+  vsPar?: VsParConfig
+  variants?: { key: string; options: GameVariant<Row>[] }
+  /** noun for copy: "game" (default) / "round" */
+  noun?: string
+  /** row fields matched by the history search box */
+  searchFields?: string[]
+  searchPlaceholder?: string
+  historyLabel?: string
+  statColumns?: number
+  /** replaces the default W/L summary strip; return null to hide */
+  summary?: (all: Row[], filtered: Row[]) => { left: ReactNode; right?: ReactNode } | null
+  /** false hides the default monthly W/L chart */
+  monthlyChart?: boolean
+  renderChart?: (all: Row[], filtered: Row[]) => ReactNode
+  /** icon for non-win rows (tinted by outcome) instead of the neutral circle */
+  nonWinIcon?: IconComponent
+  /** extra line under the outcome label in the history row */
+  historyRight?: (row: Row) => ReactNode
+  editTitle?: (row: Row) => string
   /** optional dropdown shown in the log form (e.g. game_type) */
   selectField?: GameSelectField
   /** extra optional text/number fields for the log form */
@@ -83,9 +166,9 @@ export interface GameLogConfig<Row extends GameRowBase> {
   /** if set, a filter chip row over this row field (e.g. game_type) */
   filterField?: string
   /** XP reward computed for a submission — drives toast number */
-  xp: (win: boolean, result: GameResult, toggle: boolean) => number
+  xp?: (win: boolean, result: GameResult, toggle: boolean) => number
   /** toast copy per outcome */
-  toast: (result: GameResult) => string
+  toast?: (result: GameResult) => string
   /** extra stat cards beyond the default Wins / Win Rate / Streak */
   extraStats?: StatDef<Row>[]
   /** map form values → insert payload (excluding user_id / win / result / date / toggle) */
@@ -93,12 +176,18 @@ export interface GameLogConfig<Row extends GameRowBase> {
   /** map row → sub-line under the date in history (e.g. "vs John") */
   historySub?: (row: Row) => ReactNode
   /** map row → the select-field tag shown next to the date */
-  historyTag?: (row: Row) => string | null | undefined
+  historyTag?: (row: Row) => ReactNode
 }
 
 // ── Helpers ────────────────────────────────────────────────────────
 
-function outcomeOf(row: GameRowBase, mode: 'winloss' | 'wdl'): GameResult {
+const rec = (r: unknown) => r as Record<string, unknown>
+
+function pairOf<Row extends GameRowBase>(cfg: GameLogConfig<Row>): GameScorePair | null {
+  return cfg.scorePair ?? (cfg.hasScores ? DEFAULT_PAIR : null)
+}
+
+function outcomeOf(row: GameRowBase, mode: 'winloss' | 'wdl' | 'vs-par'): GameResult {
   if (mode === 'wdl') return (row.result as GameResult) ?? 'loss'
   return row.win ? 'win' : 'loss'
 }
@@ -115,9 +204,82 @@ function outcomeLabel(o: GameResult): string {
   return 'Loss'
 }
 
+// ── Shared form bits ────────────────────────────────────────────────
+
+const selectStyle = { background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text-primary)' } as const
+
+function SelectInput({ field, reg }: { field: GameSelectField; reg: UseFormRegister<Record<string, string>> }) {
+  return (
+    <div className="flex flex-col gap-1 flex-1">
+      <label className="text-base font-medium" style={{ color: 'var(--text-secondary)' }}>{field.label}</label>
+      <select {...reg(field.key)} className="px-3 py-2.5 rounded-lg outline-none" style={selectStyle}>
+        {field.options.map(o => <option key={o}>{o}</option>)}
+      </select>
+    </div>
+  )
+}
+
+function ResultButtons({ options, value, onChange, pad }: { options: GameResult[]; value: GameResult | null; onChange: (r: GameResult) => void; pad?: boolean }) {
+  return (
+    <div className="flex gap-2">
+      {options.map(r => {
+        const active = value === r
+        return (
+          <button
+            key={r}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onChange(r)}
+            style={{
+              flex: 1, textAlign: pad ? 'center' : undefined, padding: '10px 4px', borderRadius: 10, cursor: 'pointer',
+              background: active ? `color-mix(in srgb, ${outcomeColor(r)} 15%, transparent)` : 'var(--input-bg)',
+              border: `1px solid ${active ? outcomeColor(r) : 'var(--border)'}`,
+              color: active ? outcomeColor(r) : 'var(--text-muted)',
+              fontWeight: active ? 700 : 500, fontSize: 13, transition: pad ? 'all 0.15s' : undefined,
+            }}
+          >
+            {outcomeLabel(r)}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+function ToggleSwitch({ field, on, onToggle, showHint }: { field: GameToggleField; on: boolean; onToggle: () => void; showHint?: boolean }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={field.label}
+      onClick={onToggle}
+      className="flex items-center gap-3"
+      style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
+    >
+      <div className="w-12 h-6 rounded-full transition-colors relative" style={{ background: on ? 'var(--warning)' : 'var(--border)' }}>
+        <div className="absolute top-0.5 w-5 h-5 rounded-full transition-transform" style={{ background: 'var(--surface-1)', transform: on ? 'translateX(26px)' : 'translateX(2px)' }} />
+      </div>
+      <span className={showHint ? 'font-semibold' : 'font-medium'} style={{ color: on ? 'var(--warning)' : 'var(--text-muted)', fontSize: showHint ? 13 : undefined }}>
+        {field.label}
+        {showHint && on && field.hint && <span style={{ marginLeft: 6 }}>{field.hint}</span>}
+      </span>
+    </button>
+  )
+}
+
+function EditNumber({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="flex flex-col gap-1 flex-1">
+      <label className="section-label">{label}</label>
+      <input type="number" value={value} onChange={e => onChange(e.target.value)} className="px-3 py-2.5 rounded-xl outline-none w-full text-sm" style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text-primary)' }} />
+    </div>
+  )
+}
+
 // ── Log panel ───────────────────────────────────────────────────────
 
-function LogPanel<Row extends GameRowBase>({ cfg, onLogged }: { cfg: GameLogConfig<Row>; onLogged: () => void }) {
+function LogPanel<Row extends GameRowBase>({ cfg, onLogged, variantKey }: { cfg: GameLogConfig<Row>; onLogged: () => void; variantKey?: string }) {
   const [open, setOpen]   = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const [undo, setUndo]   = useState<(() => void) | null>(null)
@@ -127,40 +289,75 @@ function LogPanel<Row extends GameRowBase>({ cfg, onLogged }: { cfg: GameLogConf
   const refreshXP       = useStore(s => s.refreshXP)
   const refreshActivity = useStore(s => s.refreshActivity)
 
+  const vp = cfg.vsPar
+  const pair = pairOf(cfg)
+  const luPrefix = cfg.lastUsedPrefix ?? cfg.table
+  const disc = cfg.variants?.key
+
   // Optional fields collapse behind "Add details": the select (game type),
-  // extra text fields (opponent, notes), and the toggle stay hidden until asked.
-  const hasOptional = Boolean(cfg.selectField || cfg.textFields?.length || cfg.toggleField)
+  // extra text fields (opponent, notes), rating and the toggle stay hidden until asked.
+  const hasOptional = Boolean(cfg.selectField || cfg.textFields?.length || cfg.toggleField || cfg.ratingField)
 
-  const defaults = useMemo(() => {
+  const buildDefaults = () => {
     const d: Record<string, string> = { date: today() }
-    if (cfg.selectField) d[cfg.selectField.key] = getLastUsed(`${cfg.table}-${cfg.selectField.key}`, cfg.selectField.options[0])
-    if (cfg.hasScores) { d.my_score = ''; d.opp_score = '' }
+    cfg.essentialSelects?.forEach(s => { d[s.key] = getLastUsed(`${luPrefix}-${s.key}`, s.options[0]) })
+    if (cfg.selectField) d[cfg.selectField.key] = getLastUsed(`${luPrefix}-${cfg.selectField.key}`, cfg.selectField.options[0])
+    if (pair) { d[pair.aKey] = ''; d[pair.bKey] = '' }
+    if (cfg.ratingField) d[cfg.ratingField.key] = ''
     cfg.textFields?.forEach(f => { d[f.key] = '' })
+    if (vp) {
+      d[vp.titleKey] = ''; d[vp.holesKey] = vp.defaultHoles; d[vp.scoreKey] = ''; d.notes = ''
+      d[vp.parKey] = String(vp.defaultPar(parseInt(vp.defaultHoles) || 18))
+    }
     return d
-  }, [cfg])
+  }
 
-  const { register, handleSubmit, reset, formState: { isSubmitting } } = useForm<Record<string, string>>({ defaultValues: defaults })
+  const { register, handleSubmit, reset, watch, setValue, formState: { isSubmitting } } = useForm<Record<string, string>>({ defaultValues: buildDefaults() })
+
+  const holesWatch = watch(vp?.holesKey ?? '__none')
+  useEffect(() => {
+    if (vp) setValue(vp.parKey, String(vp.defaultPar(parseInt(holesWatch) || 18)))
+  }, [holesWatch]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const resultOptions: GameResult[] = cfg.resultMode === 'wdl' ? ['win', 'draw', 'loss'] : ['win', 'loss']
 
   const onSubmit = async (data: Record<string, string>) => {
-    if (!result) return
+    if (!vp && !result) return
     const { data: { user } } = navigator.onLine ? await supabase.auth.getUser() : { data: { user: (await supabase.auth.getSession()).data.session?.user ?? null } }
     if (!user) return
-    const isWin = result === 'win'
-    const payload: Record<string, unknown> = {
-      user_id: user.id,
-      date: data.date,
+    const payload: Record<string, unknown> = { user_id: user.id, date: data.date }
+    let xp: number
+    let message: string
+    let good: boolean
+
+    if (vp) {
+      const holes = parseInt(data[vp.holesKey]) || 18
+      const score = parseInt(data[vp.scoreKey])
+      const par   = parseInt(data[vp.parKey]) || vp.defaultPar(holes)
+      const diff  = score - par
+      payload[vp.titleKey] = data[vp.titleKey]
+      payload[vp.holesKey] = holes
+      payload[vp.scoreKey] = score
+      payload[vp.parKey]   = par
+      payload.notes = data.notes || null
+      xp = vp.xp(diff); message = vp.toast(diff); good = diff < 0
+    } else {
+      const res = result as GameResult
+      const isWin = res === 'win'
+      if (cfg.resultMode === 'wdl') payload.result = res
+      else payload.win = isWin
+      cfg.essentialSelects?.forEach(s => { payload[s.key] = data[s.key] })
+      if (cfg.selectField) payload[cfg.selectField.key] = data[cfg.selectField.key]
+      if (pair) {
+        payload[pair.aKey] = data[pair.aKey] ? parseInt(data[pair.aKey]) : null
+        payload[pair.bKey] = data[pair.bKey] ? parseInt(data[pair.bKey]) : null
+      }
+      if (cfg.ratingField) payload[cfg.ratingField.key] = data[cfg.ratingField.key] ? parseInt(data[cfg.ratingField.key]) : null
+      if (cfg.toggleField) payload[cfg.toggleField.key] = toggle
+      if (cfg.buildInsert) Object.assign(payload, cfg.buildInsert(data))
+      xp = cfg.xp?.(isWin, res, toggle) ?? 0; message = cfg.toast?.(res) ?? ''; good = isWin
     }
-    if (cfg.resultMode === 'wdl') payload.result = result
-    else payload.win = isWin
-    if (cfg.selectField) payload[cfg.selectField.key] = data[cfg.selectField.key]
-    if (cfg.hasScores) {
-      payload.my_score  = data.my_score  ? parseInt(data.my_score)  : null
-      payload.opp_score = data.opp_score ? parseInt(data.opp_score) : null
-    }
-    if (cfg.toggleField) payload[cfg.toggleField.key] = toggle
-    if (cfg.buildInsert) Object.assign(payload, cfg.buildInsert(data))
+    if (disc && variantKey) payload[disc] = variantKey
 
     if (!navigator.onLine) {
       enqueueWrite(cfg.table, payload)
@@ -169,22 +366,39 @@ function LogPanel<Row extends GameRowBase>({ cfg, onLogged }: { cfg: GameLogConf
     }
     const { data: inserted, error } = await supabase.from(cfg.table).insert(payload).select('id').single()
     if (error || !inserted) { setToast('Failed to save — try again'); return }
-    if (cfg.selectField) setLastUsed(`${cfg.table}-${cfg.selectField.key}`, data[cfg.selectField.key])
-    const xp = cfg.xp(isWin, result, toggle)
-    if (isWin) playPR(); else playXPGain()
+    cfg.essentialSelects?.forEach(s => setLastUsed(`${luPrefix}-${s.key}`, data[s.key]))
+    if (cfg.selectField) setLastUsed(`${luPrefix}-${cfg.selectField.key}`, data[cfg.selectField.key])
+    if (good) playPR(); else playXPGain()
     const insertedId = inserted.id
     setUndo(() => async () => {
       await supabase.from(cfg.table).delete().eq('id', insertedId)
       await refreshXP(); refreshActivity(); onLogged()
     })
-    setToast(`+${xp} XP · ${cfg.toast(result)}`)
+    setToast(`+${xp} XP · ${message}`)
     await refreshXP(); refreshActivity()
-    reset(defaults)
+    reset(buildDefaults())
     setResult(null)
     setToggle(false)
     setShowDetails(false)
     setOpen(false)
     onLogged()
+  }
+
+  const textFieldNodes: ReactNode[] = []
+  const fields = cfg.textFields ?? []
+  for (let i = 0; i < fields.length; i++) {
+    const f = fields[i]
+    if (f.group) {
+      const run = [f]
+      while (fields[i + 1]?.group === f.group) run.push(fields[++i])
+      textFieldNodes.push(
+        <div key={`g-${f.key}`} className="grid grid-cols-3 gap-2">
+          {run.map(g => <Input key={g.key} label={g.label} type={g.type ?? 'text'} placeholder={g.placeholder} {...register(g.key)} />)}
+        </div>
+      )
+    } else {
+      textFieldNodes.push(<Input key={f.key} label={f.label} type={f.type ?? 'text'} placeholder={f.placeholder} {...register(f.key)} />)
+    }
   }
 
   return (
@@ -200,90 +414,83 @@ function LogPanel<Row extends GameRowBase>({ cfg, onLogged }: { cfg: GameLogConf
       {open && (
         <div className="mt-3 rounded-xl p-4 pop-in" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)' }}>
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-            {/* Required result — essentials first */}
-            <div className="flex flex-col gap-2">
-              <label className="section-label">Result</label>
-              <div className="flex gap-2">
-                {resultOptions.map(r => {
-                  const active = result === r
-                  return (
-                    <button
-                      key={r}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setResult(r)}
-                      style={{
-                        flex: 1, textAlign: 'center', padding: '10px 4px', borderRadius: 10, cursor: 'pointer',
-                        background: active ? `color-mix(in srgb, ${outcomeColor(r)} 15%, transparent)` : 'var(--input-bg)',
-                        border: `1px solid ${active ? outcomeColor(r) : 'var(--border)'}`,
-                        color: active ? outcomeColor(r) : 'var(--text-muted)',
-                        fontWeight: active ? 700 : 500, fontSize: 13, transition: 'all 0.15s',
-                      }}
-                    >
-                      {outcomeLabel(r)}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-
-            {cfg.hasScores && (
-              <div className="flex gap-3">
-                <Input label="My Score"  type="number" placeholder="11" className="flex-1" {...register('my_score')} />
-                <Input label="Opp Score" type="number" placeholder="9"  className="flex-1" {...register('opp_score')} />
-              </div>
-            )}
-
-            {hasOptional && (
-              <button
-                type="button"
-                onClick={() => setShowDetails(v => !v)}
-                style={{ alignSelf: 'flex-start', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--accent)', fontSize: 12, fontWeight: 600, padding: 0 }}
-              >
-                {showDetails ? 'Hide details' : 'Add details...'}
-              </button>
-            )}
-
-            {showDetails && (
+            {vp ? (
               <>
                 <Input label="Date" type="date" {...register('date', { required: true })} />
-
-                {cfg.selectField && (
-                  <div className="flex flex-col gap-1">
-                    <label className="text-base font-medium" style={{ color: 'var(--text-secondary)' }}>{cfg.selectField.label}</label>
-                    <select {...register(cfg.selectField.key)} className="px-3 py-2.5 rounded-lg outline-none" style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
-                      {cfg.selectField.options.map(o => <option key={o}>{o}</option>)}
+                <Input label={vp.titleLabel} type="text" placeholder={vp.titlePlaceholder} {...register(vp.titleKey, { required: true })} />
+                <div className="flex gap-3">
+                  <div className="flex flex-col gap-1 flex-1">
+                    <label className="section-label">{vp.holesLabel}</label>
+                    <select {...register(vp.holesKey)} className="px-3 py-2.5 rounded-lg outline-none" style={selectStyle}>
+                      {vp.holesOptions.map(o => <option key={o} value={o}>{o}</option>)}
                     </select>
+                  </div>
+                  <Input label="Par" type="number" placeholder={vp.parPlaceholder} className="flex-1" {...register(vp.parKey)} />
+                  <Input label="Score" type="number" placeholder={vp.scorePlaceholder} className="flex-1" {...register(vp.scoreKey, { required: true })} />
+                </div>
+                <Input label="Notes (optional)" type="text" placeholder={vp.notesPlaceholder} {...register('notes')} />
+              </>
+            ) : (
+              <>
+                {/* Required result — essentials first */}
+                <div className="flex flex-col gap-2">
+                  <label className="section-label">Result</label>
+                  <ResultButtons options={resultOptions} value={result} onChange={setResult} pad />
+                </div>
+
+                {cfg.essentialSelects && cfg.essentialSelects.length > 0 && (
+                  <div className="flex gap-3">
+                    {cfg.essentialSelects.map(s => (
+                      <div key={s.key} className="flex flex-col gap-1 flex-1">
+                        <label className="section-label">{s.label}</label>
+                        <select {...register(s.key)} className="px-3 py-2.5 rounded-lg outline-none" style={selectStyle}>
+                          {s.options.map(o => <option key={o}>{o}</option>)}
+                        </select>
+                      </div>
+                    ))}
                   </div>
                 )}
 
-                {cfg.textFields?.map(f => (
-                  <Input key={f.key} label={f.label} type={f.type ?? 'text'} placeholder={f.placeholder} {...register(f.key)} />
-                ))}
+                {pair && (
+                  <div className="flex gap-3">
+                    <Input label={pair.aLabel} type="number" placeholder={pair.aPlaceholder} className="flex-1" {...register(pair.aKey)} />
+                    <Input label={pair.bLabel} type="number" placeholder={pair.bPlaceholder} className="flex-1" {...register(pair.bKey)} />
+                  </div>
+                )}
 
-                {cfg.toggleField && (
+                {hasOptional && (
                   <button
                     type="button"
-                    role="switch"
-                    aria-checked={toggle}
-                    aria-label={cfg.toggleField.label}
-                    onClick={() => setToggle(t => !t)}
-                    className="flex items-center gap-3"
-                    style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
+                    onClick={() => setShowDetails(v => !v)}
+                    style={{ alignSelf: 'flex-start', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--accent)', fontSize: 12, fontWeight: 600, padding: 0 }}
                   >
-                    <div className="w-12 h-6 rounded-full transition-colors relative" style={{ background: toggle ? 'var(--warning)' : 'var(--border)' }}>
-                      <div className="absolute top-0.5 w-5 h-5 rounded-full transition-transform" style={{ background: 'var(--surface-1)', transform: toggle ? 'translateX(26px)' : 'translateX(2px)' }} />
-                    </div>
-                    <span className="font-semibold" style={{ color: toggle ? 'var(--warning)' : 'var(--text-muted)', fontSize: 13 }}>
-                      {cfg.toggleField.label}
-                      {toggle && cfg.toggleField.hint && <span style={{ marginLeft: 6 }}>{cfg.toggleField.hint}</span>}
-                    </span>
+                    {showDetails ? 'Hide details' : 'Add details...'}
                   </button>
+                )}
+
+                {showDetails && (
+                  <>
+                    <Input label="Date" type="date" {...register('date', { required: true })} />
+
+                    {cfg.selectField && (
+                      <div className="flex flex-col gap-1">
+                        <SelectInput field={cfg.selectField} reg={register} />
+                      </div>
+                    )}
+
+                    {cfg.ratingField && (
+                      <Input label={cfg.ratingField.formLabel} type="number" placeholder={cfg.ratingField.placeholder} {...register(cfg.ratingField.key)} />
+                    )}
+
+                    {textFieldNodes}
+
+                    {cfg.toggleField && <ToggleSwitch field={cfg.toggleField} on={toggle} onToggle={() => setToggle(t => !t)} showHint />}
+                  </>
                 )}
               </>
             )}
 
-            <Button type="submit" fullWidth loading={isSubmitting} disabled={isSubmitting || !result}>
+            <Button type="submit" fullWidth loading={isSubmitting} disabled={isSubmitting || (!vp && !result)}>
               {isSubmitting ? 'Logging...' : cfg.logButtonLabel}
             </Button>
           </form>
@@ -305,12 +512,15 @@ function LogPanel<Row extends GameRowBase>({ cfg, onLogged }: { cfg: GameLogConf
 function EditGameModal<Row extends GameRowBase>({ cfg, row, onClose, onSaved }: {
   cfg: GameLogConfig<Row>; row: Row; onClose: () => void; onSaved: () => void
 }) {
+  const vp = cfg.vsPar
+  const pair = pairOf(cfg)
+  const r = rec(row)
   const [result,   setResult]   = useState<GameResult>(outcomeOf(row, cfg.resultMode))
-  const [myScore,  setMyScore]  = useState(String((row as GameRowBase & { my_score?: number | null }).my_score ?? ''))
-  const [oppScore, setOppScore] = useState(String((row as GameRowBase & { opp_score?: number | null }).opp_score ?? ''))
-  const [toggle,   setToggle]   = useState<boolean>(
-    cfg.toggleField ? Boolean((row as Record<string, unknown>)[cfg.toggleField.key]) : false
-  )
+  const [scoreA,   setScoreA]   = useState(String(pair ? r[pair.aKey] ?? '' : ''))
+  const [scoreB,   setScoreB]   = useState(String(pair ? r[pair.bKey] ?? '' : ''))
+  const [rating,   setRating]   = useState(String(cfg.ratingField ? r[cfg.ratingField.key] ?? '' : ''))
+  const [vsScore,  setVsScore]  = useState(String(vp ? r[vp.scoreKey] ?? '' : ''))
+  const [toggle,   setToggle]   = useState<boolean>(cfg.toggleField ? Boolean(r[cfg.toggleField.key]) : false)
   const [saving,   setSaving]   = useState(false)
 
   const resultOptions: GameResult[] = cfg.resultMode === 'wdl' ? ['win', 'draw', 'loss'] : ['win', 'loss']
@@ -318,13 +528,18 @@ function EditGameModal<Row extends GameRowBase>({ cfg, row, onClose, onSaved }: 
   async function save() {
     setSaving(true)
     const patch: Record<string, unknown> = {}
-    if (cfg.resultMode === 'wdl') patch.result = result
-    else patch.win = result === 'win'
-    if (cfg.hasScores) {
-      patch.my_score  = myScore  ? parseInt(myScore)  : null
-      patch.opp_score = oppScore ? parseInt(oppScore) : null
+    if (vp) {
+      patch[vp.scoreKey] = parseInt(vsScore) || r[vp.scoreKey]
+    } else {
+      if (cfg.resultMode === 'wdl') patch.result = result
+      else patch.win = result === 'win'
+      if (pair) {
+        patch[pair.aKey] = scoreA ? parseInt(scoreA) : null
+        patch[pair.bKey] = scoreB ? parseInt(scoreB) : null
+      }
+      if (cfg.ratingField) patch[cfg.ratingField.key] = rating ? parseInt(rating) : null
+      if (cfg.toggleField) patch[cfg.toggleField.key] = toggle
     }
-    if (cfg.toggleField) patch[cfg.toggleField.key] = toggle
     const { error } = await supabase.from(cfg.table).update(patch).eq('id', row.id)
     setSaving(false)
     if (!error) { onSaved(); onClose() }
@@ -334,61 +549,33 @@ function EditGameModal<Row extends GameRowBase>({ cfg, row, onClose, onSaved }: 
     if (ok) { onSaved(); onClose() }
   }
 
+  const title = cfg.editTitle?.(row)
+    ?? (vp ? `${String(r[vp.titleKey])} — ${formatDate(row.date)}` : `Edit — ${formatDate(row.date)}`)
+
   return (
-    <EditModal title={`Edit — ${formatDate(row.date)}`} onClose={onClose} onDelete={del} onSave={save} saving={saving}>
+    <EditModal title={title} onClose={onClose} onDelete={del} onSave={save} saving={saving}>
       <div className="flex flex-col gap-4">
-        {cfg.hasScores && (
-          <div className="flex gap-3">
-            <div className="flex flex-col gap-1 flex-1">
-              <label className="section-label">My Score</label>
-              <input type="number" value={myScore} onChange={e => setMyScore(e.target.value)} className="px-3 py-2.5 rounded-xl outline-none w-full text-sm" style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text-primary)' }} />
+        {vp ? (
+          <EditNumber label="Score" value={vsScore} onChange={setVsScore} />
+        ) : (
+          <>
+            {pair && (
+              <div className="flex gap-3">
+                <EditNumber label={pair.aLabel} value={scoreA} onChange={setScoreA} />
+                <EditNumber label={pair.bLabel} value={scoreB} onChange={setScoreB} />
+              </div>
+            )}
+            <div className="flex flex-col gap-2">
+              {!cfg.ratingField && <label className="section-label">Result</label>}
+              <ResultButtons options={resultOptions} value={result} onChange={setResult} />
             </div>
-            <div className="flex flex-col gap-1 flex-1">
-              <label className="section-label">Opp Score</label>
-              <input type="number" value={oppScore} onChange={e => setOppScore(e.target.value)} className="px-3 py-2.5 rounded-xl outline-none w-full text-sm" style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text-primary)' }} />
-            </div>
-          </div>
-        )}
-        <div className="flex flex-col gap-2">
-          <label className="section-label">Result</label>
-          <div className="flex gap-2">
-            {resultOptions.map(r => {
-              const active = result === r
-              return (
-                <button
-                  key={r}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setResult(r)}
-                  style={{
-                    flex: 1, padding: '10px 4px', borderRadius: 10, cursor: 'pointer',
-                    background: active ? `color-mix(in srgb, ${outcomeColor(r)} 15%, transparent)` : 'var(--input-bg)',
-                    border: `1px solid ${active ? outcomeColor(r) : 'var(--border)'}`,
-                    color: active ? outcomeColor(r) : 'var(--text-muted)',
-                    fontWeight: active ? 700 : 500, fontSize: 13,
-                  }}
-                >
-                  {outcomeLabel(r)}
-                </button>
-              )
-            })}
-          </div>
-        </div>
-        {cfg.toggleField && (
-          <button
-            type="button"
-            role="switch"
-            aria-checked={toggle}
-            aria-label={cfg.toggleField.label}
-            onClick={() => setToggle(t => !t)}
-            className="flex items-center gap-3"
-            style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
-          >
-            <div className="w-12 h-6 rounded-full transition-colors relative" style={{ background: toggle ? 'var(--warning)' : 'var(--border)' }}>
-              <div className="absolute top-0.5 w-5 h-5 rounded-full transition-transform" style={{ background: 'var(--surface-1)', transform: toggle ? 'translateX(26px)' : 'translateX(2px)' }} />
-            </div>
-            <span className="font-medium" style={{ color: toggle ? 'var(--warning)' : 'var(--text-muted)' }}>{cfg.toggleField.label}</span>
-          </button>
+            {cfg.ratingField && (
+              <div className="flex flex-col gap-1">
+                <EditNumber label={cfg.ratingField.editLabel} value={rating} onChange={setRating} />
+              </div>
+            )}
+            {cfg.toggleField && <ToggleSwitch field={cfg.toggleField} on={toggle} onToggle={() => setToggle(t => !t)} />}
+          </>
         )}
       </div>
     </EditModal>
@@ -446,14 +633,26 @@ const RANGES = [
 ] as const
 type RangeKey = typeof RANGES[number]['key']
 
-export function GameLogPage<Row extends GameRowBase>({ cfg }: { cfg: GameLogConfig<Row> }) {
-  const [rows,    setRows]    = useState<Row[]>([])
+export function GameLogPage<Row extends GameRowBase>({ cfg: baseCfg }: { cfg: GameLogConfig<Row> }) {
+  const [allRows, setAllRows] = useState<Row[]>([])
   const [editing, setEditing] = useState<Row | null>(null)
   const [filter,  setFilter]  = useState<string>('All')
   const [visible, setVisible] = useState(PAGE_SIZE)
   const [loadError, setLoadError] = useState(false)
   const [search,  setSearch]  = useState('')
   const [range,   setRange]   = useState<RangeKey>('all')
+  const [variantKey, setVariantKey] = useState<string | undefined>(baseCfg.variants?.options[0]?.key)
+
+  const variantCfg = (key: string | undefined): GameLogConfig<Row> => {
+    const v = baseCfg.variants?.options.find(o => o.key === key)
+    if (!v) return baseCfg
+    const { key: _k, label: _l, ...overrides } = v
+    return { ...baseCfg, ...overrides }
+  }
+  const cfg = useMemo(() => variantCfg(variantKey), [baseCfg, variantKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  const disc = baseCfg.variants?.key
+  const noun = cfg.noun ?? 'game'
+  const vp = cfg.vsPar
 
   async function load() {
     setLoadError(false)
@@ -461,14 +660,19 @@ export function GameLogPage<Row extends GameRowBase>({ cfg }: { cfg: GameLogConf
     if (!user) return
     const { data, error } = await supabase.from(cfg.table).select('*').eq('user_id', user.id).order('date', { ascending: false })
     if (error) { setLoadError(true); return }
-    setRows((data as Row[]) ?? [])
+    setAllRows((data as Row[]) ?? [])
   }
   useEffect(() => { load() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const rows = useMemo(
+    () => (disc ? allRows.filter(r => rec(r)[disc] === variantKey) : allRows),
+    [allRows, disc, variantKey],
+  )
 
   const filterKey = cfg.filterField
   const filterOptions = useMemo(() => {
     if (!filterKey) return []
-    const vals = [...new Set(rows.map(r => (r as Record<string, unknown>)[filterKey] as string).filter(Boolean))]
+    const vals = [...new Set(rows.map(r => rec(r)[filterKey] as string).filter(Boolean))]
     return vals.length > 1 ? ['All', ...vals] : []
   }, [rows, filterKey])
 
@@ -481,23 +685,22 @@ export function GameLogPage<Row extends GameRowBase>({ cfg }: { cfg: GameLogConf
     return localDateStr(d)
   }, [range])
 
+  const searchKeys = cfg.searchFields ?? ['opponent', 'notes', filterKey, cfg.selectField?.key]
+
   const filtered = useMemo(() => {
     let out = rows
-    if (filterKey && filter !== 'All') out = out.filter(r => (r as Record<string, unknown>)[filterKey] === filter)
+    if (filterKey && filter !== 'All') out = out.filter(r => rec(r)[filterKey] === filter)
     if (rangeCutoff) out = out.filter(r => r.date >= rangeCutoff)
     const q = search.trim().toLowerCase()
     if (q) {
-      out = out.filter(r => {
-        const rec = r as Record<string, unknown>
-        return ['opponent', 'notes', filterKey, cfg.selectField?.key]
-          .filter(Boolean)
-          .some(k => String(rec[k as string] ?? '').toLowerCase().includes(q))
-      })
+      out = out.filter(r => searchKeys
+        .filter(Boolean)
+        .some(k => String(rec(r)[k as string] ?? '').toLowerCase().includes(q)))
     }
     return out
-  }, [rows, filterKey, filter, rangeCutoff, search, cfg.selectField])
+  }, [rows, filterKey, filter, rangeCutoff, search, cfg.selectField, cfg.searchFields]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => { setVisible(PAGE_SIZE) }, [filter, search, range])
+  useEffect(() => { setVisible(PAGE_SIZE) }, [filter, search, range, variantKey])
 
   const wins    = filtered.filter(g => outcomeOf(g, cfg.resultMode) === 'win').length
   const losses  = filtered.filter(g => outcomeOf(g, cfg.resultMode) === 'loss').length
@@ -509,16 +712,45 @@ export function GameLogPage<Row extends GameRowBase>({ cfg }: { cfg: GameLogConf
     { label: 'Win Rate', value: () => filtered.length ? `${winRate}%` : '—' },
     { label: 'Streak',   value: () => streak || '—' },
   ]
+  const statCols = cfg.statColumns ?? (statCards.length === 4 ? 2 : 3)
+  const compactStats = statCols >= 4
 
   const shown = filtered.slice(0, visible)
+  const pair = pairOf(cfg)
+  const summary = cfg.summary ? cfg.summary(rows, filtered) : null
+  const series = cfg.ratingField ? ratingSeries(rows as unknown as Record<string, unknown>[], cfg.ratingField.key) : []
 
   return (
     <>
       <TopBar title={cfg.title} back backTo={cfg.backTo} />
       <PageWrapper>
 
+        {baseCfg.variants && (
+          <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+            {baseCfg.variants.options.map(v => (
+              <button
+                key={v.key}
+                type="button"
+                aria-pressed={variantKey === v.key}
+                onClick={() => setVariantKey(v.key)}
+                style={{
+                  flex: 1, padding: '10px 0', borderRadius: 12, fontWeight: 700, fontSize: 14,
+                  background: variantKey === v.key ? 'var(--accent)' : 'var(--input-bg)',
+                  color: variantKey === v.key ? 'var(--base-bg)' : 'var(--text-muted)',
+                  border: `1px solid ${variantKey === v.key ? 'var(--accent)' : 'var(--border)'}`,
+                  cursor: 'pointer', transition: 'all 0.15s',
+                }}
+              >
+                {v.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {cfg.ratingField && <RatingHero series={series} heroLabel={cfg.ratingField.heroLabel} />}
+
         {filterOptions.length > 0 && (
-          <div className="flex gap-2 mb-3">
+          <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4, marginBottom: 12, scrollbarWidth: 'none' }}>
             {filterOptions.map(f => (
               <button
                 key={f}
@@ -526,6 +758,7 @@ export function GameLogPage<Row extends GameRowBase>({ cfg }: { cfg: GameLogConf
                 onClick={() => setFilter(f)}
                 className="px-3 py-1.5 rounded-full text-xs font-semibold"
                 style={{
+                  flexShrink: 0,
                   background: filter === f ? 'var(--accent)' : 'var(--input-bg)',
                   color: filter === f ? 'var(--base-bg)' : 'var(--text-muted)',
                   border: `1px solid ${filter === f ? 'var(--accent)' : 'var(--border)'}`,
@@ -538,29 +771,42 @@ export function GameLogPage<Row extends GameRowBase>({ cfg }: { cfg: GameLogConf
         )}
 
         {/* Stats */}
-        <div className="grid gap-2 mb-3" style={{ gridTemplateColumns: `repeat(${statCards.length === 4 ? 2 : 3}, 1fr)` }}>
+        <div className="grid gap-2 mb-3" style={{ gridTemplateColumns: `repeat(${statCols}, 1fr)` }}>
           {statCards.map(s => (
-            <div key={s.label} className="rounded-xl p-3 text-center card-animate" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)' }}>
-              <p style={{ fontSize: 22, fontWeight: 700, color: s.color ?? 'var(--accent)', fontFamily: 'var(--font-mono)', lineHeight: 1 }}>{s.value(filtered)}</p>
+            <div key={s.label} className={`rounded-xl ${compactStats ? 'p-2' : 'p-3'} text-center card-animate`} style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)' }}>
+              <p style={{ fontSize: compactStats ? 20 : 22, fontWeight: 700, color: (typeof s.color === 'function' ? s.color(filtered) : s.color) ?? 'var(--accent)', fontFamily: 'var(--font-mono)', lineHeight: 1 }}>{s.value(filtered)}</p>
               <p className="section-label mt-1">{s.label}</p>
             </div>
           ))}
         </div>
 
-        {/* W/L row */}
-        {filtered.length > 0 && (
-          <div className="rounded-xl px-4 py-3 mb-4 flex items-center justify-between" style={{ background: 'var(--accent-subtle)', border: '1px solid var(--accent-dim)' }}>
-            <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>{filtered.length} games{filterKey && filter !== 'All' ? ` (${filter})` : ''}</span>
-            <div className="flex items-center gap-4">
-              <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--green)' }}>{wins}W</span>
-              <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--red)' }}>{losses}L</span>
+        {/* Summary strip */}
+        {cfg.summary ? (
+          summary && (
+            <div className="rounded-xl px-4 py-3 mb-4 flex items-center justify-between" style={{ background: 'var(--accent-subtle)', border: '1px solid var(--accent-dim)' }}>
+              <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>{summary.left}</span>
+              {summary.right}
             </div>
-          </div>
+          )
+        ) : (
+          !vp && filtered.length > 0 && (
+            <div className="rounded-xl px-4 py-3 mb-4 flex items-center justify-between" style={{ background: 'var(--accent-subtle)', border: '1px solid var(--accent-dim)' }}>
+              <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>{filtered.length} {noun}s{filterKey && filter !== 'All' ? ` (${filter})` : ''}</span>
+              <div className="flex items-center gap-4">
+                <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--green)' }}>{wins}W</span>
+                <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--red)' }}>{losses}L</span>
+              </div>
+            </div>
+          )
         )}
 
-        <LogPanel cfg={cfg} onLogged={load} />
+        <LogPanel key={variantKey ?? 'single'} cfg={cfg} onLogged={load} variantKey={variantKey} />
 
-        {filtered.length > 0 && <MonthlyChart cfg={cfg} rows={filtered} />}
+        {cfg.ratingField && (
+          <RatingTrend series={series} trendTitle={cfg.ratingField.trendTitle} tooltipLabel={cfg.ratingField.tooltipLabel} />
+        )}
+        {cfg.renderChart?.(rows, filtered)}
+        {cfg.monthlyChart !== false && !vp && filtered.length > 0 && <MonthlyChart cfg={cfg} rows={filtered} />}
 
         {/* Search + date range — only once there's a meaningful history */}
         {rows.length > 5 && (
@@ -573,7 +819,7 @@ export function GameLogPage<Row extends GameRowBase>({ cfg }: { cfg: GameLogConf
                 type="search"
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                placeholder="Search opponent, notes..."
+                placeholder={cfg.searchPlaceholder ?? 'Search opponent, notes...'}
                 aria-label="Search history"
                 style={{ width: '100%', padding: '9px 12px 9px 34px', borderRadius: 10, fontSize: 13, background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text-primary)', outline: 'none' }}
               />
@@ -600,24 +846,67 @@ export function GameLogPage<Row extends GameRowBase>({ cfg }: { cfg: GameLogConf
         )}
 
         {/* History */}
-        {filtered.length > 0 && <p className="section-label mb-3">History</p>}
+        {filtered.length > 0 && <p className="section-label mb-3">{cfg.historyLabel ?? 'History'}</p>}
         {shown.map(row => {
+          if (vp) {
+            const rr = rec(row)
+            const score = rr[vp.scoreKey] as number
+            const par = rr[vp.parKey] as number
+            const diff = score - par
+            return (
+              <Card key={row.id} className="flex items-center justify-between mb-2 card-animate" style={{ padding: '12px 16px' }}>
+                <div className="flex items-center gap-3">
+                  <div style={{
+                    width: 36, height: 36, borderRadius: 10, flexShrink: 0,
+                    background: diff <= 0 ? 'color-mix(in srgb, var(--green) 15%, transparent)' : 'var(--input-bg)',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  }}>
+                    <cfg.Icon size={18} color={diff <= 0 ? 'var(--green)' : 'var(--text-muted)'} />
+                  </div>
+                  <div>
+                    <p style={{ color: 'var(--text-primary)', fontSize: 13, fontWeight: 600 }}>{String(rr[vp.titleKey])}</p>
+                    <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 1 }}>{formatDate(row.date)} · {String(rr[vp.holesKey])}H</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div style={{ textAlign: 'right' }}>
+                    <p style={{ fontSize: 18, fontWeight: 700, color: vsParColor(diff), lineHeight: 1 }}>{vsParLabel(diff)}</p>
+                    <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 1 }}>{score} / {par}</p>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label={`Edit ${noun}`}
+                    onClick={() => setEditing(row)}
+                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28, height: 28, borderRadius: 8, background: 'var(--input-bg)', border: 'none', cursor: 'pointer' }}
+                  >
+                    <EditIcon size={13} color="var(--text-muted)" />
+                  </button>
+                </div>
+              </Card>
+            )
+          }
           const o = outcomeOf(row, cfg.resultMode)
           const tag = cfg.historyTag?.(row)
           const sub = cfg.historySub?.(row)
-          const myScore  = (row as GameRowBase & { my_score?: number | null }).my_score
-          const oppScore = (row as GameRowBase & { opp_score?: number | null }).opp_score
+          const rr = rec(row)
+          const scoreA = pair ? rr[pair.aKey] as number | null | undefined : undefined
+          const scoreB = pair ? rr[pair.bKey] as number | null | undefined : undefined
+          const NonWinIcon = cfg.nonWinIcon
           return (
             <Card key={row.id} className="flex items-center justify-between mb-2 card-animate" style={{ padding: '12px 16px' }}>
               <div className="flex items-center gap-3">
                 <div style={{
                   width: 36, height: 36, borderRadius: 10, flexShrink: 0,
-                  background: o === 'win' ? 'color-mix(in srgb, var(--green) 15%, transparent)' : 'color-mix(in srgb, var(--red) 12%, transparent)',
+                  background: NonWinIcon
+                    ? `color-mix(in srgb, ${outcomeColor(o)} 14%, transparent)`
+                    : o === 'win' ? 'color-mix(in srgb, var(--green) 15%, transparent)' : 'color-mix(in srgb, var(--red) 12%, transparent)',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                 }}>
                   {o === 'win'
                     ? <TrophyIcon size={16} color="var(--green)" />
-                    : <CircleIcon size={15} color="var(--text-muted)" />}
+                    : NonWinIcon
+                      ? <NonWinIcon size={16} color={outcomeColor(o)} />
+                      : <CircleIcon size={15} color="var(--text-muted)" />}
                 </div>
                 <div>
                   <p style={{ color: 'var(--text-primary)', fontSize: 13, fontWeight: 600 }}>
@@ -629,14 +918,15 @@ export function GameLogPage<Row extends GameRowBase>({ cfg }: { cfg: GameLogConf
               </div>
               <div className="flex items-center gap-3">
                 <div style={{ textAlign: 'right' }}>
-                  {cfg.hasScores && myScore != null && oppScore != null && (
-                    <p style={{ fontSize: 16, fontWeight: 700, color: outcomeColor(o) }}>{myScore}—{oppScore}</p>
+                  {pair && pair.showInHistory !== false && scoreA != null && scoreB != null && (
+                    <p style={{ fontSize: 16, fontWeight: 700, color: outcomeColor(o) }}>{scoreA}—{scoreB}</p>
                   )}
                   <p style={{ fontSize: 11, fontWeight: 600, color: outcomeColor(o) }}>{outcomeLabel(o)}</p>
+                  {cfg.historyRight?.(row)}
                 </div>
                 <button
                   type="button"
-                  aria-label="Edit game"
+                  aria-label={`Edit ${noun}`}
                   onClick={() => setEditing(row)}
                   style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28, height: 28, borderRadius: 8, background: 'var(--input-bg)', border: 'none', cursor: 'pointer' }}
                 >
@@ -658,10 +948,10 @@ export function GameLogPage<Row extends GameRowBase>({ cfg }: { cfg: GameLogConf
           </button>
         )}
 
-        {loadError && rows.length === 0 && (
+        {loadError && allRows.length === 0 && (
           <ErrorState
             icon={<cfg.Icon size={56} color="var(--text-muted)" />}
-            title="Could not load games"
+            title={`Could not load ${noun}s`}
             sub="Check your connection and try again."
             onRetry={load}
           />
@@ -677,11 +967,11 @@ export function GameLogPage<Row extends GameRowBase>({ cfg }: { cfg: GameLogConf
 
         {!loadError && rows.length > 0 && filtered.length === 0 && (
           <p className="text-center py-8" style={{ color: 'var(--text-muted)', fontSize: 13 }}>
-            No games match your search.
+            No {noun}s match your search.
           </p>
         )}
 
-        {editing && <EditGameModal cfg={cfg} row={editing} onClose={() => setEditing(null)} onSaved={load} />}
+        {editing && <EditGameModal cfg={variantCfg(disc ? String(rec(editing)[disc]) : undefined)} row={editing} onClose={() => setEditing(null)} onSaved={load} />}
       </PageWrapper>
     </>
   )
