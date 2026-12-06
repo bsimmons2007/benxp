@@ -80,6 +80,20 @@ export function Leaderboard() {
   const [followingIds,   setFollowingIds]  = useState<string[] | null>(null)   // null = unavailable
   const [followsChecked, setFollowsChecked] = useState(false)
 
+  async function toggleFollow(targetId: string) {
+    if (followingIds === null || !ownProfile) return
+    const following = followingIds.includes(targetId)
+    setFollowingIds(following ? followingIds.filter(id => id !== targetId) : [...followingIds, targetId])
+    const q = following
+      ? supabase.from('user_follows').delete().eq('follower_id', ownProfile.user_id).eq('following_id', targetId)
+      : supabase.from('user_follows').insert({ follower_id: ownProfile.user_id, following_id: targetId })
+    const { error } = await q
+    if (error) {
+      setFollowingIds(followingIds)
+      setToast('Could not update follow. Try again.')
+    }
+  }
+
   async function load() {
     setLoadError(false)
     const { data: { user } } = await supabase.auth.getUser()
@@ -376,6 +390,23 @@ export function Leaderboard() {
                       <p className="font-bold text-sm shrink-0" style={{ color: isTop3 ? MEDAL_COLORS[rank - 1] : 'var(--accent)' }}>
                         {p.total_xp.toLocaleString()} XP
                       </p>
+                      {!isMe && followsAvailable && ownProfile && (
+                        <button
+                          type="button"
+                          onClick={() => void toggleFollow(p.user_id)}
+                          aria-pressed={followingIds?.includes(p.user_id) ?? false}
+                          aria-label={`${followingIds?.includes(p.user_id) ? 'Unfollow' : 'Follow'} ${p.display_name}`}
+                          className="shrink-0"
+                          style={{
+                            padding: '6px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700, minHeight: 32,
+                            background: followingIds?.includes(p.user_id) ? 'var(--accent)' : 'var(--input-bg)',
+                            color: followingIds?.includes(p.user_id) ? 'var(--base-bg)' : 'var(--text-secondary)',
+                            border: '1px solid var(--border-subtle)',
+                          }}
+                        >
+                          {followingIds?.includes(p.user_id) ? 'Following' : 'Follow'}
+                        </button>
+                      )}
                     </Card>
                   )
                 })}

@@ -31,8 +31,9 @@ import { usePageTitle } from '../hooks/usePageTitle'
 // ── Tier color constants ───────────────────────────────────────────
 
 const WEEKLY_COLOR  = 'var(--accent)'
-const MONTHLY_COLOR = '#7c3aed'
-const BOSS_COLOR    = '#f5a623'
+const MONTHLY_COLOR = 'var(--tier-monthly)'
+const BOSS_COLOR    = 'var(--tier-boss)'
+const tint = (c: string, pct: number) => `color-mix(in srgb, ${c} ${pct}%, transparent)`
 
 // ── Skeleton ───────────────────────────────────────────────────────
 
@@ -83,7 +84,7 @@ function ChallengeCard({
       className="mb-3 rounded-xl p-4 transition-all"
       style={{
         background: 'var(--surface-1)',
-        border: `1px solid ${isDone && !isClaimed ? accentColor + '66' : 'var(--border)'}`,
+        border: `1px solid ${isDone && !isClaimed ? tint(accentColor, 40) : 'var(--border)'}`,
         boxShadow: isDone && !isClaimed ? 'var(--shadow-sm)' : 'none',
         opacity: isClaimed ? 0.6 : 1,
       }}
@@ -142,7 +143,7 @@ function ChallengeCard({
               className="h-full rounded-full transition-all duration-700"
               style={{
                 width: `${pct}%`,
-                background: isDone ? accentColor : `linear-gradient(90deg, ${accentColor}88, ${accentColor})`,
+                background: isDone ? accentColor : `linear-gradient(90deg, ${tint(accentColor, 53)}, ${accentColor})`,
               }}
             />
           </div>
@@ -257,20 +258,20 @@ function BossCard({
       className="mb-4 rounded-2xl overflow-hidden transition-all"
       style={{
         background: 'var(--surface-1)',
-        border: `1px solid ${isDone && !isClaimed ? BOSS_COLOR + '99' : 'var(--border-subtle)'}`,
+        border: `1px solid ${isDone && !isClaimed ? tint(BOSS_COLOR, 60) : 'var(--border-subtle)'}`,
         boxShadow: isDone && !isClaimed ? 'var(--shadow-md)' : 'none',
         opacity: isClaimed ? 0.65 : 1,
       }}
     >
       {/* Top accent strip */}
-      <div style={{ height: 3, background: `linear-gradient(90deg, ${BOSS_COLOR}44, ${BOSS_COLOR}, ${BOSS_COLOR}44)` }} />
+      <div style={{ height: 3, background: `linear-gradient(90deg, ${tint(BOSS_COLOR, 27)}, ${BOSS_COLOR}, ${tint(BOSS_COLOR, 27)})` }} />
 
       <div className="p-4">
         {/* Header */}
         <div className="flex items-start gap-3 mb-4">
           <div
             className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
-            style={{ background: `${BOSS_COLOR}18`, border: `1px solid ${BOSS_COLOR}44` }}
+            style={{ background: `${tint(BOSS_COLOR, 9)}`, border: `1px solid ${tint(BOSS_COLOR, 27)}` }}
           >
             <SwordIcon size={18} color={BOSS_COLOR} />
           </div>
@@ -286,7 +287,7 @@ function BossCard({
               {isClaimed && (
                 <span
                   className="flex items-center gap-1 text-xs font-semibold rounded-full px-2 py-0.5"
-                  style={{ color: BOSS_COLOR, background: `${BOSS_COLOR}18`, border: `1px solid ${BOSS_COLOR}44` }}
+                  style={{ color: BOSS_COLOR, background: `${tint(BOSS_COLOR, 9)}`, border: `1px solid ${tint(BOSS_COLOR, 27)}` }}
                 >
                   <TrophyIcon size={11} color={BOSS_COLOR} /> Conquered
                 </span>
@@ -313,7 +314,7 @@ function BossCard({
                 className="h-full rounded-full transition-all duration-700"
                 style={{
                   width: isClaimed ? '100%' : `${pct ?? 0}%`,
-                  background: isClaimed || isDone ? BOSS_COLOR : `linear-gradient(90deg, ${BOSS_COLOR}66, ${BOSS_COLOR})`,
+                  background: isClaimed || isDone ? BOSS_COLOR : `linear-gradient(90deg, ${tint(BOSS_COLOR, 40)}, ${BOSS_COLOR})`,
                 }}
               />
             </div>
@@ -344,7 +345,7 @@ function BossCard({
             {/* Next tier preview */}
             <div
               className="flex items-center gap-2.5 rounded-xl p-3 mb-3"
-              style={{ background: `${BOSS_COLOR}0d`, border: `1px solid ${BOSS_COLOR}2a` }}
+              style={{ background: `${tint(BOSS_COLOR, 5)}`, border: `1px solid ${tint(BOSS_COLOR, 16)}` }}
             >
               <ZapIcon size={14} color={BOSS_COLOR} />
               <div>
@@ -364,10 +365,10 @@ function BossCard({
               className="w-full flex items-center justify-center gap-2 rounded-xl font-bold transition-all active:scale-[0.97]"
               style={{
                 padding: '15px 0',
-                background: `linear-gradient(135deg, ${BOSS_COLOR}ee, ${BOSS_COLOR})`,
+                background: `linear-gradient(135deg, ${tint(BOSS_COLOR, 93)}, ${BOSS_COLOR})`,
                 color: 'var(--base-bg)',
                 fontSize: 16,
-                boxShadow: `0 6px 28px ${BOSS_COLOR}55`,
+                boxShadow: `0 6px 28px ${tint(BOSS_COLOR, 33)}`,
                 letterSpacing: '0.02em',
               }}
             >
@@ -772,8 +773,8 @@ export function Challenges() {
                 <div
                   className="rounded-xl px-4 py-3 mb-3"
                   style={{
-                    background: `linear-gradient(135deg, ${BOSS_COLOR}14, ${BOSS_COLOR}05)`,
-                    border: `1px solid ${BOSS_COLOR}33`,
+                    background: `linear-gradient(135deg, ${tint(BOSS_COLOR, 8)}, ${tint(BOSS_COLOR, 2)})`,
+                    border: `1px solid ${tint(BOSS_COLOR, 20)}`,
                   }}
                 >
                   <div className="flex items-center justify-between">
