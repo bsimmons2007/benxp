@@ -250,7 +250,7 @@ function OfflineBanner() {
         flexShrink: 0,
       }} />
       <p style={{ fontSize: 12, fontWeight: 600, color: offline ? 'var(--red)' : 'var(--green)', letterSpacing: '0.04em' }}>
-        {offline ? 'You\'re offline' : 'Back online'}
+        {offline ? 'You\'re offline. Logs are saved and will sync.' : 'Back online'}
       </p>
     </div>
   )

@@ -52,6 +52,7 @@ export function BottomNav() {
       type="button"
       onClick={() => openQuickLog('open')}
       aria-label="Quick log"
+      data-tutorial="quick-log-fab"
       className="md:hidden"
       style={{
         position: 'fixed', right: 16, bottom: 'calc(60px + env(safe-area-inset-bottom) + 14px)', zIndex: 41,

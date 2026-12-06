@@ -56,8 +56,8 @@ export function OnboardingPicker({ onDone, preview = false }: { onDone: () => vo
             What do you want to track?
           </h1>
           <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 6, lineHeight: 1.5 }}>
-            Pick a few — they become your nav tabs, in the order you tap them.
-            You can change everything later in Settings.
+            Pick a few and we will hide the rest of the menu so it stays simple.
+            You can change this any time in Settings.
           </p>
         </div>
 
@@ -88,9 +88,7 @@ export function OnboardingPicker({ onDone, preview = false }: { onDone: () => vo
                     width: 18, height: 18, borderRadius: '50%',
                     background: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center',
                   }}>
-                    {picked.length > 1
-                      ? <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--base-bg)', fontFamily: 'var(--font-mono)' }}>{idx + 1}</span>
-                      : <CheckIcon size={11} color="var(--base-bg)" />}
+                    <CheckIcon size={11} color="var(--base-bg)" />
                   </span>
                 )}
               </button>

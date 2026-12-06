@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useStore } from '../store/useStore'
@@ -7,6 +7,8 @@ import { today } from '../lib/utils'
 import { computeRing, loadRingSegments, getWaterGoal, type RingSegment } from '../lib/dailyRing'
 import { XP_RATES } from '../lib/xp'
 import { Toast } from './ui/Toast'
+import { Confetti } from './ui/Confetti'
+import { playGoalComplete } from '../lib/sounds'
 import { CheckIcon, MoonIcon, DropletIcon, DumbbellIcon, FlameIcon, type IconComponent } from './ui/Icon'
 
 const R = 46
@@ -29,13 +31,26 @@ export function DailyRing() {
   const refreshActivity = useStore(s => s.refreshActivity)
   const openQuickLog    = useNavStore(s => s.openQuickLog)
   const [busy, setBusy]   = useState(false)
-  const [toast, setToast] = useState<{ msg: string; undo: () => void } | null>(null)
+  const [toast, setToast] = useState<{ msg: string; undo?: () => void; kind?: 'xp' | 'pr' | 'silent' } | null>(null)
+  const [celebrate, setCelebrate] = useState(false)
+  const wasClosed = useRef<boolean | null>(null)
 
   const todayStr = today()
   const ring = useMemo(
     () => rawRows ? computeRing(rawRows, todayStr, loadRingSegments()) : null,
     [rawRows, todayStr],
   )
+  const closedNow = ring?.today.closed ?? null
+  useEffect(() => {
+    if (closedNow === null) return
+    if (wasClosed.current === false && closedNow) {
+      setCelebrate(true)
+      playGoalComplete()
+      setToast({ msg: `Ring closed! +${XP_RATES.ring_day} XP bonus`, kind: 'silent' })
+    }
+    wasClosed.current = closedNow
+  }, [closedNow])
+
   if (!ring) return null
 
   const { today: t, segments, current, best } = ring
@@ -44,7 +59,7 @@ export function DailyRing() {
   const arc = CIRC / n - gap
   const doneCount = segments.filter(s => t[s] >= 1).length
 
-  async function insert(table: string, extra: Record<string, unknown>, msg: string) {
+  async function insert(table: string, extra: Record<string, unknown>, msg: string, kind?: 'xp' | 'pr' | 'silent') {
     if (busy) return
     setBusy(true)
     const { data: { user } } = await supabase.auth.getUser()
@@ -52,10 +67,10 @@ export function DailyRing() {
     const { data, error } = await supabase.from(table)
       .insert({ user_id: user.id, date: todayStr, ...extra }).select('id').single()
     setBusy(false)
-    if (error || !data) return
+    if (error || !data) { setToast({ msg: 'Could not save. Try again.', kind: 'silent' }); return }
     const id = data.id as string
     setToast({
-      msg,
+      msg, kind,
       undo: async () => { await supabase.from(table).delete().eq('id', id); await refreshXP(); refreshActivity() },
     })
     await refreshXP(); refreshActivity()
@@ -63,10 +78,10 @@ export function DailyRing() {
 
   const logSleep = (h: number) => insert('sleep_log', { hours_slept: h },
     `+${XP_RATES.sleep_log + (h >= 7 ? XP_RATES.sleep_quality_bonus : 0)} XP - ${h}h sleep`)
-  const logWater = (oz: number) => insert('water_log', { oz }, `+${oz}oz logged`)
+  const logWater = (oz: number) => insert('water_log', { oz }, `+${oz}oz · ${Math.round(t.waterOz + oz)}/${getWaterGoal()}oz`, 'silent')
 
   return (
-    <div className="mb-5 rounded-2xl" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)', padding: 16 }}>
+    <div data-tutorial="daily-ring" className="mb-5 rounded-2xl" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)', padding: 16 }}>
       <div className="flex items-center gap-4">
         <div style={{ position: 'relative', width: 112, height: 112, flexShrink: 0 }}>
           <svg viewBox="0 0 112 112" width="112" height="112" aria-hidden="true">
@@ -93,16 +108,16 @@ export function DailyRing() {
 
         <div style={{ flex: 1, minWidth: 0 }}>
           <p style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
-            {t.closed ? 'Day closed' : 'Close your ring'}
+            {t.closed ? 'Day closed' : `${n - doneCount} left: ${segments.filter(x => t[x] < 1).map(x => SEG_META[x].label).join(', ')}`}
           </p>
           <p className="flex items-center gap-1.5" style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 3 }}>
             <FlameIcon size={13} color={current > 0 ? 'var(--accent)' : 'var(--text-disabled)'} />
             <span className="font-mono">{current}</span> day ring streak
             {best > current && <span className="font-mono" style={{ color: 'var(--text-muted)' }}> - best {best}</span>}
           </p>
-          {t.closed && (
-            <p className="font-mono" style={{ fontSize: 11, color: 'var(--green)', marginTop: 4 }}>+{XP_RATES.ring_day} XP bonus earned</p>
-          )}
+          {t.closed
+            ? <p className="font-mono" style={{ fontSize: 11, color: 'var(--green)', marginTop: 4 }}>+{XP_RATES.ring_day} XP bonus earned</p>
+            : <p className="font-mono" style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>Close it for +{XP_RATES.ring_day} XP</p>}
         </div>
       </div>
 
@@ -151,7 +166,8 @@ export function DailyRing() {
         })}
       </div>
 
-      {toast && <Toast message={toast.msg} onUndo={toast.undo} onDone={() => setToast(null)} />}
+      {celebrate && <Confetti onDone={() => setCelebrate(false)} />}
+      {toast && <Toast message={toast.msg} kind={toast.kind} onUndo={toast.undo} onDone={() => setToast(null)} />}
     </div>
   )
 }

@@ -13,9 +13,10 @@ import { useCountUp } from '../hooks/useCountUp'
 import { useStreak } from '../hooks/useStreak'
 import { useStore } from '../store/useStore'
 import { formatDate, toRoman, localDateStr, today as appToday } from '../lib/utils'
-import { ActivityIconComp, ZapIcon } from '../components/ui/Icon'
+import { ActivityIconComp, ZapIcon, ChevronRightIcon } from '../components/ui/Icon'
+import { useNavStore } from '../store/useNavStore'
 import { SecondaryStatSkeleton, ActivityRowSkeleton } from '../components/ui/Skeleton'
-import { xpForLevel, getLevelTitle, XP_RATES, seasonLevel } from '../lib/xp'
+import { xpForLevel, getLevelTitle, seasonLevel } from '../lib/xp'
 import { checkStreakBreakWarning } from '../lib/notifications'
 import { supabase } from '../lib/supabase'
 import { getProgress } from '../lib/challenges'
@@ -24,7 +25,7 @@ import { usePageTitle } from '../hooks/usePageTitle'
 import { usePullToRefresh } from '../hooks/usePullToRefresh'
 import { useWellnessScore } from '../hooks/useWellnessScore'
 import { getPref, setPref } from '../lib/prefs'
-import { StatWidget, STAT_DEFS, DEFAULT_STAT_PICKS, CAT_COLORS, useTrends, makeCardProps } from '../components/stats/statWidgets'
+import { StatWidget, STAT_DEFS, DEFAULT_STAT_PICKS, useTrends, makeCardProps } from '../components/stats/statWidgets'
 import type { StatId } from '../components/stats/statWidgets'
 import { TodayCard } from '../components/TodayCard'
 import { WeekRecap } from '../components/stats/WeekRecap'
@@ -96,7 +97,7 @@ function WeekDotStrip({ streak }: {
             </span>
             {streak.current >= 7 && <StreakFire />}
           </div>
-          <p style={{ fontSize: 9, color: 'var(--text-muted)', marginTop: 2 }}>day streak</p>
+          <p style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2 }}>activity streak</p>
           {streak.longest > 0 && (
             <p style={{ fontSize: 9, color: 'var(--text-dim)', marginTop: 1 }}>
               best {streak.longest}
@@ -377,10 +378,10 @@ export function Home() {
     return Array.isArray(saved) ? saved : (DEFAULT_STAT_PICKS as StatId[])
   })
   const [editMode,       setEditMode]       = useState(false)
+  const openQuickLog = useNavStore(st => st.openQuickLog)
   const [showAddPanel,   setShowAddPanel]   = useState(false)
   const widgetGridRef  = useRef<HTMLDivElement>(null)
   const widgetsAnimated = useRef(false)
-  const [showBreakdown,  setShowBreakdown]  = useState(false)
   const [showUpdatedChip, setShowUpdatedChip] = useState(false)
 
   // Show auto-dismiss "Data updated" chip after background refresh
@@ -441,6 +442,7 @@ export function Home() {
   const [levelStyle] = useState<'number' | 'roman'>(() =>
     getPref<'number' | 'roman'>('levelStyle', 'number')
   )
+  const isNewAccount = !loading && totalXP === 0 && activity.length === 0
   const displayLevel = loading ? '—' : levelStyle === 'roman' ? toRoman(level) : String(level)
   const title        = getLevelTitle(level)
   const { sq: strengthSQ } = useStrengthSnapshot()
@@ -557,59 +559,43 @@ export function Home() {
             </div>
           </div>
 
-          {/* Category breakdown toggle */}
-          <button
-            onClick={() => setShowBreakdown(v => !v)}
+          <Link
+            to="/stats"
             style={{
-              width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-              padding: '8px 16px', background: 'none', border: 'none', borderTop: '1px solid var(--border)',
-              cursor: 'pointer', color: 'var(--text-muted)', fontSize: 11, fontWeight: 600,
-              letterSpacing: '0.04em',
+              width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 44,
+              padding: '0 16px', borderTop: '1px solid var(--border)', textDecoration: 'none',
+              color: 'var(--text-muted)', fontSize: 11, fontWeight: 600, letterSpacing: '0.04em',
             }}
           >
-            <span>BY CATEGORY</span>
-            <svg width="10" height="10" viewBox="0 0 10 10" fill="none" style={{ transform: showBreakdown ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }}>
-              <path d="M2 4l3 3 3-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </button>
-
-          {showBreakdown && (() => {
-            const liftingXP  = Math.round(stats.totalSets * XP_RATES.per_set)
-            const cardioXP   = Math.round(stats.cardioMiles * XP_RATES.cardio_per_mile)
-            const readingXP  = Math.round(stats.booksThisYear * XP_RATES.book_finished)
-            const gamingXP   = Math.round(stats.winCount * XP_RATES.fortnite_win)
-            const skatingXP  = Math.round(stats.totalMiles * XP_RATES.skate_per_mile)
-            const cats = [
-              { label: 'Lifting',  xp: liftingXP,  color: CAT_COLORS.lifting  },
-              { label: 'Cardio',   xp: cardioXP,   color: CAT_COLORS.cardio   },
-              { label: 'Reading',  xp: readingXP,  color: CAT_COLORS.books    },
-              { label: 'Gaming',   xp: gamingXP,   color: CAT_COLORS.gaming   },
-              { label: 'Skating',  xp: skatingXP,  color: CAT_COLORS.cardio   },
-            ]
-            const maxXP = Math.max(...cats.map(c => c.xp), 1)
-            return (
-              <div className="grid grid-cols-5" style={{ padding: '10px 12px 14px', gap: 8 }}>
-                {cats.map(cat => (
-                  <div key={cat.label} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-                    <div style={{ height: 36, width: '100%', background: 'var(--input-bg)', borderRadius: 4, overflow: 'hidden', display: 'flex', alignItems: 'flex-end' }}>
-                      <div style={{ width: '100%', height: `${(cat.xp / maxXP) * 100}%`, background: cat.color, transition: 'height 0.8s ease', minHeight: cat.xp > 0 ? 2 : 0 }} />
-                    </div>
-                    <p style={{ fontSize: 9, color: 'var(--text-muted)', textAlign: 'center', lineHeight: 1.2 }}>{cat.label}</p>
-                    <p style={{ fontSize: 10, fontWeight: 700, color: cat.color }}>{cat.xp.toLocaleString()}</p>
-                  </div>
-                ))}
-              </div>
-            )
-          })()}
+            <span>Full breakdown in Stats</span>
+            <ChevronRightIcon size={14} color="var(--text-muted)" />
+          </Link>
         </div>
+
+        {/* ── Daily ring: the one thing to do now ── */}
+        <DailyRing />
 
         {/* ── Week Dot Strip ── */}
         <WeekDotStrip streak={streak} />
 
-        {/* ── Daily ring + extras ── */}
-        <DailyRing />
         {new Date().getDay() === 1 && <div className="mb-5"><WeekRecap /></div>}
         <TodayCard />
+
+        {isNewAccount && (
+          <Card className="mb-5">
+            <p style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>Log your first thing</p>
+            <p style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 4, marginBottom: 12 }}>
+              Water takes two seconds and starts your ring. Weekly quests appear after your first log.
+            </p>
+            <button
+              type="button"
+              onClick={() => openQuickLog('open')}
+              style={{ minHeight: 44, padding: '0 18px', borderRadius: 12, border: 'none', cursor: 'pointer', background: 'var(--accent)', color: 'var(--base-bg)', fontSize: 14, fontWeight: 700 }}
+            >
+              Open quick log
+            </button>
+          </Card>
+        )}
 
         {/* ── Quest: claimable banner or nearest-to-done ── */}
         <QuestCard />
@@ -618,13 +604,23 @@ export function Home() {
         <OnThisDayCard />
 
         {/* ── Weekly Wellness ── */}
-        <WellnessWidget />
+        {!isNewAccount && <WellnessWidget />}
 
         {/* ── Widget grid ── */}
+        {!isNewAccount && (
         <div className="mb-5">
-          <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.015em', marginBottom: 12 }}>
-            My Stats
-          </p>
+          <div className="flex items-center justify-between" style={{ marginBottom: 12 }}>
+            <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.015em' }}>
+              My Stats
+            </p>
+            <button
+              type="button"
+              onClick={() => { setEditMode(v => !v); setShowAddPanel(false) }}
+              style={{ minHeight: 44, padding: '0 4px', background: 'none', border: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 600, color: 'var(--accent)' }}
+            >
+              {editMode ? 'Done' : 'Edit'}
+            </button>
+          </div>
 
           {loading ? (
             <div className="grid grid-cols-2 gap-2">
@@ -665,6 +661,7 @@ export function Home() {
             </div>
           )}
         </div>
+        )}
 
         {/* ── Recent Activity ── */}
         <Card>
@@ -683,7 +680,7 @@ export function Home() {
           ) : activity.length === 0 ? (
             <div className="flex flex-col items-center py-6 gap-2">
               <ActivityIconComp activityKey="lift" size={32} color="var(--text-dim)" />
-              <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>No activity yet — start logging!</p>
+              <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>Your logs will show up here.</p>
             </div>
           ) : (
             <div className="flex flex-col gap-1">
@@ -710,33 +707,6 @@ export function Home() {
         </Card>
 
       </PageWrapper>
-
-      {/* ── Floating edit button ── */}
-      <button
-        onClick={() => { setEditMode(v => !v); setShowAddPanel(false) }}
-        className="widget-edit-fab"
-        style={{
-          position: 'fixed', right: 20, zIndex: 45,
-          display: 'flex', alignItems: 'center', gap: 6,
-          padding: '9px 18px',
-          background: editMode ? 'var(--surface-1)' : 'var(--accent)',
-          color:      editMode ? 'var(--text-primary)' : 'white',
-          border:     editMode ? '1px solid var(--border-default)' : 'none',
-          borderRadius: 20, fontSize: 13, fontWeight: 600,
-          boxShadow: 'var(--shadow-md)', cursor: 'pointer',
-          transition: 'background 0.2s ease, color 0.2s ease',
-        }}
-      >
-        {editMode ? 'Done' : (
-          <>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-            </svg>
-            Edit
-          </>
-        )}
-      </button>
 
       {/* ── Add widget panel ── */}
       {showAddPanel && (
