@@ -9,7 +9,8 @@ import { XP_RATES } from '../lib/xp'
 import { THEMES, saveTheme, loadTheme, isLightMode, setLightMode, applyTheme } from '../lib/theme'
 import { supabase } from '../lib/supabase'
 import { logAuditEvent } from '../lib/audit'
-import { TrashIcon, DumbbellIcon, TrophyIcon, BookIcon, SkateIcon, RunIcon, GamepadIcon, MoonIcon, SunIcon, RulerIcon, TargetIcon, SwordIcon, CalendarIcon, ActivityIcon, StarIcon, DotsIcon, ShareIcon, SectionIcon, AmbientSceneIcon, ShieldIcon, BellIcon, ChevronIcon, UtensilsIcon } from '../components/ui/Icon'
+import { TrashIcon, DumbbellIcon, TrophyIcon, BookIcon, SkateIcon, RunIcon, GamepadIcon, MoonIcon, SunIcon, RulerIcon, TargetIcon, SwordIcon, CalendarIcon, ActivityIcon, StarIcon, DotsIcon, ShareIcon, SectionIcon, AmbientSceneIcon, ShieldIcon, BellIcon, ChevronIcon, UtensilsIcon, ChevronLeftIcon } from '../components/ui/Icon'
+import { Toast } from '../components/ui/Toast'
 import { getNotifPrefs, saveNotifPrefs, requestPermission, permissionGranted, notificationsSupported } from '../lib/notifications'
 import { toRoman } from '../lib/utils'
 import { getPref, setPref } from '../lib/prefs'
@@ -152,6 +153,9 @@ export function Settings() {
   const [notifPerm, setNotifPerm]       = useState(() => permissionGranted())
   const [changelogOpen, setChangelogOpen] = useState(false)
   const [nutritionOpen, setNutritionOpen] = useState(false)
+  const [advancedOpen, setAdvancedOpen] = useState(false)
+  const [themesOpen, setThemesOpen] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
   const [nutrition, setNutritionState] = useState(getNutritionProfile)
 
   function patchNutrition(patch: Partial<ReturnType<typeof getNutritionProfile>>) {
@@ -188,8 +192,7 @@ export function Settings() {
       console.error('[deleteAccount] Some deletions failed:', failed.map(r => r.error))
       setDeleting(false)
       setDeleteStep('idle')
-      // Surface the error — a proper toast would be ideal but alert is safe here
-      alert('Failed to delete some data. Please try again or contact support.')
+      setNotice('Failed to delete some data. Please try again or contact support.')
       return
     }
 
@@ -279,7 +282,7 @@ export function Settings() {
         className="fixed top-0 left-0 right-0 flex items-center px-4 py-3 z-40"
         style={{ background: 'var(--nav-bg)', borderBottom: '1px solid var(--border-faint)' }}
       >
-        <button onClick={() => navigate(-1)} className="mr-3 text-xl" style={{ color: 'var(--accent)' }}>←</button>
+        <button onClick={() => navigate(-1)} aria-label="Back" className="mr-2" style={{ color: 'var(--accent)', minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', cursor: 'pointer' }}><ChevronLeftIcon size={22} /></button>
         <span className="text-2xl font-bold" style={{ color: 'var(--accent)' }}>Settings</span>
       </header>
 
@@ -326,10 +329,18 @@ export function Settings() {
               </div>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              {THEMES.map(t => (
+              {(themesOpen ? THEMES : THEMES.filter((t, i) => i < 11 || t.id === activeTheme.id)).map(t => (
                 <ThemeSwatch key={t.id} theme={t} active={activeTheme.id === t.id} onSelect={() => handleTheme(t)} />
               ))}
             </div>
+            <button
+              type="button"
+              onClick={() => setThemesOpen(o => !o)}
+              aria-expanded={themesOpen}
+              style={{ marginTop: 8, minHeight: 44, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--accent)', fontSize: 12, fontWeight: 600 }}
+            >
+              {themesOpen ? 'Show fewer themes' : `Show all ${THEMES.length} themes`}
+            </button>
           </div>
 
           {/* Light / Dark mode toggle */}
@@ -576,205 +587,8 @@ export function Settings() {
           )}
         </Card>
 
-        {/* ── Nutrition profile card ───────────────────────────────── */}
-        <Card className="mb-2">
-          <button onClick={() => setNutritionOpen(o => !o)} className="w-full flex items-center justify-between py-2">
-            <div className="flex items-center gap-3">
-              <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28 }}><UtensilsIcon size={18} color="var(--text-secondary)" /></span>
-              <div className="text-left">
-                <p className="font-semibold text-sm" style={{ color: "var(--text-primary)" }}>Nutrition Profile</p>
-                <p style={{ color: 'var(--text-muted)', fontSize: 11 }}>
-                  {nutrition.goal}
-                  {nutrition.height_in && nutrition.age && nutrition.sex
-                    ? ` · ${Math.floor(nutrition.height_in / 12)}'${nutrition.height_in % 12} · ${nutrition.age} · ${nutrition.sex}`
-                    : ' · not set up'}
-                </p>
-              </div>
-            </div>
-            <Chevron open={nutritionOpen} />
-          </button>
-
-          {nutritionOpen && (
-            <div className="pb-1 pop-in">
-              {/* Height */}
-              <div className="flex items-center justify-between py-2.5" style={{ borderTop: '1px solid var(--border-faint)' }}>
-                <div className="flex items-center gap-3">
-                  <span style={{ width: 28, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><RulerIcon size={16} color="var(--text-muted)" /></span>
-                  <div>
-                    <p style={{ color: "var(--text-primary)", fontSize: "0.875rem", fontWeight: 500 }}>Height</p>
-                    <p style={{ color: 'var(--text-muted)', fontSize: 11 }}>Inches — e.g. 72 = 6'0</p>
-                  </div>
-                </div>
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  value={nutrition.height_in ?? ''}
-                  onChange={e => patchNutrition({ height_in: e.target.value === '' ? null : Number(e.target.value) })}
-                  placeholder="72"
-                  className="font-mono"
-                  style={{
-                    width: 72, padding: '6px 10px', borderRadius: 8, fontSize: 13, fontWeight: 600,
-                    background: 'var(--input-bg)', border: '1px solid var(--border)',
-                    color: 'var(--text-primary)', outline: 'none', textAlign: 'right', flexShrink: 0,
-                  }}
-                />
-              </div>
-
-              {/* Age */}
-              <div className="flex items-center justify-between py-2.5" style={{ borderTop: '1px solid var(--border-faint)' }}>
-                <div className="flex items-center gap-3">
-                  <span style={{ width: 28, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><CalendarIcon size={16} color="var(--text-muted)" /></span>
-                  <div>
-                    <p style={{ color: "var(--text-primary)", fontSize: "0.875rem", fontWeight: 500 }}>Age</p>
-                    <p style={{ color: 'var(--text-muted)', fontSize: 11 }}>Years</p>
-                  </div>
-                </div>
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  value={nutrition.age ?? ''}
-                  onChange={e => patchNutrition({ age: e.target.value === '' ? null : Number(e.target.value) })}
-                  placeholder="30"
-                  className="font-mono"
-                  style={{
-                    width: 72, padding: '6px 10px', borderRadius: 8, fontSize: 13, fontWeight: 600,
-                    background: 'var(--input-bg)', border: '1px solid var(--border)',
-                    color: 'var(--text-primary)', outline: 'none', textAlign: 'right', flexShrink: 0,
-                  }}
-                />
-              </div>
-
-              {/* Sex */}
-              <div className="py-2.5" style={{ borderTop: '1px solid var(--border-faint)' }}>
-                <p style={{ color: "var(--text-primary)", fontSize: "0.875rem", fontWeight: 500, marginBottom: 8 }}>Sex</p>
-                <div className="flex gap-3">
-                  {(['male', 'female'] as const).map(s => (
-                    <button
-                      key={s}
-                      onClick={() => patchNutrition({ sex: s })}
-                      className="flex-1 py-2 rounded-xl font-semibold text-sm capitalize"
-                      style={{
-                        background: nutrition.sex === s ? 'var(--accent)' : 'var(--input-bg)',
-                        color: nutrition.sex === s ? 'var(--base-bg)' : 'var(--text-muted)',
-                        border: `1px solid ${nutrition.sex === s ? 'var(--accent)' : 'var(--border)'}`,
-                      }}
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Activity level */}
-              <div className="py-2.5" style={{ borderTop: '1px solid var(--border-faint)' }}>
-                <p style={{ color: "var(--text-primary)", fontSize: "0.875rem", fontWeight: 500, marginBottom: 8 }}>Activity level</p>
-                <select
-                  value={nutrition.activity}
-                  onChange={e => patchNutrition({ activity: e.target.value as ActivityLevel })}
-                  style={{
-                    width: '100%', padding: '9px 12px', borderRadius: 8,
-                    background: 'var(--input-bg)', border: '1px solid var(--border)',
-                    color: 'var(--text-primary)', fontSize: 13, fontWeight: 600, outline: 'none',
-                  }}
-                >
-                  {(Object.keys(ACTIVITY_LABELS) as ActivityLevel[]).map(key => (
-                    <option key={key} value={key}>{ACTIVITY_LABELS[key]}</option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Goal */}
-              <div className="py-2.5" style={{ borderTop: '1px solid var(--border-faint)' }}>
-                <p style={{ color: "var(--text-primary)", fontSize: "0.875rem", fontWeight: 500, marginBottom: 8 }}>Goal</p>
-                <div className="flex gap-2">
-                  {(['bulk', 'cut', 'maintain'] as const).map(g => (
-                    <button
-                      key={g}
-                      onClick={() => patchNutrition({ goal: g })}
-                      className="flex-1 py-2 rounded-xl font-semibold text-sm capitalize"
-                      style={{
-                        background: nutrition.goal === g ? 'var(--accent)' : 'var(--input-bg)',
-                        color: nutrition.goal === g ? 'var(--base-bg)' : 'var(--text-muted)',
-                        border: `1px solid ${nutrition.goal === g ? 'var(--accent)' : 'var(--border)'}`,
-                      }}
-                    >
-                      {g}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Bulk surplus */}
-              <div className="flex items-center justify-between py-2.5" style={{ borderTop: '1px solid var(--border-faint)' }}>
-                <div>
-                  <p style={{ color: "var(--text-primary)", fontSize: "0.875rem", fontWeight: 500 }}>Bulk surplus</p>
-                  <p style={{ color: 'var(--text-muted)', fontSize: 11 }}>Calories added on top of TDEE</p>
-                </div>
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  value={nutrition.bulkSurplus}
-                  onChange={e => patchNutrition({ bulkSurplus: e.target.value === '' ? 0 : Number(e.target.value) })}
-                  className="font-mono"
-                  style={{
-                    width: 80, padding: '6px 10px', borderRadius: 8, fontSize: 13, fontWeight: 600,
-                    background: 'var(--input-bg)', border: '1px solid var(--border)',
-                    color: 'var(--text-primary)', outline: 'none', textAlign: 'right', flexShrink: 0,
-                  }}
-                />
-              </div>
-
-              {/* Cut deficit */}
-              <div className="flex items-center justify-between py-2.5" style={{ borderTop: '1px solid var(--border-faint)' }}>
-                <div>
-                  <p style={{ color: "var(--text-primary)", fontSize: "0.875rem", fontWeight: 500 }}>Cut deficit</p>
-                  <p style={{ color: 'var(--text-muted)', fontSize: 11 }}>Calories subtracted from TDEE</p>
-                </div>
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  value={nutrition.cutDeficit}
-                  onChange={e => patchNutrition({ cutDeficit: e.target.value === '' ? 0 : Number(e.target.value) })}
-                  className="font-mono"
-                  style={{
-                    width: 80, padding: '6px 10px', borderRadius: 8, fontSize: 13, fontWeight: 600,
-                    background: 'var(--input-bg)', border: '1px solid var(--border)',
-                    color: 'var(--text-primary)', outline: 'none', textAlign: 'right', flexShrink: 0,
-                  }}
-                />
-              </div>
-
-              {/* Protein target */}
-              <div className="flex items-center justify-between py-2.5" style={{ borderTop: '1px solid var(--border-faint)' }}>
-                <div>
-                  <p style={{ color: "var(--text-primary)", fontSize: "0.875rem", fontWeight: 500 }}>Protein target</p>
-                  <p style={{ color: 'var(--text-muted)', fontSize: 11 }}>Grams per lb bodyweight</p>
-                </div>
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  step={0.1}
-                  value={nutrition.proteinPerLb}
-                  onChange={e => patchNutrition({ proteinPerLb: e.target.value === '' ? 0 : Number(e.target.value) })}
-                  className="font-mono"
-                  style={{
-                    width: 80, padding: '6px 10px', borderRadius: 8, fontSize: 13, fontWeight: 600,
-                    background: 'var(--input-bg)', border: '1px solid var(--border)',
-                    color: 'var(--text-primary)', outline: 'none', textAlign: 'right', flexShrink: 0,
-                  }}
-                />
-              </div>
-
-              <div className="pt-2.5" style={{ borderTop: '1px solid var(--border-faint)' }}>
-                <p style={{ color: 'var(--text-muted)', fontSize: 11, lineHeight: 1.5 }}>
-                  When a body-fat % is logged in Measurements, the calorie formula uses it directly (Katch-McArdle) and height/age/sex are not needed. Otherwise these fields are required for the fallback formula.
-                </p>
-              </div>
-            </div>
-          )}
-        </Card>
-
-        {/* ── Notifications card ───────────────────────────────────── */}
+        {/* ── Notifications (in-app + push, kept together) ─────────── */}
+        <p className="section-label" style={{ margin: '14px 0 6px' }}>Notifications</p>
         {notificationsSupported() && (
           <Card className="mb-2">
             <button onClick={() => setNotifOpen(o => !o)} className="w-full flex items-center justify-between py-2">
@@ -871,33 +685,6 @@ export function Settings() {
 
         {/* ── Push Notifications (Phase 5) ──────────────────────────── */}
         <PushNotificationsSection />
-
-        {/* ── XP Rates card ─────────────────────────────────────────── */}
-        <Card className="mb-2">
-          <button onClick={() => setXpOpen(o => !o)} className="w-full flex items-center justify-between py-2">
-            <div className="flex items-center gap-3">
-              <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28 }}><ActivityIcon size={18} color="var(--text-secondary)" /></span>
-              <div className="text-left">
-                <p className="font-semibold text-sm" style={{ color: "var(--text-primary)" }}>XP Rates</p>
-                <p style={{ color: 'var(--text-muted)', fontSize: 11 }}>How XP is earned per activity</p>
-              </div>
-            </div>
-            <Chevron open={xpOpen} />
-          </button>
-          {xpOpen && (
-            <div className="pb-1 pop-in">
-              {XP_BREAKDOWN.map(r => (
-                <div key={r.label} className="flex items-center justify-between py-2" style={{ borderTop: '1px solid var(--border-faint)' }}>
-                  <div className="flex items-center gap-2">
-                    <span>{r.icon}</span>
-                    <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{r.label}</span>
-                  </div>
-                  <span className="font-bold" style={{ color: 'var(--accent)', fontSize: 13 }}>{r.xp}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
 
         {/* ── Privacy card ─────────────────────────────────────────── */}
         <Card className="mb-2">
@@ -1101,6 +888,243 @@ export function Settings() {
           )}
         </Card>
 
+        {/* ── Advanced (rarely used) ───────────────────────────────── */}
+        <Card className="mb-2">
+          <button onClick={() => setAdvancedOpen(o => !o)} aria-expanded={advancedOpen} className="w-full flex items-center justify-between py-2" style={{ minHeight: 44 }}>
+            <div className="text-left">
+              <p className="font-semibold text-sm" style={{ color: 'var(--text-primary)' }}>Advanced</p>
+              <p style={{ color: 'var(--text-muted)', fontSize: 11 }}>Nutrition profile, XP rates, version history</p>
+            </div>
+            <Chevron open={advancedOpen} />
+          </button>
+        </Card>
+        {advancedOpen && (
+          <>
+        {/* ── Nutrition profile card ───────────────────────────────── */}
+        <Card className="mb-2">
+          <button onClick={() => setNutritionOpen(o => !o)} className="w-full flex items-center justify-between py-2">
+            <div className="flex items-center gap-3">
+              <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28 }}><UtensilsIcon size={18} color="var(--text-secondary)" /></span>
+              <div className="text-left">
+                <p className="font-semibold text-sm" style={{ color: "var(--text-primary)" }}>Nutrition Profile</p>
+                <p style={{ color: 'var(--text-muted)', fontSize: 11 }}>
+                  {nutrition.goal}
+                  {nutrition.height_in && nutrition.age && nutrition.sex
+                    ? ` · ${Math.floor(nutrition.height_in / 12)}'${nutrition.height_in % 12} · ${nutrition.age} · ${nutrition.sex}`
+                    : ' · not set up'}
+                </p>
+              </div>
+            </div>
+            <Chevron open={nutritionOpen} />
+          </button>
+
+          {nutritionOpen && (
+            <div className="pb-1 pop-in">
+              {/* Height */}
+              <div className="flex items-center justify-between py-2.5" style={{ borderTop: '1px solid var(--border-faint)' }}>
+                <div className="flex items-center gap-3">
+                  <span style={{ width: 28, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><RulerIcon size={16} color="var(--text-muted)" /></span>
+                  <div>
+                    <p style={{ color: "var(--text-primary)", fontSize: "0.875rem", fontWeight: 500 }}>Height</p>
+                    <p style={{ color: 'var(--text-muted)', fontSize: 11 }}>Inches — e.g. 72 = 6'0</p>
+                  </div>
+                </div>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  value={nutrition.height_in ?? ''}
+                  onChange={e => patchNutrition({ height_in: e.target.value === '' ? null : Number(e.target.value) })}
+                  placeholder="72"
+                  className="font-mono"
+                  style={{
+                    width: 72, padding: '6px 10px', borderRadius: 8, fontSize: 13, fontWeight: 600,
+                    background: 'var(--input-bg)', border: '1px solid var(--border)',
+                    color: 'var(--text-primary)', outline: 'none', textAlign: 'right', flexShrink: 0,
+                  }}
+                />
+              </div>
+
+              {/* Age */}
+              <div className="flex items-center justify-between py-2.5" style={{ borderTop: '1px solid var(--border-faint)' }}>
+                <div className="flex items-center gap-3">
+                  <span style={{ width: 28, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><CalendarIcon size={16} color="var(--text-muted)" /></span>
+                  <div>
+                    <p style={{ color: "var(--text-primary)", fontSize: "0.875rem", fontWeight: 500 }}>Age</p>
+                    <p style={{ color: 'var(--text-muted)', fontSize: 11 }}>Years</p>
+                  </div>
+                </div>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  value={nutrition.age ?? ''}
+                  onChange={e => patchNutrition({ age: e.target.value === '' ? null : Number(e.target.value) })}
+                  placeholder="30"
+                  className="font-mono"
+                  style={{
+                    width: 72, padding: '6px 10px', borderRadius: 8, fontSize: 13, fontWeight: 600,
+                    background: 'var(--input-bg)', border: '1px solid var(--border)',
+                    color: 'var(--text-primary)', outline: 'none', textAlign: 'right', flexShrink: 0,
+                  }}
+                />
+              </div>
+
+              {/* Sex */}
+              <div className="py-2.5" style={{ borderTop: '1px solid var(--border-faint)' }}>
+                <p style={{ color: "var(--text-primary)", fontSize: "0.875rem", fontWeight: 500, marginBottom: 8 }}>Sex</p>
+                <div className="flex gap-3">
+                  {(['male', 'female'] as const).map(s => (
+                    <button
+                      key={s}
+                      onClick={() => patchNutrition({ sex: s })}
+                      className="flex-1 py-2 rounded-xl font-semibold text-sm capitalize"
+                      style={{
+                        background: nutrition.sex === s ? 'var(--accent)' : 'var(--input-bg)',
+                        color: nutrition.sex === s ? 'var(--base-bg)' : 'var(--text-muted)',
+                        border: `1px solid ${nutrition.sex === s ? 'var(--accent)' : 'var(--border)'}`,
+                      }}
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Activity level */}
+              <div className="py-2.5" style={{ borderTop: '1px solid var(--border-faint)' }}>
+                <p style={{ color: "var(--text-primary)", fontSize: "0.875rem", fontWeight: 500, marginBottom: 8 }}>Activity level</p>
+                <select
+                  value={nutrition.activity}
+                  onChange={e => patchNutrition({ activity: e.target.value as ActivityLevel })}
+                  style={{
+                    width: '100%', padding: '9px 12px', borderRadius: 8,
+                    background: 'var(--input-bg)', border: '1px solid var(--border)',
+                    color: 'var(--text-primary)', fontSize: 13, fontWeight: 600, outline: 'none',
+                  }}
+                >
+                  {(Object.keys(ACTIVITY_LABELS) as ActivityLevel[]).map(key => (
+                    <option key={key} value={key}>{ACTIVITY_LABELS[key]}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Goal */}
+              <div className="py-2.5" style={{ borderTop: '1px solid var(--border-faint)' }}>
+                <p style={{ color: "var(--text-primary)", fontSize: "0.875rem", fontWeight: 500, marginBottom: 8 }}>Goal</p>
+                <div className="flex gap-2">
+                  {(['bulk', 'cut', 'maintain'] as const).map(g => (
+                    <button
+                      key={g}
+                      onClick={() => patchNutrition({ goal: g })}
+                      className="flex-1 py-2 rounded-xl font-semibold text-sm capitalize"
+                      style={{
+                        background: nutrition.goal === g ? 'var(--accent)' : 'var(--input-bg)',
+                        color: nutrition.goal === g ? 'var(--base-bg)' : 'var(--text-muted)',
+                        border: `1px solid ${nutrition.goal === g ? 'var(--accent)' : 'var(--border)'}`,
+                      }}
+                    >
+                      {g}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Bulk surplus */}
+              <div className="flex items-center justify-between py-2.5" style={{ borderTop: '1px solid var(--border-faint)' }}>
+                <div>
+                  <p style={{ color: "var(--text-primary)", fontSize: "0.875rem", fontWeight: 500 }}>Bulk surplus</p>
+                  <p style={{ color: 'var(--text-muted)', fontSize: 11 }}>Calories added on top of TDEE</p>
+                </div>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  value={nutrition.bulkSurplus}
+                  onChange={e => patchNutrition({ bulkSurplus: e.target.value === '' ? 0 : Number(e.target.value) })}
+                  className="font-mono"
+                  style={{
+                    width: 80, padding: '6px 10px', borderRadius: 8, fontSize: 13, fontWeight: 600,
+                    background: 'var(--input-bg)', border: '1px solid var(--border)',
+                    color: 'var(--text-primary)', outline: 'none', textAlign: 'right', flexShrink: 0,
+                  }}
+                />
+              </div>
+
+              {/* Cut deficit */}
+              <div className="flex items-center justify-between py-2.5" style={{ borderTop: '1px solid var(--border-faint)' }}>
+                <div>
+                  <p style={{ color: "var(--text-primary)", fontSize: "0.875rem", fontWeight: 500 }}>Cut deficit</p>
+                  <p style={{ color: 'var(--text-muted)', fontSize: 11 }}>Calories subtracted from TDEE</p>
+                </div>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  value={nutrition.cutDeficit}
+                  onChange={e => patchNutrition({ cutDeficit: e.target.value === '' ? 0 : Number(e.target.value) })}
+                  className="font-mono"
+                  style={{
+                    width: 80, padding: '6px 10px', borderRadius: 8, fontSize: 13, fontWeight: 600,
+                    background: 'var(--input-bg)', border: '1px solid var(--border)',
+                    color: 'var(--text-primary)', outline: 'none', textAlign: 'right', flexShrink: 0,
+                  }}
+                />
+              </div>
+
+              {/* Protein target */}
+              <div className="flex items-center justify-between py-2.5" style={{ borderTop: '1px solid var(--border-faint)' }}>
+                <div>
+                  <p style={{ color: "var(--text-primary)", fontSize: "0.875rem", fontWeight: 500 }}>Protein target</p>
+                  <p style={{ color: 'var(--text-muted)', fontSize: 11 }}>Grams per lb bodyweight</p>
+                </div>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  step={0.1}
+                  value={nutrition.proteinPerLb}
+                  onChange={e => patchNutrition({ proteinPerLb: e.target.value === '' ? 0 : Number(e.target.value) })}
+                  className="font-mono"
+                  style={{
+                    width: 80, padding: '6px 10px', borderRadius: 8, fontSize: 13, fontWeight: 600,
+                    background: 'var(--input-bg)', border: '1px solid var(--border)',
+                    color: 'var(--text-primary)', outline: 'none', textAlign: 'right', flexShrink: 0,
+                  }}
+                />
+              </div>
+
+              <div className="pt-2.5" style={{ borderTop: '1px solid var(--border-faint)' }}>
+                <p style={{ color: 'var(--text-muted)', fontSize: 11, lineHeight: 1.5 }}>
+                  When a body-fat % is logged in Measurements, the calorie formula uses it directly (Katch-McArdle) and height/age/sex are not needed. Otherwise these fields are required for the fallback formula.
+                </p>
+              </div>
+            </div>
+          )}
+        </Card>
+
+        {/* ── XP Rates card ─────────────────────────────────────────── */}
+        <Card className="mb-2">
+          <button onClick={() => setXpOpen(o => !o)} className="w-full flex items-center justify-between py-2">
+            <div className="flex items-center gap-3">
+              <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28 }}><ActivityIcon size={18} color="var(--text-secondary)" /></span>
+              <div className="text-left">
+                <p className="font-semibold text-sm" style={{ color: "var(--text-primary)" }}>XP Rates</p>
+                <p style={{ color: 'var(--text-muted)', fontSize: 11 }}>How XP is earned per activity</p>
+              </div>
+            </div>
+            <Chevron open={xpOpen} />
+          </button>
+          {xpOpen && (
+            <div className="pb-1 pop-in">
+              {XP_BREAKDOWN.map(r => (
+                <div key={r.label} className="flex items-center justify-between py-2" style={{ borderTop: '1px solid var(--border-faint)' }}>
+                  <div className="flex items-center gap-2">
+                    <span>{r.icon}</span>
+                    <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{r.label}</span>
+                  </div>
+                  <span className="font-bold" style={{ color: 'var(--accent)', fontSize: 13 }}>{r.xp}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+
         {/* ── Version history card ─────────────────────────────────── */}
         <Card className="mb-2">
           <button onClick={() => setChangelogOpen(o => !o)} className="w-full flex items-center justify-between py-2">
@@ -1159,6 +1183,9 @@ export function Settings() {
           )}
         </Card>
 
+          </>
+        )}
+
         {/* ── Legal ─────────────────────────────────────────────────── */}
         <div className="flex justify-center gap-6 mt-4 mb-2">
           <button
@@ -1185,6 +1212,7 @@ export function Settings() {
           Sign Out
         </button>
 
+      {notice && <Toast message={notice} kind="silent" onDone={() => setNotice(null)} />}
       </PageWrapper>
     </>
   )

@@ -584,7 +584,7 @@ export function Login() {
 
                 {/* Caps Lock warning */}
                 {capsLock && (
-                  <p style={{ color: '#f59e0b', fontSize: 11, marginTop: 4 }}>⚠ Caps Lock is on</p>
+                  <p style={{ color: '#f59e0b', fontSize: 11, marginTop: 4 }}>Caps Lock is on</p>
                 )}
 
                 {/* Password strength — signup only */}

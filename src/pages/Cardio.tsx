@@ -89,6 +89,7 @@ interface CardioForm {
 function LogCardioPanel({ onLogged }: { onLogged: () => void }) {
   const [open, setOpen] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
+  const [unusualOk, setUnusualOk] = useState('')
   const [undo, setUndo]   = useState<(() => void) | null>(null)
   const refreshXP             = useStore(s => s.refreshXP)
   const refreshActivity       = useStore(s => s.refreshActivity)
@@ -105,7 +106,11 @@ function LogCardioPanel({ onLogged }: { onLogged: () => void }) {
     const miles = parseFloat(data.distance)
     // Guard against NaN / negative values from cleared or malformed input (P1-13)
     if (!isFinite(miles) || miles <= 0) return
-    if (miles > 100) { setToast('⚠️ That distance looks unusually large — check the value before saving.'); return }
+    if (miles > 100 && unusualOk !== data.distance) {
+      setUnusualOk(data.distance)
+      setToast('That distance looks unusually large. Tap Log again to save it anyway.')
+      return
+    }
 
     setLastUsed('cardio-type', data.activity)
     let insertedTable = 'cardio_sessions'

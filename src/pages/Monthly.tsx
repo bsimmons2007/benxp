@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase'
 import { XP_RATES } from '../lib/xp'
 import { useCountUp } from '../hooks/useCountUp'
 import { localDateStr } from '../lib/utils'
-import { DumbbellIcon, SkateIcon, GamepadIcon, MoonIcon, TrophyIcon, BookIcon, StarIcon } from '../components/ui/Icon'
+import { DumbbellIcon, SkateIcon, GamepadIcon, MoonIcon, TrophyIcon, BookIcon, StarIcon, CheckIcon } from '../components/ui/Icon'
 
 const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December']
 
@@ -230,7 +230,7 @@ export function MonthlyContent() {
                 <h3 className="font-semibold text-sm mb-3" style={{ color: 'var(--text-primary)' }}>Books Finished</h3>
                 {data.booksRead.map((b, i) => (
                   <div key={i} className="flex items-center gap-2 py-1">
-                    <span style={{ color: 'var(--accent)' }}>✓</span>
+                    <span style={{ color: 'var(--accent)' }}><CheckIcon size={13} color="var(--accent)" /></span>
                     <span className="text-sm" style={{ color: 'var(--text-primary)' }}>{b.title}</span>
                   </div>
                 ))}

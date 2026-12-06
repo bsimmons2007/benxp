@@ -213,7 +213,7 @@ function WeakLinksCard({ warnings }: { warnings: ReturnType<typeof detectImbalan
   return (
     <div style={{ marginBottom: 12 }}>
       <p style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 6, display: 'flex', alignItems: 'center', gap: 5 }}>
-        <span style={{ color: '#e07830' }}>⚠</span> Weak links
+        Weak links
       </p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
         {warnings.map((w, i) => (

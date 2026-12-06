@@ -1,6 +1,7 @@
 import { Component } from 'react'
 import type { ReactNode, ErrorInfo } from 'react'
 import { Sentry } from '../lib/sentry'
+import { AlertIcon } from './ui/Icon'
 
 interface Props {
   children:  ReactNode
@@ -37,7 +38,7 @@ export class ErrorBoundary extends Component<Props, State> {
           display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
           padding: '48px 24px', textAlign: 'center',
         }}>
-          <p style={{ fontSize: 28, marginBottom: 12 }}>⚠️</p>
+          <div style={{ marginBottom: 12 }}><AlertIcon size={28} color="var(--accent)" /></div>
           <p style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 6 }}>
             This page ran into a problem
           </p>

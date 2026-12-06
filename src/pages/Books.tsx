@@ -573,7 +573,7 @@ function LogBookPanel({ onLogged }: { onLogged: () => void }) {
                     color: status === s ? 'var(--base-bg)' : 'var(--text-muted)',
                     transition: 'all 0.15s ease',
                   }}>
-                    {s === 'reading' ? 'Currently Reading' : '✓ Finished'}
+                    {s === 'reading' ? 'Currently Reading' : 'Finished'}
                   </div>
                 </label>
               ))}

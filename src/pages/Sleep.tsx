@@ -68,6 +68,7 @@ interface SleepForm { date: string; bedtime: string; hours_slept: string; wake_t
 function LogSleepPanel({ onLogged }: { onLogged: () => void }) {
   const [open, setOpen] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
+  const [unusualOk, setUnusualOk] = useState('')
   const [undo,  setUndo]  = useState<(() => void) | null>(null)
   const [hadDream, setHadDream] = useState(false)
   const refreshXP             = useStore((s) => s.refreshXP)
@@ -94,8 +95,9 @@ function LogSleepPanel({ onLogged }: { onLogged: () => void }) {
   const onSubmit = async (data: SleepForm) => {
     const parsedHours = data.hours_slept !== '' ? parseFloat(data.hours_slept) : null
     if (parsedHours !== null && !isFinite(parsedHours)) return
-    if (parsedHours !== null && (parsedHours < 1.5 || parsedHours > 18)) {
-      setToast('⚠️ Unusual sleep duration — check the hours value before saving.')
+    if (parsedHours !== null && (parsedHours < 1.5 || parsedHours > 18) && unusualOk !== data.hours_slept) {
+      setUnusualOk(data.hours_slept)
+      setToast('That sleep duration looks unusual. Tap Log again to save it anyway.')
       return
     }
     const { data: { user } } = await supabase.auth.getUser()

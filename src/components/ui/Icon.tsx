@@ -4,7 +4,7 @@ import {
   Home, Dumbbell, BookOpen, Moon, Gamepad2, Sword, Brain,
   PersonStanding, Droplets, Wind, User, Target, Ruler, Calendar,
   LayoutGrid, Trophy, Share2, TrendingUp, MoreHorizontal, Pencil,
-  Trash2, Check, ChevronDown, ChevronRight, ChevronLeft, Plus, X, Flame, Zap,
+  Trash2, Check, ChevronDown, ChevronRight, ChevronLeft, TriangleAlert, ArrowRight, Plus, X, Flame, Zap,
   Bookmark, Bell, Star, Heart, ArrowUp, ArrowDown, Activity,
   Bike, Waves, Footprints, Search, Crown, Shield, Diamond, Rocket,
   Mountain, Snowflake, Terminal, Volleyball, Flag,
@@ -49,6 +49,8 @@ export const CheckIcon       = adapt(Check)
 export const ChevronIcon     = adapt(ChevronDown)
 export const ChevronRightIcon = adapt(ChevronRight)
 export const ChevronLeftIcon  = adapt(ChevronLeft)
+export const AlertIcon        = adapt(TriangleAlert)
+export const ArrowRightIcon   = adapt(ArrowRight)
 export const PlusIcon        = adapt(Plus)
 export const CloseIcon       = adapt(X)
 export const FlameIcon       = adapt(Flame)

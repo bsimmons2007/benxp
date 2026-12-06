@@ -506,7 +506,7 @@ export function Home() {
             color: 'var(--accent)', fontSize: 11, fontWeight: 600, letterSpacing: '0.04em',
             boxShadow: 'var(--shadow-sm)',
           }}>
-            ✓ Data updated
+            Data updated
           </div>
         </div>
 
@@ -670,7 +670,7 @@ export function Home() {
               Recent Activity
             </p>
             <Link to="/progress?tab=history" style={{ fontSize: 11, fontWeight: 600, color: 'var(--accent)' }}>
-              See all →
+              See all
             </Link>
           </div>
           {loading ? (
