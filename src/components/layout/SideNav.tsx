@@ -101,7 +101,7 @@ export function SideNav() {
     { to: '/train', label: 'Train', iconKey: '__train', active: activeGroup === 'train' },
     { to: '/life',  label: 'Life',  iconKey: '__life',  active: activeGroup === 'life' },
     { to: '/stats', label: 'Stats', iconKey: '__stats', active: activeGroup === 'stats' },
-    { to: '/you',   label: 'You',   iconKey: '__you',   active: activeGroup === 'you' || activeGroup === 'play' },
+    { to: '/you',   label: 'You',   iconKey: '__you',   active: activeGroup === 'you' },
   ] : [
     { to: '/', label: 'Home', iconKey: '__home' },
     ...order.filter(k => !hidden.includes(k)).map(k => ({

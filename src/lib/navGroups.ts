@@ -8,7 +8,7 @@ import {
 } from '../components/ui/Icon'
 
 export type NavLayout = 'v2' | 'classic'
-export type GroupId = 'train' | 'life' | 'play' | 'you'
+export type GroupId = 'train' | 'life' | 'play' | 'you'  // 'play' is a sub-hub reached from Life; it highlights the Life tab
 
 export function loadNavLayout(): NavLayout {
   return getPref<NavLayout>('navLayout', 'v2') === 'classic' ? 'classic' : 'v2'
@@ -46,13 +46,14 @@ export const HUB_GROUPS: Record<GroupId, HubGroup> = {
     ],
   },
   life: {
-    id: 'life', label: 'Life', blurb: 'Sleep, food, body',
+    id: 'life', label: 'Life', blurb: 'Sleep, food, body, play',
     items: [
       { to: '/sleep',        label: 'Sleep',        Icon: MoonIcon,     sub: 'Hours & quality',      value: s => fmt(s.sleepAvg7, 'h avg') },
       { to: '/nutrition',    label: 'Nutrition',    Icon: UtensilsIcon, sub: 'Meals & macros' },
       { to: '/water',        label: 'Water',        Icon: DropletIcon,  sub: 'Daily hydration',      value: s => fmt(s.waterOzToday, 'oz today') },
       { to: '/mood',         label: 'Mood',         Icon: BrainIcon,    sub: 'How you feel',         value: s => fmt(s.moodAvg30, '/10 avg') },
       { to: '/measurements', label: 'Measurements', Icon: RulerIcon,    sub: 'Body composition',     value: s => fmt(s.latestWeight, 'lb') },
+      { to: '/play',         label: 'Play',         Icon: GridIcon,     sub: 'Sports, games & hobbies' },
     ],
   },
   play: {
@@ -74,12 +75,11 @@ export const HUB_GROUPS: Record<GroupId, HubGroup> = {
     ],
   },
   you: {
-    id: 'you', label: 'You', blurb: 'Quests, goals, play and settings',
+    id: 'you', label: 'You', blurb: 'Quests, goals and settings',
     items: [
       { to: '/profile',     label: 'Profile',     Icon: PersonIcon,   sub: 'Badges, skills & identity' },
       { to: '/challenges',  label: 'Quests',      Icon: ZapIcon,      sub: 'Weekly, monthly & boss quests' },
       { to: '/goals',       label: 'Goals',       Icon: TargetIcon,   sub: 'Set targets, earn XP' },
-      { to: '/play',        label: 'Play',        Icon: GridIcon,     sub: 'Sports, games & hobbies' },
       { to: '/leaderboard', label: 'Leaderboard', Icon: CrownIcon,    sub: 'See how you rank' },
       { to: '/share',       label: 'Share Card',  Icon: ShareIcon,    sub: 'Export your progress card' },
       { to: '/settings',    label: 'Settings',    Icon: SettingsIcon, sub: 'Themes, sections & account' },
@@ -94,8 +94,9 @@ export function groupForPath(pathname: string): GroupId | 'home' | 'stats' | nul
   if (pathname === '/records') return 'train'
   if (pathname === '/more') return 'you'
   for (const g of Object.values(HUB_GROUPS)) {
-    if (pathname === `/${g.id}`) return g.id
-    if (g.items.some(i => pathname === i.to || pathname.startsWith(i.to + '/'))) return g.id
+    const owner = g.id === 'play' ? 'life' : g.id
+    if (pathname === `/${g.id}`) return owner
+    if (g.items.some(i => pathname === i.to || pathname.startsWith(i.to + '/'))) return owner
   }
   return null
 }
