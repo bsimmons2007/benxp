@@ -118,6 +118,6 @@ A prioritized, grounded audit of the codebase (July 2026) — every item below t
 
 - [x] **Weekly recap card** (`lib/weekRecap.ts`, `WeekRecap`), Stats All tab + Home on Mondays.
 - [x] **Design review fixes** (toast clearance, tap targets, ring row wrapping, popup tokens).
-- [x] **Deploy the edge function.** (Deployed Dec 2026 via Supabase MCP as v2; verify_jwt kept true as live.) `supabase/functions/send-notifications` changed (ring nudge + ring XP): redeploy via dashboard. New `ring` toggle defaults on.
+- [x] **Deploy the edge function.** (Deployed Dec 2026 via Supabase MCP. Found the live function had verify_jwt ON, so every hourly cron call returned 401 and push never sent; redeployed as v3 with verify_jwt OFF per DEPLOY.md. If logs still show 401, the cron's bearer key differs from the function's SUPABASE_SERVICE_ROLE_KEY: re-run migrations/phase5-cron.sql with the right key.) `supabase/functions/send-notifications` changed (ring nudge + ring XP): redeploy via dashboard. New `ring` toggle defaults on.
 - [ ] **Extension: XP/level in popup.** Needs the full XP_RATES copy or an RPC; skipped to avoid a fifth copy of XP math. Effort: M, Impact: 1.
 - [ ] **WeekRecap uses a raw div, not `<Card>`** (matches DailyRing's `--surface-1`; Card uses `--card-bg`). Pick one surface token app-wide. Effort: S, Impact: 1.
