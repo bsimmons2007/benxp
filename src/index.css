@@ -142,7 +142,9 @@ html[data-mode="dark"] {
 /* ─────────────────────────────────────────────────────────────
    RESET & BASE
 ───────────────────────────────────────────────────────────── */
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+/* margin/padding reset comes from Tailwind preflight (base layer). An unlayered reset here
+   would beat every Tailwind spacing utility (p-*, m-*, py-*, mb-*...). */
+*, *::before, *::after { box-sizing: border-box; }
 
 html, body, #root {
   height: 100%;
