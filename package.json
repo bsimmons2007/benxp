@@ -10,7 +10,8 @@
     "typecheck": "tsc -b",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "extension": "node scripts/build-extension.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.4",

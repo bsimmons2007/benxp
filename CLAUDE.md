@@ -217,6 +217,9 @@ Config-driven page for win/loss sports. A sport page is just a `GameLogConfig<Ro
 - **Nav v2** (pref `navLayout`, default `v2`, toggle in Settings): bottom nav = Home / Train / Life / Stats / You (`lib/navGroups.ts` maps routes to groups; `/train /life /play /you` are hub pages via `pages/GroupHub.tsx`; Play lives under You). Old routes never moved. `classic` restores user-ordered section tabs. Floating `+` (bottom-right, `BottomNav`) opens QuickLogSheet in both layouts.
 - **Stats** = `/stats` (alias of `/progress`): "All" tab lists every `STAT_DEFS` widget with a star to pin to Home (max 6, same `homeStatPicks` pref).
 
+## Chrome extension (`extension/`)
+Plain-JS MV3 extension (no bundler): toolbar badge shows today's ring (`2/3` / `OK`) refreshed every 15 min; popup has 1-click sleep/water/mood logging with undo and the ring + ring streak. Signs in with its own email+password session (not the web app's, to avoid refresh-token rotation clashes) and talks to Supabase REST directly under RLS. `lib.js` re-implements the ring math from `src/lib/dailyRing.ts` — keep in sync. `npm run extension` generates `extension/config.js` (gitignored) from `.env.local` and copies the icon; then Load unpacked at chrome://extensions.
+
 ## Quick-log system
 - **QuickLogSheet** (bottom sheet off TopBar +): activity tiles from user's active sections (`sections.ts` + rawRows), recency-sorted; inline minimal forms (water +8/+16/+24oz, mood 1–10 row, sleep, cardio, skate/hiking miles, W/L sports); complex pages (Lifting, Books, etc.) link out. Saves insert → XP toast with **Undo** → refreshXP/refreshActivity.
 - **Deep links**: `?quicklog=<sectionId|open>` opens the sheet (used by PWA manifest shortcuts). Handled by `QuickLogHost` in App.tsx; param stripped after opening.

@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "YouXP Quick Log",
+  "version": "1.0.0",
+  "description": "Log sleep, water and mood in one click. Shows today's ring and ring streak on the toolbar icon.",
+  "action": { "default_popup": "popup.html", "default_title": "YouXP", "default_icon": "icon.png" },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "permissions": ["storage", "alarms"],
+  "host_permissions": ["https://*.supabase.co/*"],
+  "icons": { "128": "icon.png" }
+}
