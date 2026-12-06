@@ -27,6 +27,7 @@ import { getPref, setPref } from '../lib/prefs'
 import { StatWidget, STAT_DEFS, DEFAULT_STAT_PICKS, CAT_COLORS, useTrends, makeCardProps } from '../components/stats/statWidgets'
 import type { StatId } from '../components/stats/statWidgets'
 import { TodayCard } from '../components/TodayCard'
+import { WeekRecap } from '../components/stats/WeekRecap'
 import { DailyRing } from '../components/DailyRing'
 import { OnThisDayCard } from '../components/OnThisDayCard'
 
@@ -607,6 +608,7 @@ export function Home() {
 
         {/* ── Daily ring + extras ── */}
         <DailyRing />
+        {new Date().getDay() === 1 && <div className="mb-5"><WeekRecap /></div>}
         <TodayCard />
 
         {/* ── Quest: claimable banner or nearest-to-done ── */}

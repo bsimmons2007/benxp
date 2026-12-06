@@ -3,6 +3,7 @@ import { useStats } from '../../hooks/useStats'
 import { useStrengthSnapshot } from '../StrengthTab'
 import { getPref, setPref } from '../../lib/prefs'
 import { StarIcon } from '../ui/Icon'
+import { WeekRecap } from './WeekRecap'
 import { StatWidget, STAT_DEFS, DEFAULT_STAT_PICKS, useTrends, makeCardProps, type StatId } from './statWidgets'
 
 const MAX_PINS = 6
@@ -29,6 +30,7 @@ export function StatsOverview() {
 
   return (
     <div className="flex flex-col gap-6">
+      <WeekRecap />
       <p style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>
         Every number in one place. Tap the star to pin up to {MAX_PINS} on Home
         <span className="font-mono"> ({picks.length}/{MAX_PINS})</span>.
