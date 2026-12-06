@@ -18,6 +18,7 @@ const Fortnite     = lazy(() => import('./pages/Fortnite').then(m => ({ default:
 const More         = lazy(() => import('./pages/More').then(m => ({ default: m.More })))
 const Settings     = lazy(() => import('./pages/Settings').then(m => ({ default: m.Settings })))
 const Profile      = lazy(() => import('./pages/Profile').then(m => ({ default: m.Profile })))
+const GroupHub     = lazy(() => import('./pages/GroupHub').then(m => ({ default: m.GroupHub })))
 const Progress     = lazy(() => import('./pages/Progress').then(m => ({ default: m.Progress })))
 const Mood         = lazy(() => import('./pages/Mood').then(m => ({ default: m.Mood })))
 const DevSettings  = lazy(() => import('./pages/DevSettings').then(m => ({ default: m.DevSettings })))
@@ -381,6 +382,11 @@ function AppInner() {
         <Route path="/settings"   element={<ProtectedRoute><Settings /></ProtectedRoute>} />
         <Route path="/profile"    element={<ProtectedRoute><Profile /></ProtectedRoute>} />
         <Route path="/progress"   element={<ProtectedRoute><Progress /></ProtectedRoute>} />
+        <Route path="/train"      element={<ProtectedRoute><GroupHub group="train" /></ProtectedRoute>} />
+        <Route path="/life"       element={<ProtectedRoute><GroupHub group="life" /></ProtectedRoute>} />
+        <Route path="/play"       element={<ProtectedRoute><GroupHub group="play" /></ProtectedRoute>} />
+        <Route path="/you"        element={<ProtectedRoute><GroupHub group="you" /></ProtectedRoute>} />
+        <Route path="/stats"      element={<ProtectedRoute><Progress /></ProtectedRoute>} />
         <Route path="/weekly"     element={<Navigate to="/progress?tab=week" replace />} />
         <Route path="/monthly"    element={<Navigate to="/progress?tab=month" replace />} />
         <Route path="/yearly"     element={<Navigate to="/progress?tab=year" replace />} />

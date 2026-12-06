@@ -9,11 +9,13 @@ const WeeklyContent    = lazy(() => import('./Weekly').then(m => ({ default: m.W
 const MonthlyContent   = lazy(() => import('./Monthly').then(m => ({ default: m.MonthlyContent })))
 const YearlyContent    = lazy(() => import('./Yearly').then(m => ({ default: m.YearlyContent })))
 const XPHistoryContent = lazy(() => import('./XPHistory').then(m => ({ default: m.XPHistoryContent })))
+const StatsOverview   = lazy(() => import('../components/stats/StatsOverview').then(m => ({ default: m.StatsOverview })))
 const PRFeedContent    = lazy(() => import('./PRFeed').then(m => ({ default: m.PRFeedContent })))
 
-type TabId = 'week' | 'month' | 'year' | 'history' | 'prs'
+type TabId = 'overview' | 'week' | 'month' | 'year' | 'history' | 'prs'
 
 const TABS: { id: TabId; label: string }[] = [
+  { id: 'overview', label: 'All' },
   { id: 'week',    label: 'Week' },
   { id: 'month',   label: 'Month' },
   { id: 'year',    label: 'Year' },
@@ -22,14 +24,14 @@ const TABS: { id: TabId; label: string }[] = [
 ]
 
 export function Progress() {
-  usePageTitle('Progress')
+  usePageTitle('Stats')
   const [params, setParams] = useSearchParams()
   const raw = params.get('tab')
-  const tab: TabId = TABS.some(t => t.id === raw) ? raw as TabId : 'week'
+  const tab: TabId = TABS.some(t => t.id === raw) ? raw as TabId : 'overview'
 
   return (
     <>
-      <TopBar title="Progress" />
+      <TopBar title="Stats" />
       <PageWrapper>
 
         {/* Tab switcher */}
@@ -58,6 +60,7 @@ export function Progress() {
         </div>
 
         <Suspense fallback={null}>
+          {tab === 'overview' && <StatsOverview />}
           {tab === 'week'    && <WeeklyContent />}
           {tab === 'month'   && <MonthlyContent />}
           {tab === 'year'    && <YearlyContent />}

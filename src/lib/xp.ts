@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { localDateStr } from './utils'
+import { computeRing, loadRingSegments, RING_START } from './dailyRing'
 
 export interface ActivityEntry {
   type: string
@@ -73,6 +74,7 @@ export const XP_RATES = {
   fortnite_blitz_win:   30,   // blitz wins (~5 min game, ~3x less XP)
   fortnite_kill:         3,   // kills contribute to global XP
   sleep_log:            20,   // consistency tracking matters
+  ring_day:             40,   // closing the daily ring (sleep + water + move); counted from RING_START
   sleep_quality_bonus:  35,   // reward disciplined sleep
   challenge:             0,   // fallback — each challenge carries its own xp_reward
   cardio_per_mile:      12,   // fallback
@@ -546,6 +548,11 @@ export async function fetchXPAndStats(supabase: SupabaseClient, userId: string):
     totalXP  = xpFromAggregates(aggregatesFromRawRows(rawRows)) + Math.round(goalXP + measurementXP)
     seasonXP = xpFromAggregates(aggregatesFromRawRows(rawRows, jan1))
   }
+
+  // Daily-ring bonus: derived from rawRows (no SQL), counted from RING_START only.
+  const ringClosed = computeRing(rawRows, localDateStr(new Date()), loadRingSegments()).closedDates.filter(d => d >= RING_START)
+  totalXP  += ringClosed.length * XP_RATES.ring_day
+  seasonXP += ringClosed.filter(d => d >= jan1).length * XP_RATES.ring_day
 
   // ── Stats ────────────────────────────────────────────────────
   const prMap: Record<string, number> = {}

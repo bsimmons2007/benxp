@@ -1,30 +1,20 @@
-import { useMemo, useState } from 'react'
-import { supabase } from '../lib/supabase'
+import { useMemo } from 'react'
 import { useStore } from '../store/useStore'
 import { useNavStore } from '../store/useNavStore'
 import { today } from '../lib/utils'
-import { CheckIcon, MoonIcon, DropletIcon, BrainIcon, ZapIcon, UtensilsIcon, type IconComponent } from './ui/Icon'
-
-const WATER_GOAL = 64
+import { CheckIcon, BrainIcon, UtensilsIcon, type IconComponent } from './ui/Icon'
 
 interface TodayItem {
   id: string
   label: string
   Icon: IconComponent
   done: boolean
-  detail?: string
-  quickAdd?: () => void   // inline +8oz for water
   target: string          // quick-log activity id
 }
 
 export function TodayCard() {
   const rawRows         = useStore(s => s.rawRows)
-  const refreshXP       = useStore(s => s.refreshXP)
-  const refreshActivity = useStore(s => s.refreshActivity)
   const openQuickLog    = useNavStore(s => s.openQuickLog)
-
-  const [waterBump, setWaterBump] = useState(0) // optimistic oz added inline
-  const [addingWater, setAddingWater] = useState(false)
 
   const todayStr = today()
 
@@ -32,47 +22,14 @@ export function TodayCard() {
     const r = rawRows
     const loggedToday = (dates: (string | null | undefined)[]) => dates.some(d => d === todayStr)
 
-    const sleepDone = loggedToday((r?.sleepRows ?? []).map(x => x.date))
     const moodDone  = loggedToday((r?.moodRows ?? []).map(x => x.date))
     const mealsDone = loggedToday((r?.mealRows ?? []).map(x => x.date))
-    const waterOz   = (r?.waterRows ?? []).filter(x => x.date === todayStr).reduce((s, x) => s + Number(x.oz), 0) + waterBump
-
-    // "Any activity" today across the movement/game tables.
-    const activityDates: (string | null | undefined)[] = [
-      ...(r?.liftingRows ?? []).map(x => x.date),
-      ...(r?.cardioRows  ?? []).map(x => x.date),
-      ...(r?.skateRows   ?? []).map(x => x.date),
-      ...(r?.gameRows    ?? []).map(x => x.date),
-      ...(r?.bbRows      ?? []).map(x => x.date),
-      ...(r?.pbRows      ?? []).map(x => x.date),
-      ...(r?.hikeRows    ?? []).map(x => x.date),
-    ]
-    const activityDone = loggedToday(activityDates)
-
-    async function addWater8() {
-      if (addingWater) return
-      setAddingWater(true)
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) { setAddingWater(false); return }
-      const { error } = await supabase.from('water_log').insert({ user_id: user.id, date: todayStr, oz: 8 })
-      setAddingWater(false)
-      if (error) return
-      setWaterBump(b => b + 8)
-      await refreshXP(); refreshActivity()
-    }
 
     return [
-      { id: 'sleep', label: 'Log sleep', Icon: MoonIcon, done: sleepDone, target: 'sleep' },
-      {
-        id: 'water', label: 'Drink water', Icon: DropletIcon, done: waterOz >= WATER_GOAL,
-        detail: `${Math.round(waterOz)}/${WATER_GOAL}oz`,
-        quickAdd: waterOz >= WATER_GOAL ? undefined : addWater8, target: 'water',
-      },
       { id: 'mood', label: 'Check in mood', Icon: BrainIcon, done: moodDone, target: 'mood' },
       { id: 'meals', label: 'Log a meal', Icon: UtensilsIcon, done: mealsDone, target: 'nutrition' },
-      { id: 'activity', label: 'Log an activity', Icon: ZapIcon, done: activityDone, target: 'open' },
     ]
-  }, [rawRows, waterBump, todayStr, refreshXP, refreshActivity, addingWater])
+  }, [rawRows, todayStr])
 
   const remaining = items.filter(i => !i.done).length
   const afterSix  = new Date().getHours() >= 18
@@ -83,7 +40,7 @@ export function TodayCard() {
   return (
     <div className="mb-5 rounded-2xl" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)', overflow: 'hidden' }}>
       <div className="flex items-center justify-between" style={{ padding: '14px 16px 8px' }}>
-        <p style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>Today</p>
+        <p style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>Also today</p>
         {remaining > 0 && (
           <span
             className="font-mono"
@@ -128,28 +85,8 @@ export function TodayCard() {
                 textDecoration: item.done ? 'line-through' : 'none',
               }}>
                 {item.label}
-                {item.detail && (
-                  <span className="font-mono" style={{ marginLeft: 8, fontSize: 11, color: 'var(--text-muted)' }}>{item.detail}</span>
-                )}
               </span>
             </button>
-            {item.quickAdd && !item.done && (
-              <button
-                type="button"
-                disabled={addingWater}
-                onClick={item.quickAdd}
-                aria-label="Add 8 ounces of water"
-                className="font-mono"
-                style={{
-                  flexShrink: 0, padding: '5px 10px', borderRadius: 8, fontSize: 12, fontWeight: 700,
-                  background: 'var(--accent-subtle)', border: '1px solid var(--accent-dim)',
-                  color: 'var(--accent)', cursor: addingWater ? 'default' : 'pointer',
-                  opacity: addingWater ? 0.6 : 1,
-                }}
-              >
-                +8oz
-              </button>
-            )}
           </div>
         ))}
       </div>

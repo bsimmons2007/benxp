@@ -60,14 +60,14 @@ export function useQuickActivities(): QuickActivity[] {
 
     // Wellness basics — always present.
     const base: QuickActivity[] = [
+      { id: 'sleep', label: 'Sleep', Icon: MoonIcon, color: 'var(--cat-sleep)', kind: 'sleep',
+        recencyDates: () => dates(r?.sleepRows) },
       { id: 'water', label: 'Water', Icon: DropletIcon, color: 'var(--cat-wellness)', kind: 'water',
         recencyDates: () => dates(r?.waterRows) },
       { id: 'mood', label: 'Mood', Icon: BrainIcon, color: 'var(--cat-mood)', kind: 'mood',
         recencyDates: () => dates(r?.moodRows) },
       { id: 'nutrition', label: 'Meal', Icon: UtensilsIcon, color: 'var(--cat-wellness)', kind: 'nutrition',
         recencyDates: () => dates(r?.mealRows) },
-      { id: 'sleep', label: 'Sleep', Icon: MoonIcon, color: 'var(--cat-sleep)', kind: 'sleep',
-        recencyDates: () => dates(r?.sleepRows) },
       { id: 'cardio', label: 'Cardio', Icon: RunIcon, color: 'var(--cat-cardio)', kind: 'cardio',
         recencyDates: () => dates(r?.cardioRows) },
       { id: 'lifting', label: 'Lifting', Icon: DumbbellIcon, color: 'var(--accent)', kind: 'link', to: '/lifting',
@@ -123,14 +123,15 @@ export function useQuickActivities(): QuickActivity[] {
         has: (r?.dgRows?.length ?? 0) > 0, recencyDates: () => dates(r?.dgRows) },
     ]
 
-    const list = [...base, ...optional.filter(o => o.has)]
+    // Daily basics keep a fixed order (muscle memory); only optional activities sort by recency.
+    const list = optional.filter(o => o.has)
 
     // Sort: most-recently-logged activities first, then the rest.
     const lastDate = (a: QuickActivity) => {
       const ds = a.recencyDates?.() ?? []
       return ds.length ? ds.reduce((m, d) => (d > m ? d : m), '') : ''
     }
-    return list.sort((a, b) => lastDate(b).localeCompare(lastDate(a)))
+    return [...base, ...list.sort((a, b) => lastDate(b).localeCompare(lastDate(a)))]
   }, [rawRows])
 }
 
@@ -249,8 +250,8 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
   }
 
   // ── Sleep ──
-  async function saveSleep() {
-    let hrs = hours ? parseFloat(hours) : null
+  async function saveSleep(quickHours?: number) {
+    let hrs = quickHours ?? (hours ? parseFloat(hours) : null)
     if (hrs == null && bedtime && wake) {
       const [bh, bm] = bedtime.split(':').map(Number)
       const [wh, wm] = wake.split(':').map(Number)
@@ -395,8 +396,22 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
   if (act.kind === 'sleep') {
     return (
       <div className="flex flex-col gap-3 pt-1">
+        <div className="grid grid-cols-4 gap-2">
+          {[6, 7, 8, 9].map(h => (
+            <button
+              key={h}
+              type="button"
+              disabled={saving}
+              onClick={() => saveSleep(h)}
+              className="font-mono"
+              style={{ ...inputStyle, textAlign: 'center', cursor: 'pointer', fontWeight: 700, color: 'var(--accent)', background: 'var(--accent-subtle)', border: '1.5px solid var(--accent-dim)', fontSize: 16, padding: '14px 0' }}
+            >
+              {h}h
+            </button>
+          ))}
+        </div>
         <div className="flex flex-col gap-1">
-          <span className={labelCls}>Hours slept</span>
+          <span className={labelCls}>Or exact hours</span>
           <input value={hours} onChange={e => setHours(e.target.value)} type="number" step="0.1" inputMode="decimal" placeholder="7.5" style={inputStyle} />
         </div>
         <DetailsToggle label="Add bedtime / wake" open={showDetails} onToggle={() => setShowDetails(v => !v)} />
@@ -412,7 +427,7 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
             </div>
           </div>
         )}
-        <SaveBtn saving={saving} onClick={saveSleep} disabled={!hours && !(bedtime && wake)} />
+        <SaveBtn saving={saving} onClick={() => saveSleep()} disabled={!hours && !(bedtime && wake)} />
       </div>
     )
   }

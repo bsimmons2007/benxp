@@ -78,7 +78,9 @@ src/
 ├── components/
 │   ├── GameLogPage.tsx      # Config-driven W/L sport page (see "GameLogPage" section)
 │   ├── QuickLogSheet.tsx    # Universal quick-log bottom sheet (TopBar + button)
-│   ├── TodayCard.tsx        # Home: today checklist (sleep/water/mood/meals/activity)
+│   ├── DailyRing.tsx        # Home: daily ring (sleep/water/move) with 1-tap inline logging + ring streak
+│   ├── TodayCard.tsx        # Home: 'Also today' extras (mood/meals)
+│   ├── stats/               # statWidgets.tsx (STAT_DEFS, StatWidget, makeCardProps) shared by Home + StatsOverview
 │   ├── OnboardingPicker.tsx # First-run interest picker (new accounts, before tutorial) —
 │   │                        #   seeds section order/hidden + homeStatPicks
 │   ├── OnThisDayCard.tsx    # Home: events exactly 1/2/3 years ago (renders nothing if none)
@@ -209,6 +211,11 @@ Config-driven page for win/loss sports. A sport page is just a `GameLogConfig<Ro
 **Current consumers**: Pickleball, Pool, Spikeball, TableTennis. Basketball/Chess/Golf/DiscGolf/Volleyball stayed bespoke (box scores, ELO trend, scorecards, Indoor/Sand dual forms) but implement the same conventions manually. **New W/L sport → write a config, not a page.**
 
 ---
+
+## Daily ring & navigation (Dec 2026)
+- **Ring** (`lib/dailyRing.ts`): segments sleep (any log), water (64oz), move (lift/cardio/skate/hike/sport); `ringSegments` pref can shrink the set. Closed day = +`XP_RATES.ring_day` (40) **only for dates >= `RING_START`** (2026-12-05, so deploy never rewrites past levels). Ring bonus is derived client-side in `fetchXPAndStats` from rawRows (no SQL; the edge function and XPHistory do not include it). Separate "ring streak" — the any-activity streak/freeze tokens are untouched.
+- **Nav v2** (pref `navLayout`, default `v2`, toggle in Settings): bottom nav = Home / Train / Life / Stats / You (`lib/navGroups.ts` maps routes to groups; `/train /life /play /you` are hub pages via `pages/GroupHub.tsx`; Play lives under You). Old routes never moved. `classic` restores user-ordered section tabs. Floating `+` (bottom-right, `BottomNav`) opens QuickLogSheet in both layouts.
+- **Stats** = `/stats` (alias of `/progress`): "All" tab lists every `STAT_DEFS` widget with a star to pin to Home (max 6, same `homeStatPicks` pref).
 
 ## Quick-log system
 - **QuickLogSheet** (bottom sheet off TopBar +): activity tiles from user's active sections (`sections.ts` + rawRows), recency-sorted; inline minimal forms (water +8/+16/+24oz, mood 1–10 row, sleep, cardio, skate/hiking miles, W/L sports); complex pages (Lifting, Books, etc.) link out. Saves insert → XP toast with **Undo** → refreshXP/refreshActivity.

@@ -34,8 +34,8 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   {
     id:              'nav',
     title:           'Your Sections',
-    body:            'Each icon jumps to a section of your life — Fitness covers Lifting, Cardio & Sleep; Sports has Basketball, Pickleball, Golf and more. The glowing accent dot marks where you are now.',
-    tip:             'You can reorder and hide sections in Settings to match your lifestyle.',
+    body:            'Train has your lifting and cardio, Life has sleep, food, water and mood, Stats shows every number, and You holds quests, goals, settings and the Play area for sports. The + button logs anything in one tap.',
+    tip:             'Prefer your own tabs? Switch to the classic layout in Settings.',
     target:          '[data-tutorial="bottom-nav"]',
     tooltipPosition: 'above',
     navigateTo:      '/',

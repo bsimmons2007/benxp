@@ -105,3 +105,11 @@ A prioritized, grounded audit of the codebase (July 2026) — every item below t
 - [ ] **Challenges.tsx tier colors → tokens.** Convert the hex-alpha concats to color-mix so `MONTHLY_COLOR = 'var(--tier-monthly)'` / `BOSS_COLOR = 'var(--tier-boss)'` work. Alpha-suffix → percent map: `05`≈2%, `0d`≈5%, `14`≈8%, `18`≈9%, `2a`≈16%, `33`≈20%, `44`≈27%, `55`≈33%, `66`≈40%, `99`≈60%, `ee`≈93%. Effort: S-M, Impact: 2.
 - [x] **Hobbies.tsx derives all 11 stats from `rawRows`** (was 11 count queries on every mount).
 - [x] **Dev-page preview for OnboardingPicker.** `/dev` (PIN-gated) → Previews card → render-only preview (`preview` prop skips all pref writes).
+
+## Added Dec 2026 (nav/ring redesign follow-ups)
+
+- [ ] **Ring bonus is client-only.** `XP_RATES.ring_day` is added in `fetchXPAndStats` from rawRows; XPHistory totals, the edge-function weekly recap, and leaderboard sync paths don't include it. Effort: M, Impact: 2.
+- [ ] **Settings UI for ring segments.** `ringSegments` pref is honored but has no toggle (users who don't track sleep/water get an unclosable ring). Effort: S, Impact: 3.
+- [ ] **Update tutorial.ts for nav v2.** Spotlights still target `menu-btn`/`log-btn` (top bar) and per-page log buttons; verify each step's `navigateTo` under the new hubs. Effort: S, Impact: 3.
+- [ ] **Desktop SideNav** still uses the classic section list; decide whether it adopts the 5 groups. Effort: M, Impact: 2.
+- [ ] **Ring-closed push nudge** ("Water 40/64, no movement yet") in `send-notifications`. Effort: M, Impact: 3.
