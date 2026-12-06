@@ -9,7 +9,8 @@ import { XP_RATES } from '../lib/xp'
 import { THEMES, saveTheme, loadTheme, isLightMode, setLightMode, applyTheme } from '../lib/theme'
 import { supabase } from '../lib/supabase'
 import { logAuditEvent } from '../lib/audit'
-import { TrashIcon, DumbbellIcon, TrophyIcon, BookIcon, SkateIcon, RunIcon, GamepadIcon, MoonIcon, SunIcon, RulerIcon, TargetIcon, SwordIcon, CalendarIcon, ActivityIcon, StarIcon, DotsIcon, ShareIcon, SectionIcon, AmbientSceneIcon, ShieldIcon, BellIcon, ChevronIcon, UtensilsIcon, ChevronLeftIcon } from '../components/ui/Icon'
+import { TrashIcon, DumbbellIcon, TrophyIcon, BookIcon, SkateIcon, RunIcon, GamepadIcon, MoonIcon, SunIcon, RulerIcon, TargetIcon, SwordIcon, CalendarIcon, ActivityIcon, StarIcon, DotsIcon, ShareIcon, SectionIcon, AmbientSceneIcon, ShieldIcon, BellIcon, ChevronIcon, UtensilsIcon, ChevronLeftIcon, ArrowUpIcon, ArrowDownIcon } from '../components/ui/Icon'
+import { prefersReducedMotion } from '../lib/motion'
 import { Toast } from '../components/ui/Toast'
 import { getNotifPrefs, saveNotifPrefs, requestPermission, permissionGranted, notificationsSupported } from '../lib/notifications'
 import { toRoman } from '../lib/utils'
@@ -80,6 +81,16 @@ function triggerDownload(filename: string, content: string) {
   // Revoke after a tick so the browser has time to start the download (P2-9)
   setTimeout(() => URL.revokeObjectURL(url), 100)
 }
+
+const JUMPS = [
+  { id: 'set-appearance', label: 'Appearance' },
+  { id: 'set-sections', label: 'Sections' },
+  { id: 'set-sound', label: 'Sound' },
+  { id: 'set-notifications', label: 'Notifications' },
+  { id: 'set-privacy', label: 'Privacy' },
+  { id: 'set-data', label: 'Data' },
+  { id: 'set-advanced', label: 'Advanced' },
+]
 
 function ThemeSwatch({ theme, active, onSelect }: { theme: Theme; active: boolean; onSelect: () => void }) {
   return (
@@ -224,6 +235,20 @@ export function Settings() {
     saveHiddenSections(next)
   }
 
+  function jumpTo(id: string) {
+    const open: Record<string, (() => void) | undefined> = {
+      'set-sections': () => setSectionsOpen(true),
+      'set-sound': () => setSoundOpen(true),
+      'set-notifications': () => setNotifOpen(true),
+      'set-data': () => setDataOpen(true),
+      'set-advanced': () => setAdvancedOpen(true),
+    }
+    open[id]?.()
+    window.setTimeout(() => {
+      document.getElementById(id)?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' })
+    }, 50)
+  }
+
   function moveSection(key: SectionKey, dir: -1 | 1) {
     const idx = sectionOrder.indexOf(key)
     const next = [...sectionOrder]
@@ -317,8 +342,21 @@ export function Settings() {
           </button>
         </Card>
 
+        <nav aria-label="Jump to setting" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, margin: '4px 0 10px' }}>
+          {JUMPS.map(j => (
+            <button
+              key={j.id}
+              type="button"
+              onClick={() => jumpTo(j.id)}
+              style={{ minHeight: 36, padding: '0 12px', borderRadius: 999, background: 'var(--input-bg)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
+            >
+              {j.label}
+            </button>
+          ))}
+        </nav>
+
         {/* ── Appearance card ───────────────────────────────────────── */}
-        <Card className="mb-2">
+        <Card id="set-appearance" className="mb-2">
 
           {/* Theme picker — always visible grid */}
           <div className="py-2">
@@ -458,7 +496,7 @@ export function Settings() {
         </Card>
 
         {/* ── Dashboard sections card ───────────────────────────────── */}
-        <Card className="mb-2">
+        <Card id="set-sections" className="mb-2">
           <button onClick={() => setSectionsOpen(o => !o)} className="w-full flex items-center justify-between py-2">
             <div className="flex items-center gap-3">
               <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28 }}><DumbbellIcon size={18} color="var(--text-secondary)" /></span>
@@ -488,9 +526,9 @@ export function Settings() {
                     >
                       <SectionIcon sectionKey={key} size={18} color="var(--text-secondary)" />
                       <span className="flex-1 font-medium text-sm" style={{ color: isHidden ? 'var(--text-tertiary)' : 'var(--text-primary)' }}>{def.label}</span>
-                      <button onClick={() => moveSection(key, -1)} disabled={idx === 0} className="w-7 h-7 rounded flex items-center justify-center text-sm" style={{ color: idx === 0 ? 'var(--text-dim)' : 'var(--text-muted)', background: 'var(--input-bg)' }}>↑</button>
-                      <button onClick={() => moveSection(key, 1)} disabled={idx === sectionOrder.length - 1} className="w-7 h-7 rounded flex items-center justify-center text-sm" style={{ color: idx === sectionOrder.length - 1 ? 'var(--text-dim)' : 'var(--text-muted)', background: 'var(--input-bg)' }}>↓</button>
-                      <button onClick={() => toggleHidden(key)} className="w-8 h-8 rounded-lg flex items-center justify-center text-sm" style={{ background: isHidden ? 'var(--border-faint)' : 'var(--border)' }}>
+                      <button type="button" aria-label={`Move ${def.label} up`} onClick={() => moveSection(key, -1)} disabled={idx === 0} style={{ width: 36, height: 36, borderRadius: 8, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: (idx === 0) ? 'var(--text-disabled)' : 'var(--text-secondary)', background: 'var(--border-faint)' }}><ArrowUpIcon size={16} /></button>
+                      <button type="button" aria-label={`Move ${def.label} down`} onClick={() => moveSection(key, 1)} disabled={idx === sectionOrder.length - 1} style={{ width: 36, height: 36, borderRadius: 8, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: (idx === sectionOrder.length - 1) ? 'var(--text-disabled)' : 'var(--text-secondary)', background: 'var(--border-faint)' }}><ArrowDownIcon size={16} /></button>
+                      <button type="button" onClick={() => toggleHidden(key)} className="rounded-lg flex items-center justify-center text-sm" style={{ minHeight: 36, padding: '0 10px', background: isHidden ? 'var(--border-faint)' : 'var(--border)' }}>
                         {isHidden ? 'Hide' : 'Show'}
                       </button>
                     </div>
@@ -505,7 +543,7 @@ export function Settings() {
         </Card>
 
         {/* ── Sound card ────────────────────────────────────────────── */}
-        <Card className="mb-2">
+        <Card id="set-sound" className="mb-2">
           <button onClick={() => setSoundOpen(o => !o)} className="w-full flex items-center justify-between py-2">
             <div className="flex items-center gap-3">
               <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28 }}><ActivityIcon size={18} color="var(--text-secondary)" /></span>
@@ -590,7 +628,7 @@ export function Settings() {
         {/* ── Notifications (in-app + push, kept together) ─────────── */}
         <p className="section-label" style={{ margin: '14px 0 6px' }}>Notifications</p>
         {notificationsSupported() && (
-          <Card className="mb-2">
+          <Card id="set-notifications" className="mb-2">
             <button onClick={() => setNotifOpen(o => !o)} className="w-full flex items-center justify-between py-2">
               <div className="flex items-center gap-3">
                 <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28 }}><BellIcon size={18} color="var(--text-secondary)" /></span>
@@ -687,7 +725,7 @@ export function Settings() {
         <PushNotificationsSection />
 
         {/* ── Privacy card ─────────────────────────────────────────── */}
-        <Card className="mb-2">
+        <Card id="set-privacy" className="mb-2">
           <button
             onClick={async () => {
               if (!privacyOpen && isOnLeaderboard === null) {
@@ -784,7 +822,7 @@ export function Settings() {
         </Card>
 
         {/* ── Data & account card ───────────────────────────────────── */}
-        <Card className="mb-2">
+        <Card id="set-data" className="mb-2">
           <button onClick={() => setDataOpen(o => !o)} className="w-full flex items-center justify-between py-2">
             <div className="flex items-center gap-3">
               <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28 }}><DotsIcon size={18} color="var(--text-secondary)" /></span>
@@ -889,7 +927,7 @@ export function Settings() {
         </Card>
 
         {/* ── Advanced (rarely used) ───────────────────────────────── */}
-        <Card className="mb-2">
+        <Card id="set-advanced" className="mb-2">
           <button onClick={() => setAdvancedOpen(o => !o)} aria-expanded={advancedOpen} className="w-full flex items-center justify-between py-2" style={{ minHeight: 44 }}>
             <div className="text-left">
               <p className="font-semibold text-sm" style={{ color: 'var(--text-primary)' }}>Advanced</p>

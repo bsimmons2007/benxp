@@ -255,7 +255,7 @@ export function Water() {
     const newTotal = totalOz + oz
     const goalJustMet = !wasGoalMet && newTotal >= goalOz
     if (goalJustMet) {
-      setToast('Daily goal reached! +50 XP')
+      setToast(newTotal >= 64 ? 'Daily goal reached! +50 XP' : 'Daily goal reached!')
       await refreshXP()
     } else {
       setToast(`+${oz}oz logged`)
@@ -526,6 +526,9 @@ export function Water() {
               autoFocus
               style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', borderRadius: 8, padding: '10px 12px', color: 'var(--text-primary)', fontSize: 16, width: '100%' }}
             />
+            <p style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.5 }}>
+              Your goal drives the ring and this page. The +50 XP bonus is always earned at 64oz so levels stay comparable.
+            </p>
           </div>
         </EditModal>
       )}
