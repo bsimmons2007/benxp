@@ -102,7 +102,7 @@ export function BottomNav() {
           end={tab.to === '/'}
           className="flex flex-col items-center gap-0.5 px-1"
           style={({ isActive }) => ({
-            color:   isActive ? 'var(--accent)' : 'var(--text-muted)',
+            color:   isActive ? 'var(--accent)' : 'var(--text-tertiary)',
             minWidth: 48,
             textDecoration: 'none',
           })}
@@ -112,7 +112,7 @@ export function BottomNav() {
               <span style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 height: 30, width: 46, borderRadius: 10,
-                background: isActive ? 'var(--accent-subtle, rgba(245,166,35,0.12))' : 'transparent',
+                background: isActive ? 'var(--accent-subtle)' : 'transparent',
                 transition: 'background 0.15s ease',
               }}>
                 {tab.iconKey === '__home'
