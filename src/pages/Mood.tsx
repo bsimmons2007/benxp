@@ -252,7 +252,7 @@ export function Mood() {
           <Card className="mb-5">
             <p className="card-title mb-3">Mood Trends</p>
             <ResponsiveContainer width="100%" height={160}>
-              <AreaChart data={chartData} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
+              <AreaChart accessibilityLayer data={chartData} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
                 <defs>
                   <linearGradient id="mood-grad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%"   stopColor="#f472b6" stopOpacity={0.15} />

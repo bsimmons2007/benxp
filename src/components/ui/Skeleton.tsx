@@ -10,6 +10,7 @@ interface SkeletonProps {
 export function Skeleton({ width = '100%', height = 16, borderRadius = 8, style }: SkeletonProps) {
   return (
     <div
+      aria-hidden="true"
       style={{
         width, height, borderRadius,
         background: 'linear-gradient(90deg, var(--surface-1) 25%, var(--surface-2) 50%, var(--surface-1) 75%)',

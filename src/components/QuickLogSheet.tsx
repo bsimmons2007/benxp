@@ -641,6 +641,7 @@ export function QuickLogSheet({ open, onClose, initialActivity }: {
   }, [open, initialActivity]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const sheetRef = useRef<HTMLDivElement>(null)
+  const dragStartY = useRef<number | null>(null)
   useModal(open, sheetRef, onClose)
 
   function handleTile(a: QuickActivity) {
@@ -682,7 +683,14 @@ export function QuickLogSheet({ open, onClose, initialActivity }: {
         }}
       >
         {/* Drag handle */}
-        <div style={{ display: 'flex', justifyContent: 'center', padding: '10px 0 4px' }}>
+        <div
+          onTouchStart={e => { dragStartY.current = e.touches[0].clientY }}
+          onTouchEnd={e => {
+            if (dragStartY.current != null && e.changedTouches[0].clientY - dragStartY.current > 60) onClose()
+            dragStartY.current = null
+          }}
+          style={{ display: 'flex', justifyContent: 'center', padding: '14px 0 8px', touchAction: 'none' }}
+        >
           <div style={{ width: 40, height: 4, borderRadius: 3, background: 'var(--border-strong)' }} />
         </div>
 

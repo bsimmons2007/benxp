@@ -110,7 +110,7 @@ function FnCharts({ games, accent, gradId }: { games: FortniteGame[]; accent: st
         <Card className="mb-4">
           <p className="font-bold mb-3" style={{ fontSize: 15, color: 'var(--text-primary)' }}>Cumulative Wins</p>
           <ResponsiveContainer width="100%" height={160}>
-            <AreaChart data={cumulativeWins} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
+            <AreaChart accessibilityLayer data={cumulativeWins} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
               <defs>
                 <linearGradient id={`${gradId}-cum`} x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor={accent} stopOpacity={0.15} />
@@ -131,7 +131,7 @@ function FnCharts({ games, accent, gradId }: { games: FortniteGame[]; accent: st
         <Card className="mb-4">
           <p className="font-bold mb-3" style={{ fontSize: 15, color: 'var(--text-primary)' }}>Monthly Wins</p>
           <ResponsiveContainer width="100%" height={130}>
-            <BarChart data={monthlyWins} barSize={26} margin={{ top: 4 }}>
+            <BarChart accessibilityLayer data={monthlyWins} barSize={26} margin={{ top: 4 }}>
               <XAxis dataKey="month" tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} width={20} allowDecimals={false} />
               <Tooltip contentStyle={ttStyle} labelStyle={lblStyle} itemStyle={itmStyle} cursor={{ fill: 'var(--border-subtle)' }} formatter={(v: unknown) => [v as number, 'Wins']} />
@@ -150,7 +150,7 @@ function FnCharts({ games, accent, gradId }: { games: FortniteGame[]; accent: st
         <Card className="mb-4">
           <p className="font-bold mb-3" style={{ fontSize: 15, color: 'var(--text-primary)' }}>Kills per Game</p>
           <ResponsiveContainer width="100%" height={140}>
-            <AreaChart data={killsData} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
+            <AreaChart accessibilityLayer data={killsData} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
               <defs>
                 <linearGradient id={`${gradId}-kills`} x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="var(--chart-alt)" stopOpacity={0.15} />
@@ -173,7 +173,7 @@ function FnCharts({ games, accent, gradId }: { games: FortniteGame[]; accent: st
         <Card className="mb-4">
           <p className="font-bold mb-3" style={{ fontSize: 15, color: 'var(--text-primary)' }}>Accuracy %</p>
           <ResponsiveContainer width="100%" height={120}>
-            <AreaChart data={accuracyData} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
+            <AreaChart accessibilityLayer data={accuracyData} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
               <defs>
                 <linearGradient id={`${gradId}-acc`} x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="var(--green)" stopOpacity={0.15} />

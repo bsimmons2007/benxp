@@ -383,7 +383,7 @@ export function Golf() {
             <p className="section-label mb-3">Lower is better · green = under par</p>
             {chartData.length >= 2 ? (
               <ResponsiveContainer width="100%" height={140}>
-                <AreaChart data={chartData}>
+                <AreaChart accessibilityLayer data={chartData}>
                   <defs>
                     <linearGradient id="golf-grad" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%"   stopColor="var(--accent)" stopOpacity={0.18} />

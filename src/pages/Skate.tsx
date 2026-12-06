@@ -205,7 +205,7 @@ export function Skate() {
               Avg {avgMiles.toFixed(1)} mi/session
             </p>
             <ResponsiveContainer width="100%" height={150}>
-              <AreaChart data={milesTrend} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
+              <AreaChart accessibilityLayer data={milesTrend} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
                 <defs>
                   <linearGradient id="skate-miles-grad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="var(--accent)" stopOpacity={0.3} />
@@ -237,7 +237,7 @@ export function Skate() {
             <p className="font-bold mb-1" style={{ fontSize: 15, color: 'var(--text-primary)' }}>Fastest Mile Trend</p>
             <p className="text-xs mb-3" style={{ color: 'var(--text-muted)' }}>Lower is faster</p>
             <ResponsiveContainer width="100%" height={150}>
-              <AreaChart data={fastestTrend} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
+              <AreaChart accessibilityLayer data={fastestTrend} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
                 <defs>
                   <linearGradient id="skate-speed-grad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="#2ECC71" stopOpacity={0.28} />

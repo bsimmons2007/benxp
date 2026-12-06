@@ -324,7 +324,7 @@ export function YearlyContent() {
           <Card className="mb-4">
             <p className="font-bold mb-3" style={{ fontSize: 15, color: 'var(--text-primary)' }}>Activities by Month</p>
             <ResponsiveContainer width="100%" height={130}>
-              <BarChart data={monthData} barGap={2}>
+              <BarChart accessibilityLayer data={monthData} barGap={2}>
                 <XAxis dataKey="label" tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} interval={0} />
                 <YAxis allowDecimals={false} tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} width={26} />
                 <Tooltip contentStyle={CHART_TOOLTIP_STYLE} cursor={{ fill: 'var(--border-subtle)' }} formatter={(v: number) => [v, 'Activities']} />

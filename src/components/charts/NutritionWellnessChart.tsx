@@ -118,7 +118,7 @@ export function NutritionWellnessChart() {
       </div>
 
       <ResponsiveContainer width="100%" height={200}>
-        <ComposedChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: -8 }}>
+        <ComposedChart accessibilityLayer data={data} margin={{ top: 8, right: 4, bottom: 0, left: -8 }}>
           <CartesianGrid strokeDasharray="3 6" stroke="var(--border-subtle)" vertical={false} />
           <XAxis
             dataKey="week"

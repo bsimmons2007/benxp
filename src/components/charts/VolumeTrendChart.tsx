@@ -77,7 +77,7 @@ export function VolumeTrendChart() {
 
   return (
     <ResponsiveContainer width="100%" height={160}>
-      <BarChart data={data} barSize={20} margin={{ left: -10, top: 4 }}>
+      <BarChart accessibilityLayer data={data} barSize={20} margin={{ left: -10, top: 4 }}>
         <XAxis
           dataKey="week"
           tick={{ fill: CHART_AXIS_TICK_COLOR, fontSize: 9 }}

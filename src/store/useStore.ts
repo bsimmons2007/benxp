@@ -153,6 +153,9 @@ export const useStore = create<AppState>((set, get) => ({
       const now = Date.now()
 
       const level    = calculateLevel(totalXP)
+      // A device with no stored level (new browser, cleared storage) must not replay a
+      // level-up for progress that was already earned elsewhere: seed it silently.
+      if (localStorage.getItem(LS_LEVEL_KEY) === null) localStorage.setItem(LS_LEVEL_KEY, String(level))
       const lastSeen = parseInt(localStorage.getItem(LS_LEVEL_KEY) ?? '1', 10) || 1
 
       set({

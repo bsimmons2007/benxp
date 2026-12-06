@@ -417,7 +417,7 @@ function MonthlyChart<Row extends GameRowBase>({ cfg, rows }: { cfg: GameLogConf
     <Card className="mb-4">
       <p className="font-bold mb-3" style={{ fontSize: 15, color: 'var(--text-primary)' }}>Monthly Record</p>
       <ResponsiveContainer width="100%" height={140}>
-        <BarChart data={data} barGap={4}>
+        <BarChart accessibilityLayer data={data} barGap={4}>
           <CartesianGrid strokeDasharray="3 6" stroke="var(--border-subtle)" vertical={false} />
           <XAxis dataKey="month" tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} />
           <YAxis allowDecimals={false} tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} width={20} />

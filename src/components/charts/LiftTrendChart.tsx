@@ -126,7 +126,7 @@ export function LiftTrendChart({ lift, pr, isBWLift = false }: { lift: string; p
           </button>
         </div>
         <ResponsiveContainer width="100%" height={150}>
-          <LineChart data={compareData} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
+          <LineChart accessibilityLayer data={compareData} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
             <CartesianGrid strokeDasharray="3 6" stroke="var(--border-subtle)" vertical={false} />
             <XAxis
               dataKey="day"
@@ -172,7 +172,7 @@ export function LiftTrendChart({ lift, pr, isBWLift = false }: { lift: string; p
         </div>
       )}
       <ResponsiveContainer width="100%" height={150}>
-        <AreaChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
+        <AreaChart accessibilityLayer data={data} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
           <defs>
             <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%"   stopColor={color} stopOpacity={0.15} />

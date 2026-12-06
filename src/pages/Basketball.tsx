@@ -210,7 +210,7 @@ function TrendChart({ data, dataKey, label, color = 'var(--accent)' }: {
     <div style={{ marginBottom: 24 }}>
       <p style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 8, textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.12em' }}>{label}</p>
       <ResponsiveContainer width="100%" height={120}>
-        <AreaChart data={data} margin={{ top: 4, right: 4, left: -28, bottom: 0 }}>
+        <AreaChart accessibilityLayer data={data} margin={{ top: 4, right: 4, left: -28, bottom: 0 }}>
           <defs>
             <linearGradient id={`bb-grad-${dataKey}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%"   stopColor={color} stopOpacity={0.18} />
@@ -532,7 +532,7 @@ export function Basketball() {
                 {/* Shot volume bar chart */}
                 <p style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 8, textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: 0.5 }}>Shots per Session</p>
                 <ResponsiveContainer width="100%" height={100}>
-                  <BarChart data={shotVolume} margin={{ top: 4, right: 4, left: -28, bottom: 0 }}>
+                  <BarChart accessibilityLayer data={shotVolume} margin={{ top: 4, right: 4, left: -28, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--border-faint)" />
                     <XAxis dataKey="label" tick={{ fontSize: 11, fill: 'var(--text-muted)' }} />
                     <YAxis tick={{ fontSize: 11, fill: 'var(--text-muted)' }} />

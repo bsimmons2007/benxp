@@ -497,7 +497,7 @@ export function Cardio() {
             <p className="font-bold mb-1" style={{ fontSize: 15, color: 'var(--text-primary)' }}>Distance Trend</p>
             <p className="text-xs mb-3" style={{ color: 'var(--text-muted)' }}>Avg {avgMiles.toFixed(1)} mi/session</p>
             <ResponsiveContainer width="100%" height={150}>
-              <AreaChart data={chartData} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
+              <AreaChart accessibilityLayer data={chartData} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
                 <defs>
                   <linearGradient id="cardio-grad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="#3b82f6" stopOpacity={0.15} />

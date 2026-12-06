@@ -349,7 +349,7 @@ export function Chess() {
           <Card className="mb-4">
             <p className="font-bold mb-3" style={{ fontSize: 15, color: 'var(--text-primary)' }}>Rating Trend</p>
             <ResponsiveContainer width="100%" height={150}>
-              <AreaChart data={ratingData}>
+              <AreaChart accessibilityLayer data={ratingData}>
                 <defs>
                   <linearGradient id="chess-rating-grad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%"   stopColor="var(--accent)" stopOpacity={0.18} />

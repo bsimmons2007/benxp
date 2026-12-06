@@ -401,7 +401,7 @@ export function Volleyball() {
             <p className="font-bold mb-3" style={{ fontSize: 15, color: 'var(--text-primary)' }}>Monthly Record</p>
             {chartData.length >= 2 ? (
               <ResponsiveContainer width="100%" height={140}>
-                <BarChart data={chartData} barGap={4}>
+                <BarChart accessibilityLayer data={chartData} barGap={4}>
                   <CartesianGrid strokeDasharray="3 6" stroke="var(--border-subtle)" vertical={false} />
                   <XAxis dataKey="month" tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} />
                   <YAxis allowDecimals={false} tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} width={20} />

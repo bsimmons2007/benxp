@@ -865,7 +865,7 @@ export function Sleep() {
               <span style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600 }}>Last 30 days</span>
             </div>
             <ResponsiveContainer width="100%" height={160}>
-              <AreaChart data={sorted30.length >= 2 ? sorted30 : sorted} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
+              <AreaChart accessibilityLayer data={sorted30.length >= 2 ? sorted30 : sorted} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
                 <defs>
                   <linearGradient id="sleep-grad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="#818cf8" stopOpacity={0.15} />
@@ -901,7 +901,7 @@ export function Sleep() {
           <Card className="mb-4">
             <p className="font-bold mb-3" style={{ fontSize: 15, color: 'var(--text-primary)' }}>By Day of Week</p>
             <ResponsiveContainer width="100%" height={120}>
-              <BarChart data={dayData} barSize={28}>
+              <BarChart accessibilityLayer data={dayData} barSize={28}>
                 <XAxis dataKey="label" tick={{ fill: 'var(--text-muted)', fontSize: 11 }} axisLine={false} tickLine={false} />
                 <YAxis domain={[0, 12]} tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} width={25} />
                 <Tooltip

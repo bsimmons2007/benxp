@@ -121,3 +121,14 @@ A prioritized, grounded audit of the codebase (July 2026) — every item below t
 - [x] **Deploy the edge function.** (Deployed Dec 2026 via Supabase MCP. Found the live function had verify_jwt ON, so every hourly cron call returned 401 and push never sent; redeployed as v3 with verify_jwt OFF per DEPLOY.md. If logs still show 401, the cron's bearer key differs from the function's SUPABASE_SERVICE_ROLE_KEY: re-run migrations/phase5-cron.sql with the right key.) `supabase/functions/send-notifications` changed (ring nudge + ring XP): redeploy via dashboard. New `ring` toggle defaults on.
 - [ ] **Extension: XP/level in popup.** Needs the full XP_RATES copy or an RPC; skipped to avoid a fifth copy of XP math. Effort: M, Impact: 1.
 - [ ] **WeekRecap uses a raw div, not `<Card>`** (matches DailyRing's `--surface-1`; Card uses `--card-bg`). Pick one surface token app-wide. Effort: S, Impact: 1.
+
+## Added Dec 2026 (expert review round: UX friction, a11y, product clarity)
+
+- [x] Done this round: toast a11y/timer/undo size, AA contrast tokens + test, one synced water goal, switch semantics, delete-with-Undo everywhere, shared `useModal` hook, reduced motion via `lib/motion.ts`, Home hierarchy (ring first, new-account card), ring-close moment, tutorial/onboarding rewrite, quick-log water/mood/sleep/win-loss flow, details folding on Sleep/Cardio/Mood, lift prefill, Settings advanced fold, push copy, 11px text floor, glyph cleanup.
+- [ ] **Redeploy `send-notifications`** (copy changes; PR nudge now off by default in `push.ts` and the function). Effort: S, Impact: 2.
+- [ ] **Quick-log Chess/Fortnite as win/loss.** Both are link tiles; need per-table payloads (chess time_control/result, fortnite placement). Effort: M, Impact: 2.
+- [ ] **Quick-log: confirm before discarding a half-filled form** on scrim tap. Effort: S, Impact: 1.
+- [ ] **Workout templates sync via prefs** (device-local today, by design). Effort: S, Impact: 2.
+- [ ] **Settings jump list / search**, and drag-reorder for sections. Effort: M, Impact: 2.
+- [ ] **Water XP threshold is fixed 64oz** (`xp.ts`, quests) while the ring and Water page use the user's goal. Decide whether XP should follow the goal. Effort: S, Impact: 2.
+- [ ] **Verify on a phone**: 375px layout after the 11px text bump (nav labels, chip rows, Basketball box score), Android back button closing sheets, the new hit-area CSS. Nothing in this round was rendered.

@@ -231,7 +231,7 @@ export function DiscGolf() {
             <p className="section-label mb-3">Green = under par</p>
             {chartData.length >= 2 ? (
               <ResponsiveContainer width="100%" height={140}>
-                <BarChart data={chartData} barSize={22}>
+                <BarChart accessibilityLayer data={chartData} barSize={22}>
                   <CartesianGrid strokeDasharray="3 6" stroke="var(--border-subtle)" vertical={false} />
                   <XAxis dataKey="label" tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} width={24} tickFormatter={v => vsParLabel(v)} />
