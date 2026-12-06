@@ -41,7 +41,7 @@ git push origin main
 
 Always run `npm run typecheck` before pushing (bare `tsc --noEmit` from root checks nothing — solution tsconfig).
 
-**Database changes** ship as SQL files in `migrations/` that Ben pastes into the Supabase SQL Editor (no CLI/MCP access). One-time infra setup steps live in `DEPLOY.md`. All client code must degrade gracefully when a migration hasn't run yet (feature-detect missing table/function → silent fallback).
+**Database changes** ship as SQL files in `migrations/` that Ben pastes into the Supabase SQL Editor (Supabase MCP connector exists but must be authorized via /mcp each time; SQL files remain the default). One-time infra setup steps live in `DEPLOY.md`. All client code must degrade gracefully when a migration hasn't run yet (feature-detect missing table/function → silent fallback).
 
 ---
 
