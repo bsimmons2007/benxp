@@ -9,11 +9,12 @@ import { ErrorState } from '../components/ui/ErrorState'
 import { HistoryControls, useHistoryFilter } from '../components/ui/HistoryControls'
 import { EditIcon, DropletIcon } from '../components/ui/Icon'
 import { supabase } from '../lib/supabase'
+import { setPref } from '../lib/prefs'
+import { getWaterGoal } from '../lib/dailyRing'
 import { today as appToday, formatDate } from '../lib/utils'
 import { useStore } from '../store/useStore'
 import { usePageTitle } from '../hooks/usePageTitle'
 
-const DEFAULT_goalOz = 64
 const GOAL_LS_KEY     = 'youxp-water-goal-oz'
 const QUICK_ADDS      = [8, 12, 16, 20, 24] // oz presets
 
@@ -164,10 +165,7 @@ export function Water() {
   const [editEntry,   setEditEntry]   = useState<WaterEntry | WaterLogRow | null>(null)
   const [editOz,      setEditOz]      = useState('')
   const [saving,      setSaving]      = useState(false)
-  const [goalOz,      setGoalOz]      = useState<number>(() => {
-    const stored = parseInt(localStorage.getItem(GOAL_LS_KEY) ?? '', 10)
-    return isFinite(stored) && stored > 0 ? stored : DEFAULT_goalOz
-  })
+  const [goalOz,      setGoalOz]      = useState<number>(getWaterGoal)
   const [editingGoal, setEditingGoal] = useState(false)
   const [goalInput,   setGoalInput]   = useState('')
   const [allEntries,   setAllEntries]   = useState<WaterLogRow[]>([])
@@ -180,6 +178,7 @@ export function Water() {
     const v = parseInt(goalInput, 10)
     if (isFinite(v) && v > 0) {
       localStorage.setItem(GOAL_LS_KEY, String(v))
+      setPref('waterGoalOz', v)
       setGoalOz(v)
     }
     setEditingGoal(false)

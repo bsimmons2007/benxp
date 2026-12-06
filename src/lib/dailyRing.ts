@@ -5,6 +5,18 @@ export type RingSegment = 'sleep' | 'water' | 'move'
 
 export const RING_SEGMENTS: RingSegment[] = ['sleep', 'water', 'move']
 export const RING_WATER_GOAL = 64
+
+// One goal for the Water page, ring and quick-log. Pref first, then the legacy
+// localStorage key the Water page used before the goal was synced.
+export function getWaterGoal(): number {
+  const pref = Number(getPref<number | null>('waterGoalOz', null))
+  if (isFinite(pref) && pref > 0) return pref
+  try {
+    const legacy = parseInt(localStorage.getItem('youxp-water-goal-oz') ?? '', 10)
+    if (isFinite(legacy) && legacy > 0) return legacy
+  } catch { /* storage unavailable */ }
+  return RING_WATER_GOAL
+}
 export const RING_SLEEP_TARGET = 7
 // Bonus XP only counts from this date forward so a deploy never rewrites past levels.
 export const RING_START = '2026-12-05'
@@ -56,7 +68,7 @@ export function computeRing(r: RawActivityData, todayStr: string, segments: Ring
 
   const frac = (date: string) => ({
     sleep: sleepByDate.has(date) ? 1 : 0,
-    water: Math.min(1, (waterByDate.get(date) ?? 0) / RING_WATER_GOAL),
+    water: Math.min(1, (waterByDate.get(date) ?? 0) / getWaterGoal()),
     move:  moveDates.has(date) ? 1 : 0,
   })
   const isClosed = (f: { sleep: number; water: number; move: number }) => segments.every(s => f[s] >= 1)

@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useStore } from '../store/useStore'
 import { useNavStore } from '../store/useNavStore'
 import { today } from '../lib/utils'
-import { computeRing, loadRingSegments, RING_WATER_GOAL, type RingSegment } from '../lib/dailyRing'
+import { computeRing, loadRingSegments, getWaterGoal, type RingSegment } from '../lib/dailyRing'
 import { XP_RATES } from '../lib/xp'
 import { Toast } from './ui/Toast'
 import { CheckIcon, MoonIcon, DropletIcon, DumbbellIcon, FlameIcon, type IconComponent } from './ui/Icon'
@@ -123,7 +123,7 @@ export function DailyRing() {
                 {label}
                 <span className="font-mono" style={{ marginLeft: 8, fontSize: 11, color: 'var(--text-muted)' }}>
                   {s === 'sleep' && (t.sleepHours != null ? `${t.sleepHours}h` : '')}
-                  {s === 'water' && `${Math.round(t.waterOz)}/${RING_WATER_GOAL}oz`}
+                  {s === 'water' && `${Math.round(t.waterOz)}/${getWaterGoal()}oz`}
                 </span>
               </span>
               {!done && s === 'sleep' && (

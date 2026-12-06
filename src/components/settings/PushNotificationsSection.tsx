@@ -7,9 +7,13 @@ import {
   type NotificationSettings,
 } from '../../lib/push'
 
-function Pill({ value, onToggle }: { value: boolean; onToggle: () => void }) {
+function Pill({ value, onToggle, label }: { value: boolean; onToggle: () => void; label: string }) {
   return (
     <button
+      type="button"
+      role="switch"
+      aria-checked={value}
+      aria-label={label}
       onClick={onToggle}
       className="relative rounded-full shrink-0"
       style={{ width: 44, height: 26, background: value ? 'var(--accent)' : 'var(--border)', transition: 'background 0.2s ease' }}
@@ -98,7 +102,7 @@ export function PushNotificationsSection() {
                 <p style={{ color: 'var(--text-muted)', fontSize: 11 }}>Delivered even when the app is closed</p>
               </div>
             </div>
-            <Pill value={subscribed} onToggle={() => { if (!busy) void toggleMaster() }} />
+            <Pill value={subscribed} onToggle={() => { if (!busy) void toggleMaster() }} label="Push notifications" />
           </div>
 
           {error && (
@@ -118,7 +122,7 @@ export function PushNotificationsSection() {
                       <p style={{ color: 'var(--text-muted)', fontSize: 11 }}>{t.desc}</p>
                     </div>
                   </div>
-                  <Pill value={settings[t.key] as boolean} onToggle={() => toggleType(t.key)} />
+                  <Pill value={settings[t.key] as boolean} onToggle={() => toggleType(t.key)} label={t.label} />
                 </div>
               ))}
 

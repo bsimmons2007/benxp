@@ -6,15 +6,18 @@ interface ToastProps {
   message:   string
   onDone:    () => void
   onUndo?:   () => void
-  duration?: number        // ms before auto-dismiss (default 2800, or 4500 with undo)
+  duration?: number        // ms before auto-dismiss (default 2800, or 6000 with undo)
 }
 
 export function Toast({ message, onDone, onUndo, duration }: ToastProps) {
-  const ms      = duration ?? (onUndo ? 4500 : 2800)
+  const ms      = duration ?? (onUndo ? 6000 : 2800)
   // Freeze ms at mount so the drain bar animation never resets mid-life
   const msRef   = useRef(ms)
   const [vis, setVis] = useState(true)
   const timerRef      = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // Callers pass inline callbacks; keep the latest in a ref so re-renders never restart the timer.
+  const onDoneRef      = useRef(onDone)
+  onDoneRef.current   = onDone
 
   useEffect(() => {
     if (message.includes('PR')) playPR()
@@ -22,16 +25,16 @@ export function Toast({ message, onDone, onUndo, duration }: ToastProps) {
 
     timerRef.current = setTimeout(() => {
       setVis(false)
-      setTimeout(onDone, 280)
+      setTimeout(() => onDoneRef.current(), 280)
     }, ms)
 
     return () => { if (timerRef.current) clearTimeout(timerRef.current) }
-  }, [onDone, ms])   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ms])   // eslint-disable-line react-hooks/exhaustive-deps
 
   function handleUndo() {
     if (timerRef.current) clearTimeout(timerRef.current)
     setVis(false)
-    setTimeout(() => { onUndo?.(); onDone() }, 50)
+    setTimeout(() => { onUndo?.(); onDoneRef.current() }, 50)
   }
 
   const xpMatch = message.match(/\+(\d+)\s*XP/i)
@@ -41,6 +44,8 @@ export function Toast({ message, onDone, onUndo, duration }: ToastProps) {
     <>
       {xpAmount > 0 && <XPCoins xp={xpAmount} />}
     <div
+      role="status"
+      aria-live="polite"
       className="fixed left-1/2 z-50 overflow-hidden rounded-xl shadow-xl transition-all duration-280"
       style={{
         bottom: 'calc(140px + env(safe-area-inset-bottom))',
@@ -59,8 +64,8 @@ export function Toast({ message, onDone, onUndo, duration }: ToastProps) {
         {onUndo && (
           <button
             onClick={handleUndo}
-            className="shrink-0 px-3 py-1 rounded-lg text-xs font-bold transition-opacity"
-            style={{ background: 'rgba(0,0,0,0.2)', color: 'inherit' }}
+            className="shrink-0 px-4 rounded-lg text-xs font-bold transition-opacity"
+            style={{ minHeight: 44, minWidth: 56, background: 'rgba(0,0,0,0.2)', color: 'inherit' }}
           >
             Undo
           </button>
