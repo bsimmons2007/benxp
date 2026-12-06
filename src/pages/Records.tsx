@@ -1,4 +1,5 @@
-﻿import { useEffect, useRef, useState } from 'react'
+﻿import { getPref, setPref } from '../lib/prefs'
+import { useEffect, useRef, useState } from 'react'
 import { TopBar } from '../components/layout/TopBar'
 import { PageWrapper } from '../components/layout/PageWrapper'
 import { Card } from '../components/ui/Card'
@@ -211,10 +212,12 @@ interface WorkoutTemplate {
 const TMPL_KEY = 'youxp-workout-templates'
 
 function getTemplates(): WorkoutTemplate[] {
+  const synced = getPref<WorkoutTemplate[] | null>('workoutTemplates', null)
+  if (synced) return synced
   try { return JSON.parse(localStorage.getItem(TMPL_KEY) ?? '[]') } catch { return [] }
 }
 function saveTemplates(ts: WorkoutTemplate[]) {
-  localStorage.setItem(TMPL_KEY, JSON.stringify(ts))
+  setPref('workoutTemplates', ts)
 }
 function addTemplate(name: string, exercises: Omit<SessionEntry, 'uid'>[]): WorkoutTemplate {
   const t: WorkoutTemplate = { id: crypto.randomUUID(), name, exercises, createdAt: new Date().toISOString() }

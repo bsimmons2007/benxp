@@ -126,9 +126,9 @@ A prioritized, grounded audit of the codebase (July 2026) — every item below t
 
 - [x] Done this round: toast a11y/timer/undo size, AA contrast tokens + test, one synced water goal, switch semantics, delete-with-Undo everywhere, shared `useModal` hook, reduced motion via `lib/motion.ts`, Home hierarchy (ring first, new-account card), ring-close moment, tutorial/onboarding rewrite, quick-log water/mood/sleep/win-loss flow, details folding on Sleep/Cardio/Mood, lift prefill, Settings advanced fold, push copy, 11px text floor, glyph cleanup.
 - [ ] **Redeploy `send-notifications`** (copy changes; PR nudge now off by default in `push.ts` and the function). Effort: S, Impact: 2.
-- [ ] **Quick-log Chess/Fortnite as win/loss.** Both are link tiles; need per-table payloads (chess time_control/result, fortnite placement). Effort: M, Impact: 2.
-- [ ] **Quick-log: confirm before discarding a half-filled form** on scrim tap. Effort: S, Impact: 1.
-- [ ] **Workout templates sync via prefs** (device-local today, by design). Effort: S, Impact: 2.
+- [x] **Quick-log Chess as win/loss** (draws still via the Chess page). Fortnite stays a link tile: placement/mode make a one-tap win/loss misleading. Effort: M, Impact: 2.
+- [x] **Quick-log: confirm before discarding a half-filled form** on scrim tap (second tap discards). Effort: S, Impact: 1.
+- [x] **Workout templates sync via prefs** (`workoutTemplates`; legacy local key is read as fallback). Effort: S, Impact: 2.
 - [ ] **Settings jump list / search**, and drag-reorder for sections. Effort: M, Impact: 2.
 - [ ] **Water XP threshold is fixed 64oz** (`xp.ts`, quests) while the ring and Water page use the user's goal. Decide whether XP should follow the goal. Effort: S, Impact: 2.
-- [ ] **Verify on a phone**: 375px layout after the 11px text bump (nav labels, chip rows, Basketball box score), Android back button closing sheets, the new hit-area CSS. Nothing in this round was rendered.
+- [ ] **Verify on a real phone** (a 375px harness render was checked for ~35 pages with no overflow; the global spacing fix in 9cb3b48 changed spacing on ~770 utility usages, so eyeball Basketball box score, Golf scorecard, long history lists, and the FAB over right-edge content): 375px layout after the 11px text bump (nav labels, chip rows, Basketball box score), Android back button closing sheets, the new hit-area CSS. Nothing in this round was rendered.

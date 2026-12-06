@@ -117,7 +117,11 @@ export function useQuickActivities(): QuickActivity[] {
         winXP: w => XP_RATES.spikeball_game + (w ? XP_RATES.spikeball_win : 0),
         buildInsert: (w, _sel, my, opp) => ({ win: w, my_score: my ? parseInt(my) : null, opp_score: opp ? parseInt(opp) : null }),
         has: (r?.sbRows?.length ?? 0) > 0, recencyDates: () => dates(r?.sbRows) },
-      { id: 'chess', label: 'Chess', Icon: ChessIcon, color: 'var(--cat-sports)', kind: 'link', to: '/chess',
+      { id: 'chess', label: 'Chess', Icon: ChessIcon, color: 'var(--cat-sports)', kind: 'winloss',
+        table: 'chess_games', to: '/chess',
+        select: { key: 'time_control', label: 'Time Control', options: ['Bullet', 'Blitz', 'Rapid', 'Classical'] },
+        winXP: w => XP_RATES.chess_game + (w ? XP_RATES.chess_win : 0),
+        buildInsert: (w, sel) => ({ result: w ? 'win' : 'loss', time_control: sel }),
         has: (r?.chessRows?.length ?? 0) > 0, recencyDates: () => dates(r?.chessRows) },
       { id: 'golf', label: 'Golf', Icon: GolfIcon, color: 'var(--cat-sports)', kind: 'link', to: '/golf',
         has: (r?.golfRows?.length ?? 0) > 0, recencyDates: () => dates(r?.golfRows) },
@@ -642,7 +646,16 @@ export function QuickLogSheet({ open, onClose, initialActivity }: {
 
   const sheetRef = useRef<HTMLDivElement>(null)
   const dragStartY = useRef<number | null>(null)
+  const dirtyRef = useRef(false)
+  const [discardArmed, setDiscardArmed] = useState(false)
   useModal(open, sheetRef, onClose)
+
+  useEffect(() => { dirtyRef.current = false; setDiscardArmed(false) }, [open, expanded])
+
+  function handleScrim() {
+    if (dirtyRef.current && expanded && !discardArmed) { setDiscardArmed(true); return }
+    onClose()
+  }
 
   function handleTile(a: QuickActivity) {
     if (a.kind === 'link' && a.to) { navigate(a.to); onClose(); return }
@@ -662,7 +675,7 @@ export function QuickLogSheet({ open, onClose, initialActivity }: {
       <>
       <div
         ref={scrimRef}
-        onClick={onClose}
+        onClick={handleScrim}
         style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'var(--overlay)' }}
       />
       <div
@@ -708,7 +721,15 @@ export function QuickLogSheet({ open, onClose, initialActivity }: {
           </button>
         </div>
 
-        <div style={{ padding: '4px 18px 8px' }}>
+        <div
+          style={{ padding: '4px 18px 8px' }}
+          onInput={() => { dirtyRef.current = true; setDiscardArmed(false) }}
+        >
+          {discardArmed && (
+            <p role="status" className="font-mono" style={{ fontSize: 12, color: 'var(--red)', marginBottom: 8 }}>
+              Unsaved entry. Tap outside again to discard.
+            </p>
+          )}
           {activeAct ? (
             <InlineForm act={activeAct} onSaved={handleSaved} />
           ) : (
