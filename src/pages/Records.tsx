@@ -288,6 +288,19 @@ function ExerciseRow({
   onRemove: () => void
 }) {
   const isTimed = entry.isTimed || TIMED_EXERCISES.has(entry.liftName)
+  const liftingRows = useStore(st => st.rawRows?.liftingRows)
+
+  // Prefill weight/sets/reps from the most recent session of this lift (when the lift changes).
+  function prefillFromLast(name: string): Partial<SessionEntry> {
+    const last = (liftingRows ?? []).filter(r => r.lift === name).reduce<(typeof liftingRows extends (infer T)[] | undefined ? T : never) | null>(
+      (best, r) => (!best || r.date > best.date ? r : best), null)
+    if (!last) return {}
+    const patch: Partial<SessionEntry> = {}
+    if (last.weight) patch.weight = String(last.weight)
+    if (last.sets) patch.sets = String(last.sets)
+    if (last.reps) patch.reps = String(last.reps)
+    return patch
+  }
 
   return (
     <div className="pop-in" style={{
@@ -296,7 +309,7 @@ function ExerciseRow({
     }}>
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <span style={{ color: 'var(--text-muted)', fontSize: 10, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', fontFamily: 'var(--font-mono)' }}>
+        <span style={{ color: 'var(--text-muted)', fontSize: 11, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', fontFamily: 'var(--font-mono)' }}>
           Exercise {index + 1}
         </span>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -305,10 +318,10 @@ function ExerciseRow({
             type="button"
             onClick={() => onChange({ isTimed: !entry.isTimed })}
             style={{
-              background: isTimed ? 'rgba(245,166,35,0.15)' : 'var(--input-bg)',
-              border: isTimed ? '1px solid rgba(245,166,35,0.4)' : '1px solid var(--border)',
+              background: isTimed ? 'color-mix(in srgb, var(--accent) 15%, transparent)' : 'var(--input-bg)',
+              border: isTimed ? '1px solid color-mix(in srgb, var(--accent) 40%, transparent)' : '1px solid var(--border)',
               color: isTimed ? 'var(--accent)' : 'var(--text-muted)',
-              borderRadius: 6, padding: '3px 8px', fontSize: 10, fontWeight: 700,
+              borderRadius: 6, padding: '3px 8px', fontSize: 11, fontWeight: 700,
               cursor: 'pointer', letterSpacing: '0.06em',
             }}
           >
@@ -331,7 +344,7 @@ function ExerciseRow({
         value={entry.liftName}
         exercises={exercises}
         onChange={(name, bw) => {
-          onChange({ liftName: name, isBodyweight: bw, isTimed: TIMED_EXERCISES.has(name) })
+          onChange({ liftName: name, isBodyweight: bw, isTimed: TIMED_EXERCISES.has(name), ...(bw || name === entry.liftName ? {} : prefillFromLast(name)) })
         }}
       />
 
@@ -340,7 +353,7 @@ function ExerciseRow({
         {/* Weight — hidden for bodyweight & timed (bodyweight) */}
         {!entry.isBodyweight && !isTimed && (
           <div>
-            <label style={{ display: 'block', color: 'var(--text-muted)', fontSize: 10, marginBottom: 3, textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--font-mono)', fontWeight: 600 }}>Weight lbs</label>
+            <label style={{ display: 'block', color: 'var(--text-muted)', fontSize: 11, marginBottom: 3, textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--font-mono)', fontWeight: 600 }}>Weight lbs</label>
             <input
               type="number" step="2.5" placeholder="135"
               value={entry.weight}
@@ -354,7 +367,7 @@ function ExerciseRow({
         {/* Bodyweight field */}
         {entry.isBodyweight && (
           <div>
-            <label style={{ display: 'block', color: 'var(--text-muted)', fontSize: 10, marginBottom: 3, textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--font-mono)', fontWeight: 600 }}>BW lbs</label>
+            <label style={{ display: 'block', color: 'var(--text-muted)', fontSize: 11, marginBottom: 3, textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--font-mono)', fontWeight: 600 }}>BW lbs</label>
             <input
               type="number" step="0.1" placeholder="160"
               value={entry.bodyweight}
@@ -367,7 +380,7 @@ function ExerciseRow({
 
         {/* Sets */}
         <div>
-          <label style={{ display: 'block', color: 'var(--text-muted)', fontSize: 10, marginBottom: 3, textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--font-mono)' }}>Sets</label>
+          <label style={{ display: 'block', color: 'var(--text-muted)', fontSize: 11, marginBottom: 3, textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--font-mono)' }}>Sets</label>
           <input
             type="number" placeholder="3"
             value={entry.sets}
@@ -381,20 +394,20 @@ function ExerciseRow({
         {/* Reps or Duration */}
         {isTimed ? (
           <div>
-            <label style={{ display: 'block', color: 'var(--accent)', fontSize: 10, marginBottom: 3, textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--font-mono)' }}>Duration</label>
+            <label style={{ display: 'block', color: 'var(--accent)', fontSize: 11, marginBottom: 3, textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--font-mono)' }}>Duration</label>
             <input
               type="text" placeholder="45s or 1:30"
               value={entry.duration}
               onChange={e => onChange({ duration: e.target.value })}
-              style={{ ...FIELD_STYLE, borderColor: 'rgba(245,166,35,0.3)' }}
+              style={{ ...FIELD_STYLE, borderColor: 'color-mix(in srgb, var(--accent) 30%, transparent)' }}
             />
             {entry.duration && parseDuration(entry.duration) > 0 && (
-              <p style={{ color: 'var(--text-muted)', fontSize: 10, marginTop: 2 }}>{fmtDuration(parseDuration(entry.duration))}</p>
+              <p style={{ color: 'var(--text-muted)', fontSize: 11, marginTop: 2 }}>{fmtDuration(parseDuration(entry.duration))}</p>
             )}
           </div>
         ) : (
           <div>
-            <label style={{ display: 'block', color: 'var(--text-muted)', fontSize: 10, marginBottom: 3, textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--font-mono)', fontWeight: 600 }}>Reps</label>
+            <label style={{ display: 'block', color: 'var(--text-muted)', fontSize: 11, marginBottom: 3, textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--font-mono)', fontWeight: 600 }}>Reps</label>
             <input
               type="number" placeholder="8"
               value={entry.reps}
@@ -407,7 +420,7 @@ function ExerciseRow({
 
         {/* RPE */}
         <div>
-          <label style={{ display: 'block', color: 'var(--text-muted)', fontSize: 10, marginBottom: 3, textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--font-mono)' }}>
+          <label style={{ display: 'block', color: 'var(--text-muted)', fontSize: 11, marginBottom: 3, textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--font-mono)' }}>
             RPE
             <span title="Rate of Perceived Exertion — how hard the set felt on a scale of 1–10. 6 = easy, 8 = 2 reps left in tank, 10 = absolute max effort."
               style={{ marginLeft: 5, cursor: 'help', color: 'var(--text-muted)', fontSize: 11, fontStyle: 'normal' }}>ⓘ</span>
@@ -420,7 +433,7 @@ function ExerciseRow({
             onFocus={e => (e.target.style.borderColor = 'var(--accent)')}
             onBlur={e  => (e.target.style.borderColor = 'var(--border)')}
           />
-          <p style={{ fontSize: 9, color: 'var(--text-muted)', marginTop: 3 }}>1–10 · How hard did that feel? (e.g. 8 = 2 reps left)</p>
+          <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 3 }}>1–10 · How hard did that feel? (e.g. 8 = 2 reps left)</p>
         </div>
       </div>
     </div>
@@ -654,8 +667,8 @@ function LogWorkoutPanel({ onLogged, exercises }: { onLogged: () => void; exerci
             title="Load a saved workout template"
             style={{
               height: 44, padding: '0 14px', borderRadius: 12, flexShrink: 0,
-              background: tmplOpen ? 'rgba(245,166,35,0.12)' : 'var(--input-bg)',
-              border: tmplOpen ? '1px solid rgba(245,166,35,0.4)' : '1px solid var(--border)',
+              background: tmplOpen ? 'color-mix(in srgb, var(--accent) 12%, transparent)' : 'var(--input-bg)',
+              border: tmplOpen ? '1px solid color-mix(in srgb, var(--accent) 40%, transparent)' : '1px solid var(--border)',
               color: tmplOpen ? 'var(--accent)' : 'var(--text-secondary)',
               cursor: 'pointer', fontSize: 13, fontWeight: 600,
               display: 'flex', alignItems: 'center', gap: 6, transition: 'all 0.15s',
@@ -753,7 +766,7 @@ function LogWorkoutPanel({ onLogged, exercises }: { onLogged: () => void; exerci
                 background: 'var(--input-bg)', border: '1px dashed var(--border)',
                 color: 'var(--text-muted)', fontSize: 13, cursor: 'pointer', transition: 'all 0.15s ease',
               }}
-              onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(245,166,35,0.4)'; e.currentTarget.style.color = 'var(--accent)' }}
+              onMouseEnter={e => { e.currentTarget.style.borderColor = 'color-mix(in srgb, var(--accent) 40%, transparent)'; e.currentTarget.style.color = 'var(--accent)' }}
               onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.color = 'var(--text-muted)' }}
             >
               + Add Another Exercise
@@ -842,7 +855,7 @@ function LogWorkoutPanel({ onLogged, exercises }: { onLogged: () => void; exerci
                 disabled={submitting}
                 style={{
                   flex: 2, height: 42, borderRadius: 10, border: 'none',
-                  background: submitting ? 'rgba(245,166,35,0.5)' : 'var(--accent)',
+                  background: submitting ? 'color-mix(in srgb, var(--accent) 50%, transparent)' : 'var(--accent)',
                   color: 'var(--base-bg)', fontSize: 14, fontWeight: 700,
                   cursor: submitting ? 'not-allowed' : 'pointer',
                   boxShadow: submitting ? 'none' : '0 4px 16px var(--accent-dim)',
@@ -1038,8 +1051,8 @@ function LiftCard({ lift, pr, history, onSaved }: { lift: LiftType; pr: PrHistor
         <div className="flex items-center gap-3 text-left min-w-0">
           <div style={{
             width: 38, height: 38, borderRadius: 10, flexShrink: 0,
-            background: open ? 'rgba(245,166,35,0.12)' : 'var(--input-bg)',
-            border: open ? '1px solid rgba(245,166,35,0.25)' : '1px solid var(--border-faint)',
+            background: open ? 'color-mix(in srgb, var(--accent) 12%, transparent)' : 'var(--input-bg)',
+            border: open ? '1px solid color-mix(in srgb, var(--accent) 25%, transparent)' : '1px solid var(--border-faint)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontSize: 18, transition: 'all 0.18s ease',
           }}>
@@ -1155,12 +1168,12 @@ function LiftCard({ lift, pr, history, onSaved }: { lift: LiftType; pr: PrHistor
                           : isBWLift ? `${row.reps} reps` : `${row.sets}×${row.reps}`}
                       </span>
                       {row.rpe != null && (
-                        <span style={{ fontSize: 10, color: '#9B72CF', background: 'rgba(155,114,207,0.12)', padding: '2px 8px', borderRadius: 4, fontWeight: 600 }}>
+                        <span style={{ fontSize: 11, color: '#9B72CF', background: 'rgba(155,114,207,0.12)', padding: '2px 8px', borderRadius: 4, fontWeight: 600 }}>
                           RPE {row.rpe}
                         </span>
                       )}
                       {row.is_pr && (
-                        <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--base-bg)', background: 'var(--accent)', padding: '2px 8px', borderRadius: 4 }}>
+                        <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--base-bg)', background: 'var(--accent)', padding: '2px 8px', borderRadius: 4 }}>
                           PR
                         </span>
                       )}

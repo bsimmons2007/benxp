@@ -207,7 +207,7 @@ export function WeeklyContent() {
                         border: isToday ? '1px solid var(--accent)' : '1px solid transparent',
                         transition: 'all 0.2s ease',
                       }} />
-                      <span style={{ fontSize: 9, color: isToday ? 'var(--accent)' : 'var(--text-tertiary)' }}>{day}</span>
+                      <span style={{ fontSize: 11, color: isToday ? 'var(--accent)' : 'var(--text-tertiary)' }}>{day}</span>
                     </div>
                   )
                 })}
@@ -326,7 +326,7 @@ export function WeeklyContent() {
                     ].map(s => (
                       <div key={s.label} style={{ textAlign: 'center' }}>
                         <p style={{ color: 'var(--accent)', fontSize: 14, fontWeight: 700 }}>{s.val}</p>
-                        <p style={{ color: 'var(--text-tertiary)', fontSize: 10 }}>{s.label}</p>
+                        <p style={{ color: 'var(--text-tertiary)', fontSize: 11 }}>{s.label}</p>
                       </div>
                     ))}
                   </div>

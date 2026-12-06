@@ -81,7 +81,7 @@ export function OnboardingPicker({ onDone, preview = false }: { onDone: () => vo
               >
                 <SectionIcon sectionKey={item.key} size={20} color={selected ? 'var(--accent)' : 'var(--text-secondary)'} />
                 <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', marginTop: 8 }}>{item.label}</p>
-                <p style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2 }}>{item.sub}</p>
+                <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>{item.sub}</p>
                 {selected && (
                   <span style={{
                     position: 'absolute', top: 8, right: 8,

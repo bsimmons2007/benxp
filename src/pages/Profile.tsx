@@ -372,9 +372,9 @@ function BadgeTile({ badge }: { badge: Badge }) {
           boxShadow: 'var(--shadow-md)',
         }}>
           <p style={{ color: 'var(--text-primary)', fontSize: 12, fontWeight: 700, marginBottom: 2 }}>{badge.name}</p>
-          <p style={{ color: 'var(--text-muted)', fontSize: 10 }}>{badge.description}</p>
+          <p style={{ color: 'var(--text-muted)', fontSize: 11 }}>{badge.description}</p>
           {badge.earned && badge.earnedDate && (
-            <p style={{ color: 'var(--accent)', fontSize: 9, marginTop: 2 }}>
+            <p style={{ color: 'var(--accent)', fontSize: 11, marginTop: 2 }}>
               Earned {badge.earnedDate}
             </p>
           )}
@@ -498,7 +498,7 @@ function ActivityHeatmap() {
                 const mc = monthCols.find(m => m.col === wi)
                 return (
                   <div key={wi} style={{ width: CELL + GAP, flexShrink: 0, position: 'relative' }}>
-                    {mc && <span style={{ fontSize: 8, color: 'var(--text-muted)', userSelect: 'none', position: 'absolute', whiteSpace: 'nowrap' }}>{mc.label}</span>}
+                    {mc && <span style={{ fontSize: 11, color: 'var(--text-muted)', userSelect: 'none', position: 'absolute', whiteSpace: 'nowrap' }}>{mc.label}</span>}
                   </div>
                 )
               })}
@@ -531,11 +531,11 @@ function ActivityHeatmap() {
       )}
       {/* Legend */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 8, justifyContent: 'flex-end' }}>
-        <span style={{ fontSize: 9, color: 'var(--text-muted)' }}>Less</span>
-        {['var(--border-subtle)','rgba(245,166,35,0.30)','rgba(245,166,35,0.55)','rgba(245,166,35,0.75)','rgba(245,166,35,0.95)'].map((bg, i) => (
+        <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Less</span>
+        {['var(--border-subtle)','color-mix(in srgb, var(--accent) 30%, transparent)','color-mix(in srgb, var(--accent) 55%, transparent)','color-mix(in srgb, var(--accent) 75%, transparent)','color-mix(in srgb, var(--accent) 95%, transparent)'].map((bg, i) => (
           <div key={i} style={{ width: CELL, height: CELL, borderRadius: 2, background: bg }} />
         ))}
-        <span style={{ fontSize: 9, color: 'var(--text-muted)' }}>More</span>
+        <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>More</span>
       </div>
     </Card>
   )
@@ -661,7 +661,7 @@ function LevelAvatar({ level }: { level: number }) {
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="flex items-center gap-2 mb-0.5">
             <p style={{ fontSize: 15, fontWeight: 700, color: tier.aura }}>{tier.title}</p>
-            <span style={{ fontSize: 10, color: 'var(--text-muted)', background: 'var(--input-bg)', padding: '1px 6px', borderRadius: 4 }}>Tier {tier.index + 1}</span>
+            <span style={{ fontSize: 11, color: 'var(--text-muted)', background: 'var(--input-bg)', padding: '1px 6px', borderRadius: 4 }}>Tier {tier.index + 1}</span>
           </div>
           <p style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.4, marginBottom: 6 }}>{tier.desc}</p>
           {nextTier && (
@@ -669,7 +669,7 @@ function LevelAvatar({ level }: { level: number }) {
               <div style={{ height: 3, borderRadius: 2, background: 'var(--input-bg)', overflow: 'hidden' }}>
                 <div style={{ height: '100%', width: `${pctToNext}%`, background: tier.aura, borderRadius: 2, transition: 'width 0.8s ease' }} />
               </div>
-              <p style={{ fontSize: 9, color: 'var(--text-muted)', marginTop: 3, display: 'flex', alignItems: 'center', gap: 3 }}>
+              <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 3, display: 'flex', alignItems: 'center', gap: 3 }}>
                 Lv {nextTier.minLevel} → <nextTier.Icon size={10} /> {nextTier.title}
               </p>
             </>
@@ -815,7 +815,7 @@ export function Profile() {
                 background: 'var(--accent)', borderRadius: 10,
                 padding: '2px 7px', border: '2px solid var(--base-bg)',
               }}>
-                <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--base-bg)' }}>
+                <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--base-bg)' }}>
                   {displayLevel}
                 </span>
               </div>
@@ -884,7 +884,7 @@ export function Profile() {
                 {title}
               </p>
               {stats.memberSince && (
-                <p style={{ fontSize: 10, color: 'var(--text-muted)' }}>
+                <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                   Since {stats.memberSince}
                 </p>
               )}
@@ -898,7 +898,7 @@ export function Profile() {
               <span>{totalXP.toLocaleString()} XP · Lv {level + 1}</span>
             </div>
             <ProgressBar value={progress} height={5} />
-            <p style={{ fontSize: 10, color: 'var(--text-dim)', marginTop: 4, textAlign: 'right' }}>
+            <p style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 4, textAlign: 'right' }}>
               {toNext.toLocaleString()} XP to next level
             </p>
 

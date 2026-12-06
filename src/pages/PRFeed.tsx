@@ -83,7 +83,7 @@ function BestLiftRanking({ prs }: { prs: PrHistory[] }) {
                   <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>{r.lift}</span>
                   {tier && (
                     <span style={{
-                      fontSize: 9, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase',
+                      fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase',
                       color: tier.color, background: `color-mix(in srgb, ${tier.color} 12%, transparent)`,
                       padding: '2px 6px', borderRadius: 4,
                     }}>
@@ -214,7 +214,7 @@ export function PRFeedContent() {
                       <span style={{ fontWeight: 600, fontSize: 13, color: 'var(--text-primary)' }}>{pr.lift}</span>
                       {isBest && (
                         <span style={{
-                          fontSize: 9, fontWeight: 700, letterSpacing: '0.08em',
+                          fontSize: 11, fontWeight: 700, letterSpacing: '0.08em',
                           background: 'var(--warning)', color: 'var(--base-bg)',
                           padding: '2px 5px', borderRadius: 4,
                         }}>

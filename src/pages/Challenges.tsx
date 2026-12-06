@@ -348,7 +348,7 @@ function BossCard({
             >
               <ZapIcon size={14} color={BOSS_COLOR} />
               <div>
-                <p style={{ fontSize: 10, fontWeight: 700, color: BOSS_COLOR, textTransform: 'uppercase', letterSpacing: '0.06em', lineHeight: 1.2 }}>
+                <p style={{ fontSize: 11, fontWeight: 700, color: BOSS_COLOR, textTransform: 'uppercase', letterSpacing: '0.06em', lineHeight: 1.2 }}>
                   Next tier unlocks after claiming
                 </p>
                 <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>

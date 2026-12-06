@@ -224,7 +224,7 @@ function LogGolfPanel({ onLogged }: { onLogged: () => void }) {
                 <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.min(holeCount, 9)}, 1fr)` }}>
                   {Array.from({ length: holeCount }, (_, i) => (
                     <div key={i} className="flex flex-col items-center gap-0.5">
-                      <span style={{ fontSize: 9, color: 'var(--text-muted)' }}>{i + 1}</span>
+                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{i + 1}</span>
                       <input
                         type="number"
                         min="1"
@@ -391,8 +391,8 @@ export function Golf() {
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 6" stroke="var(--border-subtle)" vertical={false} />
-                  <XAxis dataKey="label" tick={{ fill: 'var(--text-tertiary)', fontSize: 10 }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fill: 'var(--text-tertiary)', fontSize: 9 }} axisLine={false} tickLine={false} width={24}
+                  <XAxis dataKey="label" tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} width={24}
                     tickFormatter={v => vsParLabel(v)} />
                   <ReferenceLine y={0} stroke="color-mix(in srgb, var(--warning) 40%, transparent)" strokeDasharray="4 4" />
                   <Tooltip
@@ -446,7 +446,7 @@ export function Golf() {
                   {scorecardMap[r.id] && (
                     <div className="flex flex-wrap gap-1 mt-1">
                       {scorecardMap[r.id].map((s, i) => (
-                        <span key={i} style={{ fontSize: 9, padding: '1px 4px', borderRadius: 3, background: 'var(--input-bg)', color: 'var(--text-muted)' }}>
+                        <span key={i} style={{ fontSize: 11, padding: '1px 4px', borderRadius: 3, background: 'var(--input-bg)', color: 'var(--text-muted)' }}>
                           {i+1}:{s}
                         </span>
                       ))}

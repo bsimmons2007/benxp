@@ -89,7 +89,7 @@ export function MilestoneOverlay({ milestone, liftName, onDismiss }: Props) {
           }}>
             <Wordmark size={18} color="var(--text-tertiary)" accent="var(--accent)" showPulse={false} />
             <p style={{
-              fontSize: 9, fontWeight: 700, letterSpacing: '0.22em',
+              fontSize: 11, fontWeight: 700, letterSpacing: '0.22em',
               textTransform: 'uppercase', color: 'var(--accent)',
               marginTop: 6,
             }}>

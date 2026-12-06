@@ -64,7 +64,7 @@ function HobbyCard({ icon, label, sub, path, statLabel, statValue, accentColor }
           <p style={{ fontSize: 20, fontWeight: 700, color: accentColor, lineHeight: 1 }}>
             {statValue}
           </p>
-          <p style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2 }}>{statLabel}</p>
+          <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>{statLabel}</p>
         </div>
       )}
 

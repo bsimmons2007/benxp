@@ -233,8 +233,8 @@ export function DiscGolf() {
               <ResponsiveContainer width="100%" height={140}>
                 <BarChart data={chartData} barSize={22}>
                   <CartesianGrid strokeDasharray="3 6" stroke="var(--border-subtle)" vertical={false} />
-                  <XAxis dataKey="label" tick={{ fill: 'var(--text-tertiary)', fontSize: 10 }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fill: 'var(--text-tertiary)', fontSize: 9 }} axisLine={false} tickLine={false} width={24} tickFormatter={v => vsParLabel(v)} />
+                  <XAxis dataKey="label" tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} width={24} tickFormatter={v => vsParLabel(v)} />
                   <ReferenceLine y={0} stroke="color-mix(in srgb, var(--warning) 40%, transparent)" strokeDasharray="4 4" />
                   <Tooltip contentStyle={ttStyle} formatter={(v: number) => [vsParLabel(v), 'vs Par']} />
                   <Bar dataKey="vsPar" radius={[4, 4, 4, 4]}>

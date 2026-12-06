@@ -136,7 +136,7 @@ export function PushNotificationsSection() {
                   <input type="time" value={settings.quietEnd} onChange={e => setQuiet('quietEnd', e.target.value)}
                     style={{ padding: '6px 10px', borderRadius: 8, fontSize: 13, fontWeight: 600, background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text-primary)', outline: 'none' }} />
                 </div>
-                <p style={{ color: 'var(--text-dim)', fontSize: 10, marginTop: 6 }}>No notifications sent during this window ({settings.timezone}).</p>
+                <p style={{ color: 'var(--text-dim)', fontSize: 11, marginTop: 6 }}>No notifications sent during this window ({settings.timezone}).</p>
               </div>
             </>
           )}

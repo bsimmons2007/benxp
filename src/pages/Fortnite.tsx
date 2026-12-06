@@ -118,8 +118,8 @@ function FnCharts({ games, accent, gradId }: { games: FortniteGame[]; accent: st
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 6" stroke="var(--border-subtle)" vertical={false} />
-              <XAxis dataKey="date" tickFormatter={(d: string) => formatDate(d)} tick={{ fill: 'var(--text-tertiary)', fontSize: 9 }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fill: 'var(--text-tertiary)', fontSize: 9 }} axisLine={false} tickLine={false} width={25} />
+              <XAxis dataKey="date" tickFormatter={(d: string) => formatDate(d)} tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} width={25} />
               <Tooltip contentStyle={ttStyle} labelStyle={lblStyle} itemStyle={itmStyle} cursor={{ stroke: 'var(--border-subtle)', strokeWidth: 1 }} labelFormatter={(l: unknown) => typeof l === 'string' ? formatDateTooltip(l) : String(l)} formatter={(v: unknown) => [v as number, 'Total Wins']} />
               <Area type="monotone" dataKey="wins" stroke={accent} strokeWidth={2.5} fill={`url(#${gradId}-cum)`} dot={false} activeDot={{ r: 5, fill: accent, stroke: 'var(--base-bg)', strokeWidth: 2 }} />
             </AreaChart>
@@ -132,8 +132,8 @@ function FnCharts({ games, accent, gradId }: { games: FortniteGame[]; accent: st
           <p className="font-bold mb-3" style={{ fontSize: 15, color: 'var(--text-primary)' }}>Monthly Wins</p>
           <ResponsiveContainer width="100%" height={130}>
             <BarChart data={monthlyWins} barSize={26} margin={{ top: 4 }}>
-              <XAxis dataKey="month" tick={{ fill: 'var(--text-tertiary)', fontSize: 10 }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fill: 'var(--text-tertiary)', fontSize: 9 }} axisLine={false} tickLine={false} width={20} allowDecimals={false} />
+              <XAxis dataKey="month" tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} width={20} allowDecimals={false} />
               <Tooltip contentStyle={ttStyle} labelStyle={lblStyle} itemStyle={itmStyle} cursor={{ fill: 'var(--border-subtle)' }} formatter={(v: unknown) => [v as number, 'Wins']} />
               <Bar dataKey="wins" radius={[4, 4, 0, 0]}>
                 {monthlyWins.map((d, i) => {
@@ -158,8 +158,8 @@ function FnCharts({ games, accent, gradId }: { games: FortniteGame[]; accent: st
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 6" stroke="var(--border-subtle)" vertical={false} />
-              <XAxis dataKey="date" tickFormatter={(d: string) => formatDate(d)} tick={{ fill: 'var(--text-tertiary)', fontSize: 9 }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fill: 'var(--text-tertiary)', fontSize: 9 }} axisLine={false} tickLine={false} width={20} />
+              <XAxis dataKey="date" tickFormatter={(d: string) => formatDate(d)} tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} width={20} />
               <Tooltip contentStyle={ttStyle} labelStyle={lblStyle} itemStyle={itmStyle} cursor={{ stroke: 'var(--border-subtle)', strokeWidth: 1 }} labelFormatter={(l: unknown) => typeof l === 'string' ? formatDateTooltip(l) : String(l)} formatter={(v: unknown) => [v as number, 'Kills']} />
               <ReferenceLine y={avgKills} stroke={accent} strokeDasharray="4 2" strokeOpacity={0.4} />
               <Area type="monotone" dataKey="kills" stroke="var(--chart-alt)" strokeWidth={2.5} fill={`url(#${gradId}-kills)`} dot={{ fill: 'var(--chart-alt)', r: 3, fillOpacity: 0.7 }} activeDot={{ r: 5, fill: 'var(--chart-alt)', stroke: 'var(--base-bg)', strokeWidth: 2 }} />
@@ -181,8 +181,8 @@ function FnCharts({ games, accent, gradId }: { games: FortniteGame[]; accent: st
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 6" stroke="var(--border-subtle)" vertical={false} />
-              <XAxis dataKey="date" tickFormatter={(d: string) => formatDate(d)} tick={{ fill: 'var(--text-tertiary)', fontSize: 9 }} axisLine={false} tickLine={false} />
-              <YAxis domain={[0, 100]} tick={{ fill: 'var(--text-tertiary)', fontSize: 9 }} axisLine={false} tickLine={false} width={28} />
+              <XAxis dataKey="date" tickFormatter={(d: string) => formatDate(d)} tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} />
+              <YAxis domain={[0, 100]} tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} width={28} />
               <Tooltip contentStyle={ttStyle} labelStyle={lblStyle} itemStyle={itmStyle} cursor={{ stroke: 'var(--border-subtle)', strokeWidth: 1 }} labelFormatter={(l: unknown) => typeof l === 'string' ? formatDateTooltip(l) : String(l)} formatter={(v: unknown) => [`${v}%`, 'Accuracy']} />
               <Area type="monotone" dataKey="accuracy" stroke="var(--green)" strokeWidth={2.5} fill={`url(#${gradId}-acc)`} dot={false} activeDot={{ r: 4, fill: 'var(--green)', stroke: 'var(--base-bg)', strokeWidth: 2 }} />
             </AreaChart>
@@ -546,7 +546,7 @@ function NormalTab({ games, onLogged, onEdit }: { games: FortniteGame[]; onLogge
                     <span className="ml-2 font-bold px-1.5 py-0.5 rounded" style={{
                       background: `${RANK_COLORS[gExt.rank_name as FnRank] ?? '#888'}22`,
                       border: `1px solid ${RANK_COLORS[gExt.rank_name as FnRank] ?? '#888'}66`,
-                      color: RANK_COLORS[gExt.rank_name as FnRank] ?? '#888', fontSize: 10,
+                      color: RANK_COLORS[gExt.rank_name as FnRank] ?? '#888', fontSize: 11,
                     }}>
                       <StarIcon size={10} color={RANK_COLORS[gExt.rank_name as FnRank] ?? '#888'} style={{ display: 'inline-block', verticalAlign: 'middle', marginRight: 3 }} />
                       {gExt.rank_name}

@@ -242,7 +242,7 @@ export function YearlyContent() {
             {/* Weekday labels */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: GAP, paddingTop: 16, flexShrink: 0 }}>
               {DAY_LABELS.map((label, i) => (
-                <div key={i} style={{ height: CELL, fontSize: 8, color: 'var(--text-tertiary)', lineHeight: `${CELL}px`, width: 22, fontFamily: 'var(--font-mono)' }}>
+                <div key={i} style={{ height: CELL, fontSize: 11, color: 'var(--text-tertiary)', lineHeight: `${CELL}px`, width: 22, fontFamily: 'var(--font-mono)' }}>
                   {label}
                 </div>
               ))}
@@ -255,7 +255,7 @@ export function YearlyContent() {
                 {grid.map((col, i) => (
                   <div key={i} style={{ width: CELL, flexShrink: 0, position: 'relative' }}>
                     {col.monthStart != null && (
-                      <span style={{ position: 'absolute', left: 0, fontSize: 8, color: 'var(--text-tertiary)', whiteSpace: 'nowrap', fontFamily: 'var(--font-mono)' }}>
+                      <span style={{ position: 'absolute', left: 0, fontSize: 11, color: 'var(--text-tertiary)', whiteSpace: 'nowrap', fontFamily: 'var(--font-mono)' }}>
                         {MONTHS[col.monthStart]}
                       </span>
                     )}
@@ -295,11 +295,11 @@ export function YearlyContent() {
                 : <span style={{ color: 'var(--text-muted)' }}>Tap a day for details</span>}
             </p>
             <div className="flex items-center gap-1" style={{ flexShrink: 0 }}>
-              <span style={{ fontSize: 8, color: 'var(--text-tertiary)', fontFamily: 'var(--font-mono)' }}>Less</span>
+              <span style={{ fontSize: 11, color: 'var(--text-tertiary)', fontFamily: 'var(--font-mono)' }}>Less</span>
               {LEVEL_BG.map((bg, i) => (
                 <div key={i} style={{ width: 9, height: 9, borderRadius: 2, background: bg }} />
               ))}
-              <span style={{ fontSize: 8, color: 'var(--text-tertiary)', fontFamily: 'var(--font-mono)' }}>More</span>
+              <span style={{ fontSize: 11, color: 'var(--text-tertiary)', fontFamily: 'var(--font-mono)' }}>More</span>
             </div>
           </div>
         </Card>
@@ -325,8 +325,8 @@ export function YearlyContent() {
             <p className="font-bold mb-3" style={{ fontSize: 15, color: 'var(--text-primary)' }}>Activities by Month</p>
             <ResponsiveContainer width="100%" height={130}>
               <BarChart data={monthData} barGap={2}>
-                <XAxis dataKey="label" tick={{ fill: 'var(--text-tertiary)', fontSize: 8 }} axisLine={false} tickLine={false} interval={0} />
-                <YAxis allowDecimals={false} tick={{ fill: 'var(--text-tertiary)', fontSize: 9 }} axisLine={false} tickLine={false} width={26} />
+                <XAxis dataKey="label" tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} interval={0} />
+                <YAxis allowDecimals={false} tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} width={26} />
                 <Tooltip contentStyle={CHART_TOOLTIP_STYLE} cursor={{ fill: 'var(--border-subtle)' }} formatter={(v: number) => [v, 'Activities']} />
                 <Bar dataKey="count" fill="var(--accent)" fillOpacity={0.85} radius={[3, 3, 0, 0]} />
               </BarChart>

@@ -77,7 +77,7 @@ function WeekDotStrip({ streak }: {
               transition: 'background 0.2s ease',
             }} />
             <span style={{
-              fontSize: 9, fontWeight: day.isToday ? 700 : 500, letterSpacing: '0.02em',
+              fontSize: 11, fontWeight: day.isToday ? 700 : 500, letterSpacing: '0.02em',
               color: day.isToday ? 'var(--accent)' : 'var(--text-tertiary)',
             }}>
               {day.label}
@@ -97,9 +97,9 @@ function WeekDotStrip({ streak }: {
             </span>
             {streak.current >= 7 && <StreakFire />}
           </div>
-          <p style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2 }}>activity streak</p>
+          <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>activity streak</p>
           {streak.longest > 0 && (
-            <p style={{ fontSize: 9, color: 'var(--text-dim)', marginTop: 1 }}>
+            <p style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 1 }}>
               best {streak.longest}
             </p>
           )}
@@ -160,7 +160,7 @@ function AddPanel({ picks, onAdd, onClose }: {
             <p style={{ color: 'var(--text-muted)', fontSize: 13, textAlign: 'center', marginTop: 40 }}>All stats are added</p>
           ) : sections.map(section => (
             <div key={section} style={{ marginBottom: 20 }}>
-              <p style={{ fontSize: 10, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: 8 }}>{section}</p>
+              <p style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginBottom: 8 }}>{section}</p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 {STAT_DEFS.filter(d => d.section === section && !picks.includes(d.id)).map(def => (
                   <button
@@ -275,7 +275,7 @@ function QuestCard() {
       }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
           <span style={{
-            fontSize: 9, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase',
+            fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase',
             color, background: `color-mix(in srgb, ${color} 10%, transparent)`, padding: '2px 8px', borderRadius: 4,
             fontFamily: 'var(--font-mono)',
           }}>
@@ -343,8 +343,8 @@ function WellnessWidget() {
             <div style={{ height: 28, width: '100%', background: 'var(--input-bg)', borderRadius: 4, overflow: 'hidden', display: 'flex', alignItems: 'flex-end' }}>
               <div style={{ width: '100%', height: `${(c.value / c.max) * 100}%`, background: c.color, transition: 'height 0.8s ease' }} />
             </div>
-            <p style={{ fontSize: 9, color: 'var(--text-muted)', textAlign: 'center' }}>{c.label}</p>
-            <p style={{ fontSize: 10, fontWeight: 700, color: c.color }}>{c.value}</p>
+            <p style={{ fontSize: 11, color: 'var(--text-muted)', textAlign: 'center' }}>{c.label}</p>
+            <p style={{ fontSize: 11, fontWeight: 700, color: c.color }}>{c.value}</p>
           </div>
         ))}
       </div>
@@ -552,7 +552,7 @@ export function Home() {
               </p>
               <ProgressBar value={progress} height={4} />
               {!loading && seasonXP > 0 && (
-                <p className="font-mono" style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 6 }}>
+                <p className="font-mono" style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 6 }}>
                   <span style={{ color: 'var(--accent)' }}>SEASON</span> Lv {seasonLevel(seasonXP)} · {seasonXP.toLocaleString()} XP
                 </p>
               )}

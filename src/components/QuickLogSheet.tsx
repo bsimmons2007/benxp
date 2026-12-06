@@ -719,7 +719,7 @@ export function QuickLogSheet({ open, onClose, initialActivity }: {
                   }}
                 >
                   <a.Icon size={22} color={a.color} />
-                  <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-secondary)', textAlign: 'center', lineHeight: 1.1 }}>
+                  <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)', textAlign: 'center', lineHeight: 1.1 }}>
                     {a.label}
                   </span>
                   {a.kind === 'link' && (

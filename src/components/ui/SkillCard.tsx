@@ -26,7 +26,7 @@ export function SkillCard({ skill }: SkillCardProps) {
           <SectionIcon sectionKey={def.icon} size={22} color="var(--accent)" />
           <div>
             <p className="font-bold text-sm" style={{ color: 'var(--text-primary)' }}>{def.label}</p>
-            <p style={{ color: 'var(--accent)', fontSize: 10, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', fontFamily: 'var(--font-mono)' }}>
+            <p style={{ color: 'var(--accent)', fontSize: 11, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', fontFamily: 'var(--font-mono)' }}>
               {skill.title}
             </p>
           </div>
@@ -35,15 +35,15 @@ export function SkillCard({ skill }: SkillCardProps) {
           <p className="font-bold text-2xl" style={{ color: 'var(--accent)', lineHeight: 1 }}>
             {skill.level}
           </p>
-          <p style={{ color: 'var(--text-muted)', fontSize: 9 }}>LEVEL</p>
+          <p style={{ color: 'var(--text-muted)', fontSize: 11 }}>LEVEL</p>
         </div>
       </div>
 
       <ProgressBar value={skill.progress} height={4} />
 
       <div className="flex justify-between mt-1.5">
-        <p style={{ color: 'var(--text-muted)', fontSize: 10 }}>{skill.xp.toLocaleString()} XP</p>
-        <p style={{ color: 'var(--text-muted)', fontSize: 10 }}>{skill.nextXP.toLocaleString()} to next</p>
+        <p style={{ color: 'var(--text-muted)', fontSize: 11 }}>{skill.xp.toLocaleString()} XP</p>
+        <p style={{ color: 'var(--text-muted)', fontSize: 11 }}>{skill.nextXP.toLocaleString()} to next</p>
       </div>
     </div>
   )

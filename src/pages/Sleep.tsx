@@ -8,6 +8,7 @@ import { PageWrapper } from '../components/layout/PageWrapper'
 import { Card } from '../components/ui/Card'
 import { Input } from '../components/ui/Input'
 import { Button } from '../components/ui/Button'
+import { DetailsToggle } from '../components/ui/DetailsToggle'
 import { Toast } from '../components/ui/Toast'
 import { EditModal } from '../components/ui/EditModal'
 import { EmptyState, FirstUseTip } from '../components/ui/EmptyState'
@@ -69,6 +70,7 @@ function LogSleepPanel({ onLogged }: { onLogged: () => void }) {
   const [open, setOpen] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const [unusualOk, setUnusualOk] = useState('')
+  const [more, setMore] = useState(false)
   const [undo,  setUndo]  = useState<(() => void) | null>(null)
   const [hadDream, setHadDream] = useState(false)
   const refreshXP             = useStore((s) => s.refreshXP)
@@ -145,13 +147,15 @@ function LogSleepPanel({ onLogged }: { onLogged: () => void }) {
         <Card className="mt-3 pop-in">
           <FirstUseTip formKey="sleep" tip="Log bedtime + wake time to auto-calculate hours, or just enter hours directly. 7+ hours earns a quality bonus XP." />
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-            <Input label="Date"     type="date" {...register('date', { required: true })} />
-            <Input label="Bedtime"  type="time" {...register('bedtime')} />
-            <Input label="Wake Up"  type="time" {...register('wake_time')} />
-            <Input label="Hours Slept (auto-calculated)" type="number" step="0.1" placeholder="7.5"
+            <Input label="Hours slept" type="number" step="0.1" placeholder="7.5"
               {...register('hours_slept', { required: true })}
               style={{ background: 'var(--input-bg)', color: 'var(--accent)' }}
             />
+            <DetailsToggle label="Add date, bedtime, wake time" open={more} onToggle={() => setMore(m => !m)} />
+            <div className="flex flex-col gap-4" style={{ display: more ? 'flex' : 'none' }}>
+            <Input label="Date"     type="date" {...register('date', { required: true })} />
+            <Input label="Bedtime"  type="time" {...register('bedtime')} />
+            <Input label="Wake Up (hours fill in automatically)"  type="time" {...register('wake_time')} />
             {/* Dream toggle */}
             <div
               className="flex items-center gap-3 cursor-pointer select-none"
@@ -163,6 +167,7 @@ function LogSleepPanel({ onLogged }: { onLogged: () => void }) {
               <span style={{ fontSize: 13, color: hadDream ? 'var(--accent)' : 'var(--text-muted)', fontWeight: 600 }}>
                 Had a dream
               </span>
+            </div>
             </div>
 
             <Button type="submit" fullWidth loading={isSubmitting} disabled={isSubmitting}>{isSubmitting ? 'Logging...' : 'Log Sleep'}</Button>
@@ -333,7 +338,7 @@ function SleepDebtCard({ logs }: { logs: SleepLog[] }) {
         ].map(s => (
           <div key={s.label} className="rounded-lg text-center" style={{ background: 'var(--surface-2)', border: '1px solid var(--border-default)', padding: '10px 6px 8px' }}>
             <p className="font-bold font-mono" style={{ color: s.color, fontSize: 20, lineHeight: 1 }}>{s.value}</p>
-            <p className="section-label" style={{ fontSize: 9, marginTop: 5 }}>{s.label}</p>
+            <p className="section-label" style={{ fontSize: 11, marginTop: 5 }}>{s.label}</p>
           </div>
         ))}
       </div>
@@ -600,7 +605,7 @@ function WakeTimeTrainer({ logs }: { logs: SleepLog[] }) {
                 }}
               >
                 {o.label}
-                <span style={{ display: 'block', fontSize: 9, marginTop: 2, fontFamily: 'var(--font-mono)', opacity: 0.55, fontWeight: 400 }}>{o.sub}</span>
+                <span style={{ display: 'block', fontSize: 11, marginTop: 2, fontFamily: 'var(--font-mono)', opacity: 0.55, fontWeight: 400 }}>{o.sub}</span>
               </button>
             ))}
           </div>
@@ -663,24 +668,24 @@ function WakeTimeTrainer({ logs }: { logs: SleepLog[] }) {
                             ? <CheckIcon size={12} color="#4ade80" />
                             : n.atGoal
                               ? <CheckIcon size={12} color="var(--accent)" />
-                              : <span className="font-mono" style={{ color: isFirst ? 'var(--accent)' : 'var(--text-muted)', fontSize: 10, fontWeight: 700 }}>D{n.idx+1}</span>
+                              : <span className="font-mono" style={{ color: isFirst ? 'var(--accent)' : 'var(--text-muted)', fontSize: 11, fontWeight: 700 }}>D{n.idx+1}</span>
                           }
                         </div>
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <span style={{ color: n.atGoal ? 'var(--accent)' : isFirst ? 'var(--text-primary)' : 'var(--text-secondary)', fontSize: 12, fontWeight: isFirst ? 700 : 500 }}>
                             {n.label}
                             {n.idx > 1 && <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}> · {n.dateLabel}</span>}
-                            {isFirst && <span className="font-mono" style={{ marginLeft: 6, fontSize: 9, background: 'var(--accent)', color: 'var(--base-bg)', padding: '1px 5px', borderRadius: 3 }}>TODAY</span>}
-                            {n.atGoal && <span className="font-mono" style={{ marginLeft: 6, fontSize: 9, color: 'var(--accent)', padding: '1px 5px', borderRadius: 3, border: '1px solid var(--border-subtle)' }}>GOAL</span>}
+                            {isFirst && <span className="font-mono" style={{ marginLeft: 6, fontSize: 11, background: 'var(--accent)', color: 'var(--base-bg)', padding: '1px 5px', borderRadius: 3 }}>TODAY</span>}
+                            {n.atGoal && <span className="font-mono" style={{ marginLeft: 6, fontSize: 11, color: 'var(--accent)', padding: '1px 5px', borderRadius: 3, border: '1px solid var(--border-subtle)' }}>GOAL</span>}
                           </span>
                           {actual?.wake_time && (
-                            <p style={{ color: onTrack ? '#4ade80' : 'var(--text-muted)', fontSize: 10, marginTop: 1 }}>
+                            <p style={{ color: onTrack ? '#4ade80' : 'var(--text-muted)', fontSize: 11, marginTop: 1 }}>
                               Actual {fmtTime(parseTime(actual.wake_time))} {onTrack ? '✓' : '✗'}
                             </p>
                           )}
                         </div>
                         <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                          <p className="font-mono" style={{ color: 'var(--text-muted)', fontSize: 10 }}>{fmtTime(n.sleep)}</p>
+                          <p className="font-mono" style={{ color: 'var(--text-muted)', fontSize: 11 }}>{fmtTime(n.sleep)}</p>
                           <p className="font-mono" style={{ color: n.atGoal ? 'var(--accent)' : 'var(--text-secondary)', fontSize: 11, fontWeight: 700 }}>{fmtTime(n.wake)}</p>
                         </div>
                       </div>
@@ -691,7 +696,7 @@ function WakeTimeTrainer({ logs }: { logs: SleepLog[] }) {
           </div>
         )}
 
-        <p style={{ color: 'var(--text-muted)', fontSize: 10, textAlign: 'center', lineHeight: 1.5 }}>
+        <p style={{ color: 'var(--text-muted)', fontSize: 11, textAlign: 'center', lineHeight: 1.5 }}>
           Shifting {drift} min/day matches the body's natural circadian adaptation rate.
           Consistency every night, including weekends, is key.
         </p>
@@ -821,13 +826,13 @@ export function Sleep() {
         {/* Log buttons */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '4px 0 14px' }}>
           <div style={{ flex: 1, height: 1, background: 'var(--border-subtle)' }} />
-          <span style={{ fontSize: 10, color: 'var(--text-disabled)', fontWeight: 600, textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.1em' }}>Log</span>
+          <span style={{ fontSize: 11, color: 'var(--text-disabled)', fontWeight: 600, textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.1em' }}>Log</span>
           <div style={{ flex: 1, height: 1, background: 'var(--border-subtle)' }} />
         </div>
         <LogSleepPanel onLogged={load} />
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '4px 0 8px' }}>
           <div style={{ flex: 1, height: 1, background: 'var(--border-subtle)' }} />
-          <span style={{ fontSize: 10, color: 'var(--text-disabled)', fontWeight: 600, textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.1em' }}>or</span>
+          <span style={{ fontSize: 11, color: 'var(--text-disabled)', fontWeight: 600, textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.1em' }}>or</span>
           <div style={{ flex: 1, height: 1, background: 'var(--border-subtle)' }} />
         </div>
         <LogNapPanel onLogged={load} />
@@ -844,7 +849,7 @@ export function Sleep() {
               {sorted.map(d => (
                 <div key={d.date} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
                   <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#818cf8' }} />
-                  <p style={{ fontSize: 10, color: 'var(--text-muted)' }}>{d.hours_slept?.toFixed(1)}</p>
+                  <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>{d.hours_slept?.toFixed(1)}</p>
                 </div>
               ))}
             </div>
@@ -857,7 +862,7 @@ export function Sleep() {
           <Card className="mb-4">
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
               <p className="font-bold" style={{ fontSize: 15, color: 'var(--text-primary)' }}>Hours Slept</p>
-              <span style={{ fontSize: 10, color: 'var(--text-muted)', fontWeight: 600 }}>Last 30 days</span>
+              <span style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600 }}>Last 30 days</span>
             </div>
             <ResponsiveContainer width="100%" height={160}>
               <AreaChart data={sorted30.length >= 2 ? sorted30 : sorted} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
@@ -868,8 +873,8 @@ export function Sleep() {
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 6" stroke="var(--border-subtle)" vertical={false} />
-                <XAxis dataKey="date" tickFormatter={(d: string) => formatDate(d)} tick={{ fill: 'var(--text-tertiary)', fontSize: 9 }} axisLine={false} tickLine={false} />
-                <YAxis domain={[0, 12]} tick={{ fill: 'var(--text-tertiary)', fontSize: 9 }} axisLine={false} tickLine={false} width={25} />
+                <XAxis dataKey="date" tickFormatter={(d: string) => formatDate(d)} tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} />
+                <YAxis domain={[0, 12]} tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} width={25} />
                 <Tooltip
                   contentStyle={ttStyle} labelStyle={labelStyle} itemStyle={itemStyle}
                   labelFormatter={(l: unknown) => typeof l === 'string' ? formatDateTooltip(l) : String(l)}
@@ -897,8 +902,8 @@ export function Sleep() {
             <p className="font-bold mb-3" style={{ fontSize: 15, color: 'var(--text-primary)' }}>By Day of Week</p>
             <ResponsiveContainer width="100%" height={120}>
               <BarChart data={dayData} barSize={28}>
-                <XAxis dataKey="label" tick={{ fill: 'var(--text-muted)', fontSize: 10 }} axisLine={false} tickLine={false} />
-                <YAxis domain={[0, 12]} tick={{ fill: 'var(--text-tertiary)', fontSize: 9 }} axisLine={false} tickLine={false} width={25} />
+                <XAxis dataKey="label" tick={{ fill: 'var(--text-muted)', fontSize: 11 }} axisLine={false} tickLine={false} />
+                <YAxis domain={[0, 12]} tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} width={25} />
                 <Tooltip
                   contentStyle={ttStyle} labelStyle={labelStyle} itemStyle={itemStyle}
                   formatter={(v: unknown) => [`${v}h avg`, 'Sleep']}
@@ -933,8 +938,8 @@ export function Sleep() {
                   <div>
                     <p className="font-semibold text-sm" style={{ color: 'var(--text-primary)' }}>
                       {formatDate(entry.date)} <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>({dayLabel})</span>
-                      {entry.is_nap && <span style={{ marginLeft: 6, fontSize: 10, background: 'var(--input-bg)', color: 'var(--text-muted)', padding: '1px 6px', borderRadius: 4 }}>NAP</span>}
-                      {dreamsMap[entry.id] && <span style={{ marginLeft: 6, fontSize: 9, fontWeight: 700, color: 'var(--text-tertiary)', background: 'var(--surface-2)', padding: '1px 5px', borderRadius: 4, fontFamily: 'var(--font-mono)', letterSpacing: '0.05em' }}>dream</span>}
+                      {entry.is_nap && <span style={{ marginLeft: 6, fontSize: 11, background: 'var(--input-bg)', color: 'var(--text-muted)', padding: '1px 6px', borderRadius: 4 }}>NAP</span>}
+                      {dreamsMap[entry.id] && <span style={{ marginLeft: 6, fontSize: 11, fontWeight: 700, color: 'var(--text-tertiary)', background: 'var(--surface-2)', padding: '1px 5px', borderRadius: 4, fontFamily: 'var(--font-mono)', letterSpacing: '0.05em' }}>dream</span>}
                     </p>
                     <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
                       {entry.bedtime  && `Bed ${entry.bedtime} · `}

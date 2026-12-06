@@ -40,8 +40,8 @@ function RankProgressBar({ result }: { result: MuscleScoreResult }) {
   return (
     <div style={{ marginTop: 6 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3 }}>
-        <span style={{ fontSize: 10, color: 'var(--text-secondary)' }}>Progress to next rank</span>
-        <span style={{ fontSize: 10, color, fontWeight: 700, fontFamily: 'var(--font-mono)' }}>{pct}%</span>
+        <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>Progress to next rank</span>
+        <span style={{ fontSize: 11, color, fontWeight: 700, fontFamily: 'var(--font-mono)' }}>{pct}%</span>
       </div>
       <div style={{ height: 5, borderRadius: 3, background: 'var(--surface-2)', overflow: 'hidden' }}>
         <div style={{ height: '100%', width: `${pct}%`, borderRadius: 3, background: color, transition: 'width 0.6s ease' }} />
@@ -61,7 +61,7 @@ function MuscleDetail({ result }: { result: MuscleScoreResult }) {
     <div className="pop-in" style={{ padding: '14px 0 0' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
         <div>
-          <p style={{ color: 'var(--text-tertiary)', fontSize: 10, textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.1em', marginBottom: 2 }}>
+          <p style={{ color: 'var(--text-tertiary)', fontSize: 11, textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.1em', marginBottom: 2 }}>
             {muscle?.group}
           </p>
           <p style={{ color: 'var(--text-primary)', fontWeight: 700, fontSize: 16 }}>
@@ -78,7 +78,7 @@ function MuscleDetail({ result }: { result: MuscleScoreResult }) {
         <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>strength score</span>
         {result.isStale && (
           <span style={{
-            fontSize: 10, color: 'var(--warning)',
+            fontSize: 11, color: 'var(--warning)',
             background: 'color-mix(in srgb, var(--warning) 12%, transparent)',
             border: '1px solid color-mix(in srgb, var(--warning) 30%, transparent)',
             padding: '2px 6px', borderRadius: 4,
@@ -110,7 +110,7 @@ function MuscleDetail({ result }: { result: MuscleScoreResult }) {
 
       {result.contributions.length > 0 && (
         <div style={{ marginTop: 12 }}>
-          <p style={{ fontSize: 10, color: 'var(--text-tertiary)', textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.08em', marginBottom: 6 }}>
+          <p style={{ fontSize: 11, color: 'var(--text-tertiary)', textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.08em', marginBottom: 6 }}>
             Contributing exercises
           </p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -133,7 +133,7 @@ function MuscleDetail({ result }: { result: MuscleScoreResult }) {
                   </div>
                   <div style={{ textAlign: 'right', flexShrink: 0 }}>
                     <p style={{ fontSize: 11, color: 'var(--text-tertiary)', fontFamily: 'var(--font-mono)' }}>{c.oneRM.toFixed(0)} lbs</p>
-                    {c.isStale && <p style={{ fontSize: 9, color: 'var(--warning)' }}>{c.daysAgo}d ago</p>}
+                    {c.isStale && <p style={{ fontSize: 11, color: 'var(--warning)' }}>{c.daysAgo}d ago</p>}
                   </div>
                 </div>
               )
@@ -163,7 +163,7 @@ function GroupRow({ group, results, selected, onSelect }: {
   const groupMuscles = MUSCLES.filter(m => m.group === group)
   return (
     <div style={{ marginBottom: 2 }}>
-      <p style={{ fontSize: 10, color: 'var(--text-tertiary)', textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.1em', marginBottom: 4 }}>
+      <p style={{ fontSize: 11, color: 'var(--text-tertiary)', textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.1em', marginBottom: 4 }}>
         {group}
       </p>
       <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
@@ -196,7 +196,7 @@ function GroupRow({ group, results, selected, onSelect }: {
             >
               {muscle.name}
               {tier > 0 && (
-                <span style={{ marginLeft: 3, fontSize: 10 }}>{result!.rank.icon}</span>
+                <span style={{ marginLeft: 3, fontSize: 11 }}>{result!.rank.icon}</span>
               )}
             </button>
           )
@@ -229,7 +229,7 @@ function WeakLinksCard({ warnings }: { warnings: ReturnType<typeof detectImbalan
                 {w.direction} lags by {w.delta} tiers
               </p>
             </div>
-            <span style={{ fontSize: 10, color: 'var(--text-disabled)', flexShrink: 0, fontFamily: 'var(--font-mono)' }}>
+            <span style={{ fontSize: 11, color: 'var(--text-disabled)', flexShrink: 0, fontFamily: 'var(--font-mono)' }}>
               Rk {Math.min(w.aTier, w.bTier)}
             </span>
           </div>
@@ -252,7 +252,7 @@ function RankDropdown() {
         borderBottom: '1px solid var(--border-subtle)', userSelect: 'none',
       }}>
         <span>Rank Tiers</span>
-        <span style={{ fontSize: 10, color: 'var(--text-tertiary)', display: 'inline-flex', alignItems: 'center', gap: 3 }}><ChevronIcon size={11} color="var(--text-tertiary)" /> tap to expand</span>
+        <span style={{ fontSize: 11, color: 'var(--text-tertiary)', display: 'inline-flex', alignItems: 'center', gap: 3 }}><ChevronIcon size={11} color="var(--text-tertiary)" /> tap to expand</span>
       </summary>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4, paddingTop: 10 }}>
         {ranked.map(rank => {
@@ -319,7 +319,7 @@ function SQMedal({ sq, topRank, rankedCount, setCount }: {
           {sq}
         </span>
         <span style={{
-          fontSize: 8, color: fill, opacity: 0.7,
+          fontSize: 11, color: fill, opacity: 0.7,
           letterSpacing: '0.14em', fontFamily: 'var(--font-mono)',
         }}>
           SQ

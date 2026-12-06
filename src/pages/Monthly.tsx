@@ -187,8 +187,8 @@ export function MonthlyContent() {
                   <div key={h.label} className="card-animate rounded-xl p-3" style={{ background: 'var(--surface-1)', border: h.accent ? '1px solid var(--accent)' : '1px solid var(--border-default)', boxShadow: 'var(--shadow-sm)' }}>
                     <div style={{ marginBottom: 4 }}>{h.icon}</div>
                     <p style={{ color: 'var(--accent)', fontSize: 20, fontWeight: 700, lineHeight: 1 }}>{h.value}</p>
-                    <p style={{ color: 'var(--text-muted)', fontSize: 10, marginTop: 2 }}>{h.label}</p>
-                    {h.sub && <p style={{ color: 'var(--text-tertiary)', fontSize: 9, marginTop: 1 }}>{h.sub}</p>}
+                    <p style={{ color: 'var(--text-muted)', fontSize: 11, marginTop: 2 }}>{h.label}</p>
+                    {h.sub && <p style={{ color: 'var(--text-tertiary)', fontSize: 11, marginTop: 1 }}>{h.sub}</p>}
                   </div>
                 ))}
               </div>

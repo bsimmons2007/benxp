@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { animate } from 'animejs'
+import { animate } from '../../lib/motion'
 import { Link } from 'react-router-dom'
 import { useCountUp } from '../../hooks/useCountUp'
 import { useStore } from '../../store/useStore'
@@ -147,7 +147,7 @@ export function StatWidget({ label, value, unit, trendDir, delta, to, color, edi
         willChange: 'transform',
       }}
     >
-      <p style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', letterSpacing: '0.01em', marginBottom: 5 }}>
+      <p style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', letterSpacing: '0.01em', marginBottom: 5 }}>
         {label}
       </p>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 3, lineHeight: 1 }}>
@@ -156,9 +156,9 @@ export function StatWidget({ label, value, unit, trendDir, delta, to, color, edi
         </span>
         {trendDir && trendDir !== 'flat' && <TrendArrow direction={trendDir} />}
       </div>
-      {unit && <p style={{ fontSize: 9, fontWeight: 600, color: 'var(--text-dim)', textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.10em', marginTop: 2 }}>{unit}</p>}
+      {unit && <p style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-dim)', textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.10em', marginTop: 2 }}>{unit}</p>}
       {delta != null && (
-        <p style={{ fontSize: 10, color: delta > 0 ? 'var(--green)' : 'var(--red)', marginTop: 4, display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+        <p style={{ fontSize: 11, color: delta > 0 ? 'var(--green)' : 'var(--red)', marginTop: 4, display: 'inline-flex', alignItems: 'center', gap: 2 }}>
           {delta > 0
             ? <><ArrowUpIcon size={10} color="var(--green)" /> {delta} lbs</>
             : <><ArrowDownIcon size={10} color="var(--red)" /> {Math.abs(delta)} lbs</>}

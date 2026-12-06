@@ -162,7 +162,7 @@ export function LevelUpOverlay() {
         {/* "level up your life" tagline at bottom */}
         <p style={{
           position: 'absolute', bottom: 44,
-          fontSize: 10, letterSpacing: '0.22em', textTransform: 'uppercase',
+          fontSize: 11, letterSpacing: '0.22em', textTransform: 'uppercase',
           color: 'var(--text-tertiary)',
           animation: 'bossTextIn 0.5s ease 2.2s both',
           opacity: 0,

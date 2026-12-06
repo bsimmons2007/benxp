@@ -296,12 +296,13 @@ export function Water() {
 
           {/* Goal tile — tap to edit */}
           <button
+            aria-label={`Daily goal ${goalOz} ounces. Tap to edit`}
             onClick={() => { setGoalInput(String(goalOz)); setEditingGoal(true) }}
             className="rounded-xl p-3 text-center"
             style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)', cursor: 'pointer' }}
           >
             <p style={{ fontSize: 20, fontWeight: 700, color: 'var(--accent)', fontFamily: 'var(--font-mono)', lineHeight: 1 }}>{goalOz}<span style={{ fontSize: 11, fontWeight: 400, color: 'var(--text-tertiary)', marginLeft: 1 }}>oz</span></p>
-            <p className="section-label mt-1">Goal</p>
+            <p className="section-label mt-1" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>Goal <EditIcon size={11} color="var(--text-muted)" /></p>
           </button>
 
           <div className="rounded-xl p-3 text-center" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)' }}>

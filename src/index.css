@@ -598,3 +598,13 @@ input:focus, select:focus, textarea:focus {
 }
 
 [role="dialog"]:focus { outline: none; }
+
+/* Small square icon buttons keep their look but get a 44px-ish hit area. */
+button[style*="width: 28px"][style*="height: 28px"],
+button[style*="width: 30px"][style*="height: 30px"],
+button[style*="width: 32px"][style*="height: 32px"],
+button[style*="width: 36px"][style*="height: 36px"] { position: relative; }
+button[style*="width: 28px"][style*="height: 28px"]::after,
+button[style*="width: 30px"][style*="height: 30px"]::after,
+button[style*="width: 32px"][style*="height: 32px"]::after,
+button[style*="width: 36px"][style*="height: 36px"]::after { content: ''; position: absolute; inset: -8px; }

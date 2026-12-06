@@ -93,7 +93,7 @@ export function BottomNav() {
             }}>
               <tab.Icon size={20} />
             </span>
-            <span style={{ fontSize: 9, fontWeight: isActive ? 700 : 500, letterSpacing: '0.02em', lineHeight: 1 }}>{tab.label}</span>
+            <span style={{ fontSize: 11, fontWeight: isActive ? 700 : 500, letterSpacing: '0.02em', lineHeight: 1, maxWidth: 64, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tab.label}</span>
           </NavLink>
         )
       }) : tabs.map((tab) => (
@@ -123,7 +123,7 @@ export function BottomNav() {
                   : <SectionIcon sectionKey={tab.iconKey} size={20} />
                 }
               </span>
-              <span style={{ fontSize: 9, fontWeight: isActive ? 700 : 500, letterSpacing: '0.02em', lineHeight: 1 }}>
+              <span style={{ fontSize: 11, fontWeight: isActive ? 700 : 500, letterSpacing: '0.02em', lineHeight: 1, maxWidth: 64, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {tab.label}
               </span>
             </>

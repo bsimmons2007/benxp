@@ -327,7 +327,7 @@ export function Login() {
 
         {/* Feature grid */}
         <div style={{ position: 'relative', zIndex: 1 }}>
-          <p style={{ color: 'rgba(243,239,230,0.45)', fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase', fontFamily: 'var(--font-mono)', fontWeight: 700, marginBottom: 20 }}>
+          <p style={{ color: 'rgba(243,239,230,0.45)', fontSize: 11, letterSpacing: '0.14em', textTransform: 'uppercase', fontFamily: 'var(--font-mono)', fontWeight: 700, marginBottom: 20 }}>
             Everything you track
           </p>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px 32px', marginBottom: 32 }}>
@@ -343,7 +343,7 @@ export function Login() {
                 <span style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>{f.icon}</span>
                 <span>
                   <p style={{ color: 'rgba(243,239,230,0.85)', fontSize: 13, fontWeight: 600, margin: 0, lineHeight: 1.2 }}>{f.label}</p>
-                  <p style={{ color: 'rgba(243,239,230,0.4)', fontSize: 10, margin: '2px 0 0', lineHeight: 1 }}>{f.sub}</p>
+                  <p style={{ color: 'rgba(243,239,230,0.4)', fontSize: 11, margin: '2px 0 0', lineHeight: 1 }}>{f.sub}</p>
                 </span>
               </div>
             ))}
@@ -599,7 +599,7 @@ export function Login() {
                         }} />
                       ))}
                     </div>
-                    <p style={{ color: pwColors[pwStrength], fontSize: 10, marginTop: 3 }}>{pwLabels[pwStrength]}</p>
+                    <p style={{ color: pwColors[pwStrength], fontSize: 11, marginTop: 3 }}>{pwLabels[pwStrength]}</p>
                   </div>
                 )}
               </div>
@@ -801,7 +801,7 @@ export function Login() {
           </div>
 
           {/* Version number */}
-          <p style={{ textAlign: 'center', marginTop: 16, color: 'var(--text-muted)', fontSize: 10, opacity: 0.5 }}>v2.1</p>
+          <p style={{ textAlign: 'center', marginTop: 16, color: 'var(--text-muted)', fontSize: 11, opacity: 0.5 }}>v2.1</p>
         </div>
       </div>
     </div>

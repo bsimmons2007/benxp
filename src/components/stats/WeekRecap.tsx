@@ -72,14 +72,14 @@ export function WeekRecap() {
           const delta = v != null && p != null ? Math.round((v - p) * 10) / 10 : null
           return (
             <div key={row.key}>
-              <p style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)' }}>{row.label}</p>
+              <p style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)' }}>{row.label}</p>
               <p className="font-mono" style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.2 }}>
                 {v ?? '-'}
                 {v != null && row.max && <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>/{row.max}</span>}
                 {v != null && row.unit && <span style={{ fontSize: 11, color: 'var(--text-muted)', marginLeft: 3 }}>{row.unit}</span>}
               </p>
               {delta != null && delta !== 0 && (
-                <p className="font-mono" style={{ fontSize: 10, display: 'inline-flex', alignItems: 'center', gap: 2, color: delta > 0 ? 'var(--green)' : 'var(--red)' }}>
+                <p className="font-mono" style={{ fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 2, color: delta > 0 ? 'var(--green)' : 'var(--red)' }}>
                   {delta > 0 ? <ArrowUpIcon size={10} color="var(--green)" /> : <ArrowDownIcon size={10} color="var(--red)" />}
                   {Math.abs(delta)}
                 </p>

@@ -255,8 +255,8 @@ export function Hiking() {
               <ResponsiveContainer width="100%" height={140}>
                 <BarChart data={chartData} barSize={24}>
                   <CartesianGrid strokeDasharray="3 6" stroke="var(--border-subtle)" vertical={false} />
-                  <XAxis dataKey="month" tick={{ fill: 'var(--text-tertiary)', fontSize: 10 }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fill: 'var(--text-tertiary)', fontSize: 9 }} axisLine={false} tickLine={false} width={28} />
+                  <XAxis dataKey="month" tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} width={28} />
                   <Tooltip contentStyle={ttStyle} formatter={(v: number) => [`${v} mi`, 'Miles']} />
                   <Bar dataKey="miles" fill="var(--accent)" fillOpacity={0.8} radius={[4, 4, 0, 0]} />
                 </BarChart>

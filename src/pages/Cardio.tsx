@@ -4,6 +4,7 @@ import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceL
 import { TopBar } from '../components/layout/TopBar'
 import { PageWrapper } from '../components/layout/PageWrapper'
 import { Card } from '../components/ui/Card'
+import { DetailsToggle } from '../components/ui/DetailsToggle'
 import { Input } from '../components/ui/Input'
 import { Button } from '../components/ui/Button'
 import { Toast } from '../components/ui/Toast'
@@ -90,6 +91,7 @@ function LogCardioPanel({ onLogged }: { onLogged: () => void }) {
   const [open, setOpen] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const [unusualOk, setUnusualOk] = useState('')
+  const [more, setMore] = useState(false)
   const [undo, setUndo]   = useState<(() => void) | null>(null)
   const refreshXP             = useStore(s => s.refreshXP)
   const refreshActivity       = useStore(s => s.refreshActivity)
@@ -174,7 +176,6 @@ function LogCardioPanel({ onLogged }: { onLogged: () => void }) {
         <div className="mt-3 rounded-xl p-4 pop-in" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)' }}>
           <FirstUseTip formKey="cardio" tip="Each activity has its own XP rate — runs earn more than walks. Log duration to track pace. Each mile brings you closer to your next level." />
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-            <Input label="Date" type="date" {...register('date', { required: true })} />
             <div className="flex flex-col gap-1">
               <label className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>Activity</label>
               <div className="grid grid-cols-5 gap-2">
@@ -185,14 +186,14 @@ function LogCardioPanel({ onLogged }: { onLogged: () => void }) {
                       key={a.key}
                       className="flex flex-col items-center gap-1.5 py-2.5 rounded-xl cursor-pointer transition-all"
                       style={{
-                        background: isSelected ? 'var(--accent-subtle, rgba(245,166,35,0.1))' : 'var(--input-bg)',
+                        background: isSelected ? 'var(--accent-subtle)' : 'var(--input-bg)',
                         border: isSelected ? '1.5px solid var(--accent)' : '1px solid var(--border)',
-                        boxShadow: isSelected ? '0 0 0 2px var(--accent-dim, rgba(245,166,35,0.25))' : 'none',
+                        boxShadow: isSelected ? '0 0 0 2px var(--accent-dim)' : 'none',
                       }}
                     >
                       <input type="radio" value={a.key} {...register('activity')} className="sr-only" />
                       <ActivityIconComp activityKey={a.key} size={18} color={isSelected ? 'var(--accent)' : 'var(--text-secondary)'} />
-                      <span style={{ fontSize: 10, color: isSelected ? 'var(--accent)' : 'var(--text-muted)', fontWeight: isSelected ? 700 : 600 }}>{a.label}</span>
+                      <span style={{ fontSize: 11, color: isSelected ? 'var(--accent)' : 'var(--text-muted)', fontWeight: isSelected ? 700 : 600 }}>{a.label}</span>
                     </label>
                   )
                 })}
@@ -202,6 +203,9 @@ function LogCardioPanel({ onLogged }: { onLogged: () => void }) {
               <Input label="Miles" type="number" step="0.01" placeholder="3.1" className="flex-1" {...register('distance', { required: true })} />
               <Input label="Duration (mins)" type="number" placeholder="30" className="flex-1" {...register('duration_mins')} />
             </div>
+            <DetailsToggle label="Add date, splits, notes" open={more} onToggle={() => setMore(m => !m)} />
+            <div className="flex flex-col gap-4" style={{ display: more ? 'flex' : 'none' }}>
+            <Input label="Date" type="date" {...register('date', { required: true })} />
             {isSkate && (
               <Input label="Fastest Mile (min/mi)" type="number" step="0.01" placeholder="5.15" {...register('fastest_mile')} />
             )}
@@ -211,6 +215,7 @@ function LogCardioPanel({ onLogged }: { onLogged: () => void }) {
             {!isSkate && (
               <Input label="Notes (optional)" type="text" placeholder="Morning run…" {...register('notes')} />
             )}
+            </div>
             <Button type="submit" fullWidth loading={isSubmitting} disabled={isSubmitting}>{isSubmitting ? 'Logging…' : 'Log Session'}</Button>
           </form>
         </div>
@@ -478,7 +483,7 @@ export function Cardio() {
               {chartData.map(d => (
                 <div key={d.date} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
                   <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#3b82f6' }} />
-                  <p style={{ fontSize: 10, color: 'var(--text-muted)' }}>{d.miles.toFixed(1)}</p>
+                  <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>{d.miles.toFixed(1)}</p>
                 </div>
               ))}
             </div>
@@ -500,8 +505,8 @@ export function Cardio() {
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 6" stroke="var(--border-subtle)" vertical={false} />
-                <XAxis dataKey="date" tickFormatter={(d: string) => formatDate(d)} tick={{ fill: 'var(--text-tertiary)', fontSize: 9 }} axisLine={false} tickLine={false} />
-                <YAxis domain={[0, (dataMax: number) => Math.ceil(dataMax * 1.25)]} tick={{ fill: 'var(--text-tertiary)', fontSize: 9 }} axisLine={false} tickLine={false} width={30} />
+                <XAxis dataKey="date" tickFormatter={(d: string) => formatDate(d)} tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} />
+                <YAxis domain={[0, (dataMax: number) => Math.ceil(dataMax * 1.25)]} tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} width={30} />
                 <Tooltip
                   contentStyle={CHART_TOOLTIP_STYLE}
                   // eslint-disable-next-line @typescript-eslint/no-explicit-any

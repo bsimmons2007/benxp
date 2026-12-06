@@ -644,7 +644,7 @@ export function Settings() {
                 {notifEnabled && !notifPerm && (
                   <div className="pop-in" style={{
                     margin: '0 0 8px', padding: '10px 12px', borderRadius: 10,
-                    background: 'rgba(245,166,35,0.08)', border: '1px solid rgba(245,166,35,0.25)',
+                    background: 'color-mix(in srgb, var(--accent) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--accent) 25%, transparent)',
                   }}>
                     <p style={{ color: 'var(--accent)', fontSize: 12, lineHeight: 1.5 }}>
                       Notification permission was denied. To enable reminders, allow notifications for this site in your browser settings, then toggle back on.
@@ -1154,7 +1154,7 @@ export function Settings() {
                       letterSpacing: '0.02em',
                     }}>{entry.version}</span>
                     <span style={{
-                      fontSize: 10, fontWeight: 600, padding: '1px 7px', borderRadius: 999,
+                      fontSize: 11, fontWeight: 600, padding: '1px 7px', borderRadius: 999,
                       background: idx === 0
                         ? 'color-mix(in srgb, var(--accent) 14%, transparent)'
                         : 'var(--surface-2)',
@@ -1163,7 +1163,7 @@ export function Settings() {
                     }}>{entry.label}</span>
                     {idx === 0 && (
                       <span style={{
-                        fontSize: 9, fontWeight: 700, padding: '1px 6px', borderRadius: 999,
+                        fontSize: 11, fontWeight: 700, padding: '1px 6px', borderRadius: 999,
                         background: 'var(--accent)', color: 'var(--base-bg)',
                         textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.08em',
                       }}>Current</span>

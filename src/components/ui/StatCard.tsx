@@ -18,7 +18,7 @@ function AnimatedValue({ value, unit }: { value: string | number; unit?: string 
   return (
     <>
       {isNum ? display : value}
-      {unit && <span className="font-normal ml-0.5" style={{ color: 'var(--text-muted)', fontSize: 10 }}>{unit}</span>}
+      {unit && <span className="font-normal ml-0.5" style={{ color: 'var(--text-muted)', fontSize: 11 }}>{unit}</span>}
     </>
   )
 }
@@ -34,7 +34,7 @@ export function StatCard({ label, value, unit, highlight, animate = false }: Sta
           ? <AnimatedValue value={value} unit={unit} />
           : <>
               {value}
-              {unit && <span className="font-normal ml-0.5" style={{ color: 'var(--text-muted)', fontSize: 10 }}>{unit}</span>}
+              {unit && <span className="font-normal ml-0.5" style={{ color: 'var(--text-muted)', fontSize: 11 }}>{unit}</span>}
             </>
         }
       </p>

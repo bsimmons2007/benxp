@@ -148,7 +148,7 @@ function LogBasketballPanel({ onLogged }: { onLogged: () => void }) {
 
             {showShooting && (
               <>
-                <p style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.12em', color: 'var(--text-muted)', textTransform: 'uppercase', fontFamily: 'var(--font-mono)', marginBottom: -8 }}>Shooting</p>
+                <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.12em', color: 'var(--text-muted)', textTransform: 'uppercase', fontFamily: 'var(--font-mono)', marginBottom: -8 }}>Shooting</p>
                 <div className="grid grid-cols-2 gap-3">
                   <Input label="FG Made"       type="number" placeholder="0" {...register('fg_made')} />
                   <Input label="FG Attempted"  type="number" placeholder="0" {...register('fg_attempted')} />
@@ -162,7 +162,7 @@ function LogBasketballPanel({ onLogged }: { onLogged: () => void }) {
 
             {showBox && (
               <>
-                <p style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.12em', color: 'var(--text-muted)', textTransform: 'uppercase', fontFamily: 'var(--font-mono)', marginBottom: -8 }}>Box Score</p>
+                <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.12em', color: 'var(--text-muted)', textTransform: 'uppercase', fontFamily: 'var(--font-mono)', marginBottom: -8 }}>Box Score</p>
                 <div className="grid grid-cols-2 gap-3">
                   <Input label="Points"    type="number" placeholder="0" {...register('points')} />
                   <Input label="Assists"   type="number" placeholder="0" {...register('assists')} />
@@ -191,9 +191,9 @@ function StatPill({ label, value, sub }: { label: string; value: string; sub?: s
       background: 'var(--input-bg)', border: '1px solid var(--border)',
       borderRadius: 12, padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 2,
     }}>
-      <span style={{ fontSize: 10, color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.12em' }}>{label}</span>
+      <span style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.12em' }}>{label}</span>
       <span style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.1 }}>{value}</span>
-      {sub && <span style={{ fontSize: 10, color: 'var(--text-dim)' }}>{sub}</span>}
+      {sub && <span style={{ fontSize: 11, color: 'var(--text-dim)' }}>{sub}</span>}
     </div>
   )
 }
@@ -208,7 +208,7 @@ function TrendChart({ data, dataKey, label, color = 'var(--accent)' }: {
   if (data.length < 2) return null
   return (
     <div style={{ marginBottom: 24 }}>
-      <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 8, textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.12em' }}>{label}</p>
+      <p style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 8, textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.12em' }}>{label}</p>
       <ResponsiveContainer width="100%" height={120}>
         <AreaChart data={data} margin={{ top: 4, right: 4, left: -28, bottom: 0 }}>
           <defs>
@@ -218,8 +218,8 @@ function TrendChart({ data, dataKey, label, color = 'var(--accent)' }: {
             </linearGradient>
           </defs>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--border-faint)" />
-          <XAxis dataKey="label" tick={{ fontSize: 9, fill: 'var(--text-muted)' }} />
-          <YAxis tick={{ fontSize: 9, fill: 'var(--text-muted)' }} domain={[0, 100]} unit="%" />
+          <XAxis dataKey="label" tick={{ fontSize: 11, fill: 'var(--text-muted)' }} />
+          <YAxis tick={{ fontSize: 11, fill: 'var(--text-muted)' }} domain={[0, 100]} unit="%" />
           <Tooltip
             contentStyle={CHART_TOOLTIP_STYLE}
             formatter={(v: unknown) => [`${v}%`, label]}
@@ -269,7 +269,7 @@ function EditBbModal({ session, onClose, onSaved }: { session: BasketballSession
 
   const field = (label: string, key: keyof typeof vals) => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-      <label style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.12em', fontFamily: 'var(--font-mono)', fontWeight: 700 }}>{label}</label>
+      <label style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.12em', fontFamily: 'var(--font-mono)', fontWeight: 700 }}>{label}</label>
       <input
         type="number" value={vals[key]}
         onChange={e => setVals(v => ({ ...v, [key]: e.target.value }))}
@@ -282,24 +282,24 @@ function EditBbModal({ session, onClose, onSaved }: { session: BasketballSession
     <EditModal title={`Edit — ${formatDate(session.date)}`} onClose={onClose} onDelete={del} onSave={save} saving={saving}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <label style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.12em', fontFamily: 'var(--font-mono)', fontWeight: 700 }}>Date</label>
+          <label style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.12em', fontFamily: 'var(--font-mono)', fontWeight: 700 }}>Date</label>
           <input type="date" value={vals.date} onChange={e => setVals(v => ({ ...v, date: e.target.value }))}
             style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', borderRadius: 8, padding: '8px 10px', color: 'var(--text-primary)', fontSize: 14, width: '100%' }} />
         </div>
-        <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.12em' }}>Shooting</p>
+        <p style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.12em' }}>Shooting</p>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
           {field('FG Made', 'fg_made')}{field('FG Attempted', 'fg_attempted')}
           {field('3PT Made', 'three_made')}{field('3PT Attempted', 'three_attempted')}
           {field('FT Made', 'ft_made')}{field('FT Attempted', 'ft_attempted')}
         </div>
-        <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.12em' }}>Box Score</p>
+        <p style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.12em' }}>Box Score</p>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
           {field('Points', 'points')}{field('Assists', 'assists')}
           {field('Rebounds', 'rebounds')}{field('Steals', 'steals')}
           {field('Blocks', 'blocks')}{field('Turnovers', 'turnovers')}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <label style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.12em', fontFamily: 'var(--font-mono)', fontWeight: 700 }}>Notes</label>
+          <label style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.12em', fontFamily: 'var(--font-mono)', fontWeight: 700 }}>Notes</label>
           <input value={vals.notes} onChange={e => setVals(v => ({ ...v, notes: e.target.value }))}
             placeholder="Optional notes…"
             style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', borderRadius: 8, padding: '8px 10px', color: 'var(--text-primary)', fontSize: 14, width: '100%' }} />
@@ -435,7 +435,7 @@ export function Basketball() {
 
             {/* ── Shooting percentages ── */}
             <Card style={{ marginBottom: 16 }}>
-              <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 12, textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.12em' }}>Shooting</p>
+              <p style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 12, textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.12em' }}>Shooting</p>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
                 {[
                   { label: 'FG%',  val: fgPct,   made: totalFGM, att: totalFGA },
@@ -447,7 +447,7 @@ export function Basketball() {
                       {fmt(s.val)}%
                     </div>
                     <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>{s.label}</div>
-                    <div style={{ fontSize: 10, color: 'var(--text-dim)', marginTop: 1 }}>{s.made}/{s.att}</div>
+                    <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 1 }}>{s.made}/{s.att}</div>
                   </div>
                 ))}
               </div>
@@ -455,7 +455,7 @@ export function Basketball() {
 
             {/* ── Box score totals ── */}
             <Card style={{ marginBottom: 16 }}>
-              <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 12, textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.12em' }}>Career Totals</p>
+              <p style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 12, textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.12em' }}>Career Totals</p>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
                 <StatPill label="Points"    value={String(totalPoints)} sub={`${fmt(ppg)} ppg avg`} />
                 <StatPill label="Assists"   value={String(totalAssists)} sub={`${fmt(totalAssists / totalSessions)} apg`} />
@@ -468,7 +468,7 @@ export function Basketball() {
 
             {/* ── Efficiency ── */}
             <Card style={{ marginBottom: 16 }}>
-              <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 12, textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.12em' }}>Efficiency</p>
+              <p style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 12, textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.12em' }}>Efficiency</p>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
                 <StatPill label="Pts / Shot"   value={fmt(ppShot)} sub="scoring efficiency" />
                 <StatPill label="Pts / Game"   value={fmt(ppg)}    sub="rolling avg" />
@@ -480,7 +480,7 @@ export function Basketball() {
               <Card style={{ marginBottom: 16, borderColor: 'var(--accent-dim)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
                   <TrophyIcon size={16} color="var(--accent)" />
-                  <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--accent)', textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.12em' }}>Best Game</p>
+                  <p style={{ fontSize: 11, fontWeight: 700, color: 'var(--accent)', textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.12em' }}>Best Game</p>
                   <span style={{ fontSize: 11, color: 'var(--text-dim)', marginLeft: 'auto' }}>{formatDate(best.date)}</span>
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, textAlign: 'center' }}>
@@ -496,7 +496,7 @@ export function Basketball() {
                   ].map(s => (
                     <div key={s.l}>
                       <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)' }}>{s.v}</div>
-                      <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>{s.l}</div>
+                      <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{s.l}</div>
                     </div>
                   ))}
                 </div>
@@ -523,7 +523,7 @@ export function Basketball() {
               <Card style={{ marginBottom: 16 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
                   <TrendingIcon size={16} color="var(--text-secondary)" />
-                  <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.12em' }}>Trends</p>
+                  <p style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.12em' }}>Trends</p>
                 </div>
                 <TrendChart data={fgTrend}   dataKey="fg"    label="FG% trend"   color="var(--accent)" />
                 <TrendChart data={threeTrend} dataKey="three" label="3PT% trend"  color="var(--chart-alt)" />
@@ -534,8 +534,8 @@ export function Basketball() {
                 <ResponsiveContainer width="100%" height={100}>
                   <BarChart data={shotVolume} margin={{ top: 4, right: 4, left: -28, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--border-faint)" />
-                    <XAxis dataKey="label" tick={{ fontSize: 9, fill: 'var(--text-muted)' }} />
-                    <YAxis tick={{ fontSize: 9, fill: 'var(--text-muted)' }} />
+                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: 'var(--text-muted)' }} />
+                    <YAxis tick={{ fontSize: 11, fill: 'var(--text-muted)' }} />
                     <Tooltip
                       contentStyle={CHART_TOOLTIP_STYLE}
                       formatter={(v: number) => [v, 'FGA']}
@@ -552,7 +552,7 @@ export function Basketball() {
 
             {/* ── Session history ── */}
             <Card>
-              <p style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 12, textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.12em' }}>Session History</p>
+              <p style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 12, textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.12em' }}>Session History</p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {sessions.slice(0, visible).map(s => (
                   <div key={s.id} style={{
@@ -582,7 +582,7 @@ export function Basketball() {
                       ].map(stat => (
                         <div key={stat.l} style={{ textAlign: 'center' }}>
                           <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>{stat.v}</div>
-                          <div style={{ fontSize: 9, color: 'var(--text-dim)', textTransform: 'uppercase', fontFamily: 'var(--font-mono)' }}>{stat.l}</div>
+                          <div style={{ fontSize: 11, color: 'var(--text-dim)', textTransform: 'uppercase', fontFamily: 'var(--font-mono)' }}>{stat.l}</div>
                         </div>
                       ))}
                     </div>

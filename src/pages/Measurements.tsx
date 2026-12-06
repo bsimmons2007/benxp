@@ -118,12 +118,12 @@ function SnapshotStat({
   const delta = prev != null ? latest - prev : null
   return (
     <div className="flex flex-col">
-      <p style={{ color: 'var(--text-tertiary)', fontSize: 10, marginBottom: 2 }}>{label}</p>
+      <p style={{ color: 'var(--text-tertiary)', fontSize: 11, marginBottom: 2 }}>{label}</p>
       <p className="font-bold" style={{ color: 'var(--accent)', fontSize: 16 }}>
-        {latest.toFixed(1)}<span style={{ color: 'var(--text-tertiary)', fontSize: 10, marginLeft: 2 }}>{unit}</span>
+        {latest.toFixed(1)}<span style={{ color: 'var(--text-tertiary)', fontSize: 11, marginLeft: 2 }}>{unit}</span>
       </p>
       {delta != null && (
-        <p style={{ fontSize: 10, color: delta < 0 ? '#4ade80' : delta > 0 ? '#f87171' : 'var(--text-muted)', marginTop: 1 }}>
+        <p style={{ fontSize: 11, color: delta < 0 ? '#4ade80' : delta > 0 ? '#f87171' : 'var(--text-muted)', marginTop: 1 }}>
           {delta > 0 ? '+' : ''}{delta.toFixed(1)}
         </p>
       )}
@@ -381,7 +381,7 @@ export function Measurements() {
                         <span key={f.key} style={{ color: 'var(--text-muted)', fontSize: 12 }}>
                           <span style={{ color: 'var(--text-secondary)' }}>{f.label} </span>
                           <span style={{ color: 'var(--accent)', fontWeight: 700 }}>{(row[f.key] as number).toFixed(1)}</span>
-                          <span style={{ color: 'var(--text-tertiary)', fontSize: 10 }}>{f.unit}</span>
+                          <span style={{ color: 'var(--text-tertiary)', fontSize: 11 }}>{f.unit}</span>
                         </span>
                       ))}
                   </div>

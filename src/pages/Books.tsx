@@ -240,7 +240,7 @@ function MarkFinishedModal({ book, onClose, onSaved }: { book: Book; onClose: ()
   return (
     <EditModal title={`Finished: ${book.title}`} onClose={onClose} onSave={save} saving={saving}>
       <div className="flex flex-col gap-4">
-        <div className="px-3 py-2 rounded-lg text-center" style={{ background: 'rgba(245,166,35,0.1)', border: '1px solid rgba(245,166,35,0.3)' }}>
+        <div className="px-3 py-2 rounded-lg text-center" style={{ background: 'color-mix(in srgb, var(--accent) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--accent) 30%, transparent)' }}>
           <p style={{ color: 'var(--accent)', fontSize: 13 }}>+{XP_RATES.book_finished} XP on save</p>
         </div>
         <Input label="Date Finished" type="date" value={date} onChange={e => setDate(e.target.value)} />

@@ -59,7 +59,7 @@ export function XPCoins({ xp }: { xp: number }) {
             border: '1.5px solid #f5a623',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontSize: 7, fontWeight: 900, color: '#78350f',
-            boxShadow: '0 2px 8px rgba(245,166,35,0.45)',
+            boxShadow: '0 2px 8px color-mix(in srgb, var(--accent) 45%, transparent)',
             flexShrink: 0, userSelect: 'none', opacity: 0,
           }}
         >

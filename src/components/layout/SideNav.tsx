@@ -41,7 +41,7 @@ function DesktopNavItem({ to, label, iconKey, active }: { to: string; label: str
         className="sidenav-icon-btn"
         style={({ isActive: a }) => { const isActive = active ?? a; return {
           color:      isActive ? 'var(--accent)' : 'var(--text-secondary)',
-          background: isActive ? 'var(--accent-subtle, rgba(245,166,35,0.1))' : 'transparent',
+          background: isActive ? 'var(--accent-subtle)' : 'transparent',
         } }}
       >
         {({ isActive: a }) => (
@@ -56,7 +56,7 @@ function DesktopNavItem({ to, label, iconKey, active }: { to: string; label: str
 const mobileLink = (isActive: boolean): React.CSSProperties => ({
   display: 'flex', alignItems: 'center', gap: 10,
   padding: '8px 12px', borderRadius: 10, textDecoration: 'none',
-  background: isActive ? 'var(--accent-subtle, rgba(245,166,35,0.1))' : 'transparent',
+  background: isActive ? 'var(--accent-subtle)' : 'transparent',
   color: isActive ? 'var(--accent)' : 'var(--text-secondary)',
   fontWeight: isActive ? 600 : 400, fontSize: 13,
   transition: 'background 0.15s ease',
@@ -163,7 +163,7 @@ export function SideNav() {
             className="sidenav-icon-btn"
             style={({ isActive }) => ({
               color:      isActive ? 'var(--accent)' : 'var(--text-secondary)',
-              background: isActive ? 'var(--accent-subtle, rgba(245,166,35,0.1))' : 'transparent',
+              background: isActive ? 'var(--accent-subtle)' : 'transparent',
             })}
           >
             {({ isActive }) => (

@@ -367,7 +367,7 @@ export function Leaderboard() {
                       <div className="flex-1 min-w-0">
                         <p className="font-semibold text-sm truncate" style={{ color: isMe ? 'var(--accent)' : 'var(--text-primary)' }}>
                           {p.display_name}
-                          {isMe && <span style={{ marginLeft: 6, fontSize: 10, background: 'var(--accent)', color: 'var(--base-bg)', padding: '1px 5px', borderRadius: 4 }}>YOU</span>}
+                          {isMe && <span style={{ marginLeft: 6, fontSize: 11, background: 'var(--accent)', color: 'var(--base-bg)', padding: '1px 5px', borderRadius: 4 }}>YOU</span>}
                         </p>
                         <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
                           Lv.{p.level} · {getLevelTitle(p.level)}

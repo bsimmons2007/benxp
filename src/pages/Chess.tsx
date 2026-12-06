@@ -357,12 +357,12 @@ export function Chess() {
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 6" stroke="var(--border-subtle)" vertical={false} />
-                <XAxis dataKey="label" tick={{ fill: 'var(--text-tertiary)', fontSize: 10 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fill: 'var(--text-tertiary)', fontSize: 9 }} axisLine={false} tickLine={false} width={36}
+                <XAxis dataKey="label" tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} width={36}
                   domain={['auto', 'auto']} />
                 {peakRating && (
                   <ReferenceLine y={peakRating} stroke="color-mix(in srgb, var(--warning) 40%, transparent)" strokeDasharray="4 4"
-                    label={{ value: 'Peak', fill: 'var(--warning)', fontSize: 9, position: 'insideTopRight' }} />
+                    label={{ value: 'Peak', fill: 'var(--warning)', fontSize: 11, position: 'insideTopRight' }} />
                 )}
                 <Tooltip contentStyle={ttStyle} formatter={(v: number) => [v, 'Rating']} />
                 <Area
@@ -394,7 +394,7 @@ export function Chess() {
                 <p style={{ color: 'var(--text-primary)', fontSize: 13, fontWeight: 600 }}>
                   {formatDate(g.date)}
                   <span style={{ marginLeft: 8, fontSize: 11, color: 'var(--text-muted)' }}>{g.time_control}</span>
-                  {g.color && <span style={{ marginLeft: 6, fontSize: 10, color: 'var(--text-secondary)', background: 'var(--surface-2)', padding: '1px 5px', borderRadius: 4 }}>{g.color}</span>}
+                  {g.color && <span style={{ marginLeft: 6, fontSize: 11, color: 'var(--text-secondary)', background: 'var(--surface-2)', padding: '1px 5px', borderRadius: 4 }}>{g.color}</span>}
                 </p>
                 {g.opening && <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 1 }}>{g.opening}</p>}
                 {g.opponent && <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 1 }}>vs {g.opponent}</p>}

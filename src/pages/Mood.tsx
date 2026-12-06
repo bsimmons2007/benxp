@@ -1,11 +1,12 @@
 ﻿import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useForm, type UseFormRegister } from 'react-hook-form'
-import { animate } from 'animejs'
+import { animate } from '../lib/motion'
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
 import { TopBar } from '../components/layout/TopBar'
 import { PageWrapper } from '../components/layout/PageWrapper'
 import { Card } from '../components/ui/Card'
+import { DetailsToggle } from '../components/ui/DetailsToggle'
 import { Input } from '../components/ui/Input'
 import { Button } from '../components/ui/Button'
 import { Toast } from '../components/ui/Toast'
@@ -103,6 +104,7 @@ export function Mood() {
   const [saving,       setSaving]       = useState(false)
   const [chartLoading, setChartLoading] = useState(true)
   const [loadError,    setLoadError]    = useState(false)
+  const [more,         setMore]         = useState(false)
   const [visibleLines, setVisibleLines] = useState({ mood: true, energy: true, stress: true })
   const refreshXP       = useStore(s => s.refreshXP)
   const refreshActivity = useStore(s => s.refreshActivity)
@@ -237,7 +239,7 @@ export function Mood() {
               {chartData.map(d => (
                 <div key={d.date} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
                   <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#f472b6' }} />
-                  <p style={{ fontSize: 10, color: 'var(--text-muted)' }}>{d.mood}</p>
+                  <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>{d.mood}</p>
                 </div>
               ))}
             </div>
@@ -269,10 +271,10 @@ export function Mood() {
                 <XAxis
                   dataKey="date"
                   tickFormatter={(d: string) => formatDate(d)}
-                  tick={{ fill: 'var(--text-tertiary)', fontSize: 8 }}
+                  tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }}
                   axisLine={false} tickLine={false}
                 />
-                <YAxis domain={[1, 10]} tick={{ fill: 'var(--text-tertiary)', fontSize: 9 }} axisLine={false} tickLine={false} width={20} />
+                <YAxis domain={[1, 10]} tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} width={20} />
                 <Tooltip
                   contentStyle={CHART_TOOLTIP_STYLE}
                   labelFormatter={(l: unknown) => typeof l === 'string' ? formatDateTooltip(l) : String(l)}
@@ -301,7 +303,7 @@ export function Mood() {
                   }}
                 >
                   <span style={{ display: 'inline-block', width: 20, height: 2, background: color, borderRadius: 1 }} />
-                  <span style={{ fontSize: 10, color, fontWeight: 600 }}>{label}</span>
+                  <span style={{ fontSize: 11, color, fontWeight: 600 }}>{label}</span>
                 </button>
               ))}
             </div>
@@ -333,12 +335,13 @@ export function Mood() {
 
           <div style={{ padding: '12px 18px 18px' }}>
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-            <Input label="Date" type="date" {...register('date', { required: true })} />
-
             <SliderRow label="Mood"   name="mood"   val={moodVal}                                  color="var(--accent)" register={register} />
-            <SliderRow label="Energy" name="energy" val={energyVal}                                color="#4ade80"       register={register} />
-            <SliderRow label="Stress" name="stress" val={parseInt(watch('stress') ?? '5')}         color="#f87171"       register={register} />
+            <SliderRow label="Energy" name="energy" val={energyVal}                                color="var(--green)"   register={register} />
+            <SliderRow label="Stress" name="stress" val={parseInt(watch('stress') ?? '5')}         color="var(--red)"     register={register} />
 
+            <DetailsToggle label="Add date, activities, notes" open={more} onToggle={() => setMore(m => !m)} />
+            <div className="flex flex-col gap-4" style={{ display: more ? 'flex' : 'none' }}>
+            <Input label="Date" type="date" {...register('date', { required: true })} />
             <Input label="Activities" type="text" placeholder="Gym, reading, skating…" {...register('activities')} />
             <div className="flex flex-col gap-1">
               <label style={{ color: 'var(--text-secondary)', fontSize: 15, fontWeight: 500 }}>
@@ -351,6 +354,7 @@ export function Mood() {
                 style={{ background: 'var(--surface-2)', border: '1px solid var(--border-default)', fontSize: 14, color: 'var(--text-primary)' }}
                 placeholder="How was today?"
               />
+            </div>
             </div>
             <Button type="submit" fullWidth loading={isSubmitting} disabled={isSubmitting}>
               {isSubmitting ? 'Logging…' : 'Log Check-in'}
