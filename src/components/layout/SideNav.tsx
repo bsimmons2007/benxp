@@ -5,6 +5,8 @@ import { useStore } from '../../store/useStore'
 import { useNavStore } from '../../store/useNavStore'
 import { getLevelTitle } from '../../lib/xp'
 import { SectionIcon, HomeIcon, PersonIcon, TargetIcon, CalendarIcon, DotsIcon, SettingsIcon } from '../ui/Icon'
+import { loadNavLayout, groupForPath } from '../../lib/navGroups'
+import { DumbbellIcon, MoonIcon, TrendingIcon } from '../ui/Icon'
 import { Mark } from '../brand/Mark'
 import { Wordmark } from '../brand/Wordmark'
 
@@ -22,10 +24,14 @@ function NavIcon({ iconKey, color, size = 18 }: { iconKey: string; color: string
   if (iconKey === '__target')   return <TargetIcon   size={size} color={color} />
   if (iconKey === '__calendar') return <CalendarIcon size={size} color={color} />
   if (iconKey === '__more')     return <DotsIcon     size={size} color={color} />
+  if (iconKey === '__train')    return <DumbbellIcon size={size} color={color} />
+  if (iconKey === '__life')     return <MoonIcon     size={size} color={color} />
+  if (iconKey === '__stats')    return <TrendingIcon size={size} color={color} />
+  if (iconKey === '__you')      return <PersonIcon   size={size} color={color} />
   return <SectionIcon sectionKey={iconKey} size={size} color={color} />
 }
 
-function DesktopNavItem({ to, label, iconKey }: { to: string; label: string; iconKey: string }) {
+function DesktopNavItem({ to, label, iconKey, active }: { to: string; label: string; iconKey: string; active?: boolean }) {
   return (
     <div className="sidenav-item">
       <NavLink
@@ -33,13 +39,13 @@ function DesktopNavItem({ to, label, iconKey }: { to: string; label: string; ico
         end={to === '/'}
         aria-label={label}
         className="sidenav-icon-btn"
-        style={({ isActive }) => ({
+        style={({ isActive: a }) => { const isActive = active ?? a; return {
           color:      isActive ? 'var(--accent)' : 'var(--text-secondary)',
           background: isActive ? 'var(--accent-subtle, rgba(245,166,35,0.1))' : 'transparent',
-        })}
+        } }}
       >
-        {({ isActive }) => (
-          <NavIcon iconKey={iconKey} color={isActive ? 'var(--accent)' : 'var(--text-secondary)'} />
+        {({ isActive: a }) => (
+          <NavIcon iconKey={iconKey} color={(active ?? a) ? 'var(--accent)' : 'var(--text-secondary)'} />
         )}
       </NavLink>
       <span className="sidenav-flyout">{label}</span>
@@ -61,6 +67,7 @@ export function SideNav() {
   const location   = useLocation()
   const [order,  setOrder]  = useState(() => loadSectionOrder())
   const [hidden, setHidden] = useState(() => loadHiddenSections())
+  const [layout, setLayout] = useState(() => loadNavLayout())
   const { level, progress } = useStore()
   const isOpen   = useNavStore(s => s.navOpen)
   const closeNav = useNavStore(s => s.closeNav)
@@ -69,6 +76,7 @@ export function SideNav() {
     function onUpdate() {
       setOrder(loadSectionOrder())
       setHidden(loadHiddenSections())
+      setLayout(loadNavLayout())
     }
     window.addEventListener('sections-updated', onUpdate)
     window.addEventListener('prefs-hydrated', onUpdate)
@@ -86,12 +94,21 @@ export function SideNav() {
     return () => document.removeEventListener('keydown', onKey)
   }, [closeNav])
 
-  const mainTabs = [
+  const v2 = layout === 'v2'
+  const activeGroup = groupForPath(location.pathname)
+  const mainTabs: { to: string; label: string; iconKey: string; active?: boolean }[] = v2 ? [
+    { to: '/',      label: 'Home',  iconKey: '__home',  active: activeGroup === 'home' },
+    { to: '/train', label: 'Train', iconKey: '__train', active: activeGroup === 'train' },
+    { to: '/life',  label: 'Life',  iconKey: '__life',  active: activeGroup === 'life' },
+    { to: '/stats', label: 'Stats', iconKey: '__stats', active: activeGroup === 'stats' },
+    { to: '/you',   label: 'You',   iconKey: '__you',   active: activeGroup === 'you' || activeGroup === 'play' },
+  ] : [
     { to: '/', label: 'Home', iconKey: '__home' },
     ...order.filter(k => !hidden.includes(k)).map(k => ({
       to: SECTION_DEFS[k].path, label: SECTION_DEFS[k].label, iconKey: k,
     })),
   ]
+  const secondary = v2 ? [] : SECONDARY_LINKS
 
   return (
     <>
@@ -128,12 +145,12 @@ export function SideNav() {
         {/* Main nav items */}
         <nav style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, width: '100%' }}>
           {mainTabs.map(tab => (
-            <DesktopNavItem key={tab.to} to={tab.to} label={tab.label} iconKey={tab.iconKey} />
+            <DesktopNavItem key={tab.to} to={tab.to} label={tab.label} iconKey={tab.iconKey} active={tab.active} />
           ))}
 
           <div style={{ height: 1, width: 32, background: 'var(--border-faint)', margin: '6px auto' }} />
 
-          {SECONDARY_LINKS.map(link => (
+          {secondary.map(link => (
             <DesktopNavItem key={link.to} to={link.to} label={link.label} iconKey={link.iconKey} />
           ))}
         </nav>
@@ -206,10 +223,10 @@ export function SideNav() {
         {/* Nav */}
         <nav style={{ display: 'flex', flexDirection: 'column', gap: 2, padding: '12px 12px 8px', flex: 1, overflowY: 'auto' }}>
           {mainTabs.map(tab => (
-            <NavLink key={tab.to} to={tab.to} end={tab.to === '/'} style={({ isActive }) => mobileLink(isActive)}>
-              {({ isActive }) => (
+            <NavLink key={tab.to} to={tab.to} end={tab.to === '/'} style={({ isActive }) => mobileLink(tab.active ?? isActive)}>
+              {({ isActive: a }) => (
                 <>
-                  <NavIcon iconKey={tab.iconKey} color={isActive ? 'var(--accent)' : 'var(--text-secondary)'} size={16} />
+                  <NavIcon iconKey={tab.iconKey} color={(tab.active ?? a) ? 'var(--accent)' : 'var(--text-secondary)'} size={16} />
                   <span>{tab.label}</span>
                 </>
               )}
@@ -218,7 +235,7 @@ export function SideNav() {
 
           <div style={{ height: 1, background: 'var(--border-faint)', margin: '8px 4px' }} />
 
-          {SECONDARY_LINKS.map(link => (
+          {secondary.map(link => (
             <NavLink key={link.to} to={link.to} style={({ isActive }) => mobileLink(isActive)}>
               {({ isActive }) => (
                 <>

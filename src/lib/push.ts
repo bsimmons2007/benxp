@@ -16,13 +16,14 @@ export interface NotificationSettings {
   weekly: boolean        // Monday weekly recap
   meals: boolean         // nutrition reminder if active tracker skipped today
   pr: boolean            // PR encouragement nudge
+  ring: boolean          // daily ring still open in the evening
   quietStart: string     // "HH:MM"
   quietEnd: string       // "HH:MM"
   timezone: string       // IANA tz
 }
 
 const DEFAULT_SETTINGS: NotificationSettings = {
-  evening: true, streak: true, quest: true, weekly: true, meals: true, pr: true,
+  evening: true, streak: true, quest: true, weekly: true, meals: true, pr: true, ring: true,
   quietStart: '22:00', quietEnd: '08:00',
   timezone: (typeof Intl !== 'undefined' && Intl.DateTimeFormat().resolvedOptions().timeZone) || 'America/Chicago',
 }

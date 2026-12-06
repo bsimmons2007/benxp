@@ -108,8 +108,16 @@ A prioritized, grounded audit of the codebase (July 2026) — every item below t
 
 ## Added Dec 2026 (nav/ring redesign follow-ups)
 
-- [ ] **Ring bonus is client-only.** `XP_RATES.ring_day` is added in `fetchXPAndStats` from rawRows; XPHistory totals, the edge-function weekly recap, and leaderboard sync paths don't include it. Effort: M, Impact: 2.
-- [ ] **Settings UI for ring segments.** `ringSegments` pref is honored but has no toggle (users who don't track sleep/water get an unclosable ring). Effort: S, Impact: 3.
-- [ ] **Update tutorial.ts for nav v2.** Spotlights still target `menu-btn`/`log-btn` (top bar) and per-page log buttons; verify each step's `navigateTo` under the new hubs. Effort: S, Impact: 3.
-- [ ] **Desktop SideNav** still uses the classic section list; decide whether it adopts the 5 groups. Effort: M, Impact: 2.
-- [ ] **Ring-closed push nudge** ("Water 40/64, no movement yet") in `send-notifications`. Effort: M, Impact: 3.
+- [x] **Ring bonus is client-only.** (Done Dec 2026: XP History shows ring days, edge function recap/level include them. Leaderboard sync reads store XP so it already includes it.) `XP_RATES.ring_day` is added in `fetchXPAndStats` from rawRows; XPHistory totals, the edge-function weekly recap, and leaderboard sync paths don't include it. Effort: M, Impact: 2.
+- [x] **Settings UI for ring segments.** `ringSegments` pref is honored but has no toggle (users who don't track sleep/water get an unclosable ring). Effort: S, Impact: 3.
+- [x] **Update tutorial.ts for nav v2.** Spotlights still target `menu-btn`/`log-btn` (top bar) and per-page log buttons; verify each step's `navigateTo` under the new hubs. Effort: S, Impact: 3.
+- [x] **Desktop SideNav** (done: follows navLayout) still used the classic section list; decide whether it adopts the 5 groups. Effort: M, Impact: 2.
+- [x] **Ring-closed push nudge** ("Water 40/64, no movement yet") in `send-notifications`. Effort: M, Impact: 3.
+
+## Added Dec 2026 (round 2)
+
+- [x] **Weekly recap card** (`lib/weekRecap.ts`, `WeekRecap`), Stats All tab + Home on Mondays.
+- [x] **Design review fixes** (toast clearance, tap targets, ring row wrapping, popup tokens).
+- [ ] **Deploy the edge function.** `supabase/functions/send-notifications` changed (ring nudge + ring XP): redeploy via dashboard. New `ring` toggle defaults on.
+- [ ] **Extension: XP/level in popup.** Needs the full XP_RATES copy or an RPC; skipped to avoid a fifth copy of XP math. Effort: M, Impact: 1.
+- [ ] **WeekRecap uses a raw div, not `<Card>`** (matches DailyRing's `--surface-1`; Card uses `--card-bg`). Pick one surface token app-wide. Effort: S, Impact: 1.

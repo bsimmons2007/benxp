@@ -5,7 +5,7 @@ const app = document.getElementById('app')
 const toast = document.getElementById('toast')
 let session = null
 let ring = null
-let lastInsert = null
+const undoStack = []
 let toastTimer = null
 
 const SEG = {
@@ -82,23 +82,23 @@ function showToast(msg) {
   document.getElementById('toast-msg').textContent = msg
   toast.hidden = false
   clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => { toast.hidden = true; lastInsert = null }, 5000)
+  toastTimer = setTimeout(() => { toast.hidden = true }, 5000)
 }
 
 async function log(table, row, msg) {
   app.querySelectorAll('button').forEach(b => { b.disabled = true })
   try {
-    lastInsert = await insertRow(session, table, row)
+    undoStack.push(await insertRow(session, table, row))
     showToast(msg)
   } catch { showToast('Could not save. Try again.') }
   await load()
 }
 
 document.getElementById('undo').addEventListener('click', async () => {
-  if (!lastInsert?.id) return
+  const last = undoStack.pop()
+  if (!last?.id) return
   toast.hidden = true
-  try { await deleteRow(session, lastInsert) } catch { /* nothing to undo */ }
-  lastInsert = null
+  try { await deleteRow(session, last) } catch { /* nothing to undo */ }
   await load()
 })
 

@@ -20,7 +20,7 @@ const SEG_META: Record<RingSegment, { label: string; Icon: IconComponent; color:
 
 const chip: React.CSSProperties = {
   padding: '9px 12px', minHeight: 38, borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: 'pointer',
-  background: 'var(--accent-subtle)', border: '1px solid var(--accent-dim)', color: 'var(--accent)',
+  background: 'var(--accent-subtle)', border: '1.5px solid var(--accent-dim)', color: 'var(--accent)',
 }
 
 export function DailyRing() {
@@ -98,7 +98,7 @@ export function DailyRing() {
           <p className="flex items-center gap-1.5" style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 3 }}>
             <FlameIcon size={13} color={current > 0 ? 'var(--accent)' : 'var(--text-disabled)'} />
             <span className="font-mono">{current}</span> day ring streak
-            {best > current && <span className="font-mono" style={{ color: 'var(--text-muted)' }}> · best {best}</span>}
+            {best > current && <span className="font-mono" style={{ color: 'var(--text-muted)' }}> - best {best}</span>}
           </p>
           {t.closed && (
             <p className="font-mono" style={{ fontSize: 11, color: 'var(--green)', marginTop: 4 }}>+{XP_RATES.ring_day} XP bonus earned</p>

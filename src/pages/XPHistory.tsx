@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { supabase } from '../lib/supabase'
 import { XP_RATES } from '../lib/xp'
 import { useXP } from '../hooks/useXP'
+import { useStore } from '../store/useStore'
+import { computeRing, loadRingSegments, RING_START } from '../lib/dailyRing'
 import {
   DumbbellIcon, TrophyIcon, BookIcon, SkateIcon, GamepadIcon, MoonIcon, TargetIcon,
   ActivityIconComp, BasketballIcon, GolfIcon, DiscIcon, MountainIcon, TableTennisIcon,
@@ -370,7 +372,8 @@ function formatDate(iso: string): string {
 }
 
 export function XPHistoryContent() {
-  const [events,       setEvents]       = useState<XPEvent[]>([])
+  const [fetched,      setEvents]       = useState<XPEvent[]>([])
+  const rawRows = useStore(s => s.rawRows)
   const [loading,      setLoading]      = useState(true)
   const [loadError,    setLoadError]    = useState(false)
   const [visibleCount, setVisibleCount] = useState(40)
@@ -392,6 +395,21 @@ export function XPHistoryContent() {
   }
 
   useEffect(() => { load() }, [])
+
+  const events = useMemo(() => {
+    if (!rawRows) return fetched
+    const ring = computeRing(rawRows, '9999-12-31', loadRingSegments()).closedDates
+      .filter(d => d >= RING_START)
+      .map<XPEvent>(date => ({
+        date,
+        label: 'Daily ring closed',
+        icon: <TargetIcon size={18} color="var(--green)" />,
+        xp: XP_RATES.ring_day,
+        key: `ring-${date}`,
+        iconBg: 'color-mix(in srgb, var(--green) 14%, transparent)',
+      }))
+    return [...fetched, ...ring].sort((a, b) => b.date.localeCompare(a.date))
+  }, [fetched, rawRows])
 
   // Group events by date for visual separators (paginated)
   const visibleEvents = events.slice(0, visibleCount)

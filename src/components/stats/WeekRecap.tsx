@@ -43,7 +43,7 @@ export function WeekRecap() {
       <div className="flex items-center justify-between" style={{ marginBottom: 10 }}>
         <div>
           <p style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>{which === 'this' ? 'This week' : 'Last week'}</p>
-          <p className="font-mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>{range(cur)} · vs previous week</p>
+          <p className="font-mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>{range(cur)} - vs previous week</p>
         </div>
         <div className="flex gap-1">
           {(['this', 'last'] as const).map(k => (

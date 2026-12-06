@@ -4,6 +4,7 @@
 // Runs on a cron (see migrations/phase5-cron.sql). On each run it walks every
 // push subscription and, respecting per-type toggles + quiet hours + per-day
 // dedup, may send:
+//   - ring nudge (19-22 local) listing what is still open on the daily ring
 //   - evening reminder (~20:00 local) if nothing logged today
 //   - streak-at-risk if overall streak >= 3 and nothing logged today
 //   - quest expiring within 48h with progress >= 70%
@@ -46,6 +47,7 @@ const XP = {
   sb_game: 15, sb_win: 20,
   pool_game: 10, pool_win: 15, pool_bnr: 25,
   meal: 10, nutrition_full_day: 25,
+  ring_day: 40,
 }
 
 interface Sub {
@@ -60,12 +62,12 @@ interface Sub {
 
 interface Settings {
   evening: boolean; streak: boolean; quest: boolean; weekly: boolean
-  meals: boolean; pr: boolean
+  meals: boolean; pr: boolean; ring: boolean
   quietStart: string; quietEnd: string; timezone: string
 }
 
 const DEFAULT_SETTINGS: Settings = {
-  evening: true, streak: true, quest: true, weekly: true, meals: true, pr: true,
+  evening: true, streak: true, quest: true, weekly: true, meals: true, pr: true, ring: true,
   quietStart: '22:00', quietEnd: '08:00', timezone: 'America/Chicago',
 }
 
@@ -147,6 +149,67 @@ async function overallStreak(userId: string): Promise<number> {
   return count
 }
 
+
+// ── Daily ring (mirrors src/lib/dailyRing.ts) ─────────────────────────
+const RING_START = '2026-12-05'
+const RING_MOVE_TABLES = [
+  'lifting_log', 'cardio_sessions', 'skate_sessions', 'hiking_sessions', 'basketball_sessions',
+  'pickleball_games', 'golf_rounds', 'disc_golf_rounds', 'table_tennis_games', 'pool_games',
+  'volleyball_sessions', 'spikeball_games',
+]
+type RingSeg = 'sleep' | 'water' | 'move'
+
+interface RingData {
+  segments: RingSeg[]
+  sleep: Set<string>
+  water: Map<string, number>
+  move: Set<string>
+}
+
+async function ringData(userId: string, from: string, to: string): Promise<RingData> {
+  const { data: pref } = await admin.from('user_preferences').select('prefs').eq('user_id', userId).maybeSingle()
+  const saved = (pref?.prefs as { ringSegments?: string[] } | null)?.ringSegments
+  const valid = (saved ?? []).filter((s): s is RingSeg => s === 'sleep' || s === 'water' || s === 'move')
+  const segments: RingSeg[] = valid.length ? valid : ['sleep', 'water', 'move']
+
+  const dates = async (table: string, napsOut = false): Promise<string[]> => {
+    const base = admin.from(table).select('date').eq('user_id', userId).gte('date', from).lte('date', to)
+    const { data } = await (napsOut ? base.eq('is_nap', false) : base)
+    return (data ?? []).map((r: { date: string }) => r.date)
+  }
+  const [sleepD, waterRows, ...moves] = await Promise.all([
+    dates('sleep_log', true),
+    admin.from('water_log').select('date, oz').eq('user_id', userId).gte('date', from).lte('date', to).then((r) => r.data ?? []),
+    ...RING_MOVE_TABLES.map((t) => dates(t).catch(() => [] as string[])),
+  ])
+  const water = new Map<string, number>()
+  for (const w of waterRows as { date: string; oz: number }[]) water.set(w.date, (water.get(w.date) ?? 0) + Number(w.oz))
+  return { segments, sleep: new Set(sleepD), water, move: new Set((moves as string[][]).flat()) }
+}
+
+function ringDayDone(d: RingData, date: string): Record<RingSeg, boolean> {
+  return { sleep: d.sleep.has(date), water: (d.water.get(date) ?? 0) >= 64, move: d.move.has(date) }
+}
+
+async function ringClosedDays(userId: string, from: string, to: string): Promise<string[]> {
+  const d = await ringData(userId, from, to)
+  const all = new Set<string>([...d.sleep, ...d.water.keys(), ...d.move])
+  return [...all].filter((date) => {
+    const done = ringDayDone(d, date)
+    return d.segments.every((s) => done[s])
+  })
+}
+
+async function ringGap(userId: string, date: string): Promise<string | null> {
+  const d = await ringData(userId, date, date)
+  const done = ringDayDone(d, date)
+  const missing: string[] = []
+  if (d.segments.includes('sleep') && !done.sleep) missing.push('sleep not logged')
+  if (d.segments.includes('water') && !done.water) missing.push(`water ${Math.round(d.water.get(date) ?? 0)}/64oz`)
+  if (d.segments.includes('move') && !done.move) missing.push('no movement yet')
+  return missing.length ? missing.join(', ') : null
+}
+
 async function weeklyXP(userId: string): Promise<number> {
   const start = new Date(); start.setDate(start.getDate() - 7)
   const s = start.toISOString().slice(0, 10)
@@ -215,6 +278,9 @@ async function weeklyXP(userId: string): Promise<number> {
   xp += Object.values(mealsByDate).reduce((a, c) => a + Math.min(c, 4), 0) * XP.meal
   xp += Object.values(mealsByDate).filter((c) => c >= 3).length * XP.nutrition_full_day
 
+  const ringDays = (await ringClosedDays(userId, s, new Date().toISOString().slice(0, 10))).filter((d) => d >= RING_START)
+  xp += ringDays.length * XP.ring_day
+
   return Math.round(xp)
 }
 
@@ -225,7 +291,7 @@ async function userLevel(userId: string): Promise<number> {
   const a = data as Record<string, number>
   const n = (k: string) => Number(a[k] ?? 0)
   // Full recompute of total XP — mirrors xpFromAggregates in src/lib/xp.ts term for term.
-  const xp = Math.round(
+  const baseXp = Math.round(
     n('set_count') * XP.per_set + n('workout_days') * XP.workout_day +
     n('pr_count') * XP.new_pr + n('book_count') * XP.book +
     n('skate_miles') * XP.skate_mi +
@@ -249,6 +315,8 @@ async function userLevel(userId: string): Promise<number> {
     n('pool_games') * XP.pool_game + n('pool_wins') * XP.pool_win + n('pool_bnr') * XP.pool_bnr +
     n('meals_logged') * XP.meal + n('nutrition_full_days') * XP.nutrition_full_day
   )
+  const ringDone = (await ringClosedDays(userId, RING_START, new Date().toISOString().slice(0, 10))).length
+  const xp = baseXp + ringDone * XP.ring_day
   // calculateLevel() from src/lib/xp.ts — sqrt curve through level 30, flat 8550/level after.
   const CAP_XP = 126150, STEP = 8550
   return xp < CAP_XP ? Math.floor(1 + Math.sqrt(xp / 150)) : 30 + Math.floor((xp - CAP_XP) / STEP)
@@ -391,6 +459,15 @@ Deno.serve(async (req: Request) => {
     // Evening block (19:00–22:00 local): reminder / streak / quest / meals / PR.
     if (hour >= 19 && hour < 22) {
       const loggedToday = await anyActivityOn(sub.user_id, date)
+
+      if (settings.ring && lastSent.ring !== date) {
+        const gap = await ringGap(sub.user_id, date)
+        if (gap) {
+          await send(sub, 'Close your ring', `Still open today: ${gap}.`, '/', 'ring')
+          await markSent(sub, 'ring', date); sent++
+          continue
+        }
+      }
 
       if (!loggedToday && settings.streak && lastSent.streak !== date) {
         const streak = await overallStreak(sub.user_id)
