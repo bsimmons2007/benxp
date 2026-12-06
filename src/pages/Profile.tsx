@@ -687,6 +687,7 @@ export function Profile() {
   const seasonPct = Math.round(seasonProgress(seasonXP) * 100)
   const seasonYear = new Date().getFullYear()
   const { badges, earned, loading }  = useAchievements()
+  const [openCats, setOpenCats] = useState<Set<string>>(new Set())
   const { skills, loading: skillsLoading } = useSkills()
   const userName   = useUserName()
   const stats      = useLifetimeStats()
@@ -987,17 +988,25 @@ export function Profile() {
         ) : (
           byCategory.map(({ cat, label, items, earnedCount }) => (
             <Card key={cat} className="mb-3">
-              <div className="flex items-center justify-between mb-3">
+              <button
+                type="button"
+                onClick={() => setOpenCats(prev => { const n = new Set(prev); if (n.has(cat)) n.delete(cat); else n.add(cat); return n })}
+                aria-expanded={openCats.has(cat)}
+                className="w-full flex items-center justify-between"
+                style={{ minHeight: 44, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+              >
                 <h3 className="font-semibold text-sm" style={{ color: 'var(--text-primary)' }}>{label}</h3>
-                <span style={{ color: earnedCount === items.length ? 'var(--accent)' : 'var(--text-muted)', fontSize: 11 }}>
-                  {earnedCount}/{items.length}
+                <span className="font-mono" style={{ color: earnedCount === items.length ? 'var(--accent)' : 'var(--text-muted)', fontSize: 11 }}>
+                  {earnedCount} of {items.length} earned
                 </span>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {items.map(b => (
-                  <BadgeTile key={b.id} badge={b} />
-                ))}
-              </div>
+              </button>
+              {openCats.has(cat) && (
+                <div className="flex flex-wrap gap-2" style={{ marginTop: 8 }}>
+                  {items.map(b => (
+                    <BadgeTile key={b.id} badge={b} />
+                  ))}
+                </div>
+              )}
             </Card>
           ))
         )}

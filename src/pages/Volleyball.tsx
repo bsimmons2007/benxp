@@ -111,8 +111,8 @@ function LogIndoorPanel({ onLogged }: { onLogged: () => void }) {
       await supabase.from('volleyball_sessions').delete().eq('id', insertedId)
       await refreshXP(); refreshActivity(); onLogged()
     })
-    if (win) { playPR();     setToast(`+${xp} XP — Spike!`) }
-    else      { playXPGain(); setToast(`+${xp} XP — Keep grinding!`) }
+    if (win) { playPR();     setToast(`+${xp} XP · Spike!`) }
+    else      { playXPGain(); setToast(`+${xp} XP · Keep grinding!`) }
     await refreshXP(); refreshActivity()
     reset({ date: today(), sets_won: '', sets_lost: '', aces: '', kills: '', blocks: '', digs: '', assists: '', opponent: '', notes: '' })
     setWin(null); setOpen(false); onLogged()
@@ -201,8 +201,8 @@ function LogSandPanel({ onLogged }: { onLogged: () => void }) {
       await supabase.from('volleyball_sessions').delete().eq('id', insertedId)
       await refreshXP(); refreshActivity(); onLogged()
     })
-    if (win) { playPR();     setToast(`+${xp} XP — Beach winner!`) }
-    else      { playXPGain(); setToast(`+${xp} XP — Keep grinding!`) }
+    if (win) { playPR();     setToast(`+${xp} XP · Beach winner!`) }
+    else      { playXPGain(); setToast(`+${xp} XP · Keep grinding!`) }
     await refreshXP(); refreshActivity()
     reset({ date: today(), my_score: '', opp_score: '', partner: '', opponent: '', notes: '' })
     setWin(null); setOpen(false); onLogged()

@@ -53,7 +53,7 @@ function LogSkatePanel({ onLogged }: { onLogged: () => void }) {
       return
     }
     const xp = Math.round(miles * XP_RATES.skate_per_mile)
-    setToast(`+${xp} XP — Session logged!`)
+    setToast(`+${xp} XP · Session logged!`)
     const insertedId = inserted.id
     setUndo(() => async () => {
       await supabase.from('skate_sessions').delete().eq('id', insertedId)

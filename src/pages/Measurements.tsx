@@ -212,7 +212,7 @@ export function Measurements() {
       setToast('Measurements updated')
       setToastUndo(undefined)
     } else {
-      setToast(`+${XP_RATES.measurement_log} XP — Measurements logged!`)
+      setToast(`+${XP_RATES.measurement_log} XP · Measurements logged!`)
       if (insertedId) {
         const idToDelete = insertedId
         setToastUndo(() => async () => {

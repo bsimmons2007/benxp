@@ -82,7 +82,7 @@ function LogHikingPanel({ onLogged }: { onLogged: () => void }) {
     const elevXP  = Math.floor((elevFt ?? 0) / 500) * XP_RATES.hiking_per_500ft
     const xp = Math.round(milesXP + elevXP)
     playXPGain()
-    setToast(`+${xp} XP — ${miles} mi${elevFt ? ` · ${elevFt.toLocaleString()} ft gain` : ''}`)
+    setToast(`+${xp} XP · ${miles} mi${elevFt ? ` · ${elevFt.toLocaleString()} ft gain` : ''}`)
     const insertedId = inserted.id
     setUndo(() => async () => {
       await supabase.from('hiking_sessions').delete().eq('id', insertedId)

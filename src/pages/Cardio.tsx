@@ -150,7 +150,7 @@ function LogCardioPanel({ onLogged }: { onLogged: () => void }) {
       await supabase.from(insertedTable).delete().eq('id', insertedId)
       await refreshXP(); refreshActivity(); onLogged()
     })
-    setToast(`+${xp} XP — ${label} logged!`)
+    setToast(`+${xp} XP · ${label} logged!`)
     addOptimisticActivity({ type: 'cardio', label: `${miles.toFixed(2)} mi ${label.toLowerCase()}`, date: data.date, icon: data.activity })
     await refreshXP()
     refreshActivity()

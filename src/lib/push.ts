@@ -23,7 +23,7 @@ export interface NotificationSettings {
 }
 
 const DEFAULT_SETTINGS: NotificationSettings = {
-  evening: true, streak: true, quest: true, weekly: true, meals: true, pr: true, ring: true,
+  evening: true, streak: true, quest: true, weekly: true, meals: true, pr: false, ring: true,
   quietStart: '22:00', quietEnd: '08:00',
   timezone: (typeof Intl !== 'undefined' && Intl.DateTimeFormat().resolvedOptions().timeZone) || 'America/Chicago',
 }

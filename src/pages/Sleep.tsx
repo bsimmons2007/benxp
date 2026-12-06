@@ -120,7 +120,7 @@ function LogSleepPanel({ onLogged }: { onLogged: () => void }) {
       await supabase.from('sleep_log').delete().eq('id', insertedId)
       await refreshXP(); refreshActivity(); onLogged()
     })
-    setToast(`+${xp} XP — ${q.label} sleep!`)
+    setToast(`+${xp} XP · ${q.label} sleep!`)
     addOptimisticActivity({ type: 'sleep', label: `${hrs.toFixed(1)}h sleep`, date: data.date, icon: 'sleep' })
     await refreshXP()
     refreshActivity()

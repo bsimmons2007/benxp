@@ -417,7 +417,7 @@ export function Home() {
       '@type': 'WebApplication',
       name: 'YouXP',
       url: 'https://you-xp.com',
-      description: 'Track every gym set, mile run, book finished, and game won. Real life earns real XP — turn your daily habits into a personal RPG.',
+      description: 'Track every gym set, mile run, book finished, and game won. Real life earns real XP · turn your daily habits into a personal RPG.',
       applicationCategory: 'HealthApplication',
       operatingSystem: 'Any',
       logo: 'https://you-xp.com/favicon.svg',
@@ -611,7 +611,7 @@ export function Home() {
         <div className="mb-5">
           <div className="flex items-center justify-between" style={{ marginBottom: 12 }}>
             <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.015em' }}>
-              My Stats
+              My stats
             </p>
             <button
               type="button"
@@ -667,7 +667,7 @@ export function Home() {
         <Card>
           <div className="flex items-center justify-between mb-3">
             <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.015em' }}>
-              Recent Activity
+              Recent activity
             </p>
             <Link to="/progress?tab=history" style={{ fontSize: 11, fontWeight: 600, color: 'var(--accent)' }}>
               See all

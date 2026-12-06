@@ -74,7 +74,7 @@ export const HUB_GROUPS: Record<GroupId, HubGroup> = {
     ],
   },
   you: {
-    id: 'you', label: 'You', blurb: 'Profile, goals, settings',
+    id: 'you', label: 'You', blurb: 'Quests, goals, play and settings',
     items: [
       { to: '/profile',     label: 'Profile',     Icon: PersonIcon,   sub: 'Badges, skills & identity' },
       { to: '/challenges',  label: 'Quests',      Icon: ZapIcon,      sub: 'Weekly, monthly & boss quests' },

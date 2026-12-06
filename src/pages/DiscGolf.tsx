@@ -86,8 +86,8 @@ function LogDiscGolfPanel({ onLogged }: { onLogged: () => void }) {
       await supabase.from('disc_golf_rounds').delete().eq('id', insertedId)
       await refreshXP(); refreshActivity(); onLogged()
     })
-    if (diff < 0) { playPR(); setToast(`+${xp} XP — ${vsParLabel(diff)} Under par!`) }
-    else          { playXPGain(); setToast(`+${xp} XP — Round logged (${vsParLabel(diff)})`) }
+    if (diff < 0) { playPR(); setToast(`+${xp} XP · ${vsParLabel(diff)} Under par!`) }
+    else          { playXPGain(); setToast(`+${xp} XP · Round logged (${vsParLabel(diff)})`) }
     await refreshXP(); refreshActivity()
     reset({ date: today(), course: '', holes: '18', score: '', par: '54', notes: '' })
     setOpen(false); onLogged()

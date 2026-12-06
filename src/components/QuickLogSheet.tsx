@@ -253,7 +253,7 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
       const { data, error } = await supabase.from('mood_log')
         .insert(payload).select('id').single()
       if (error || !data) { queueIfOffline('mood_log', payload); return }
-      finish(`+${XP_RATES.mood_log} XP - Mood logged`, 'mood_log', data.id, false)
+      finish(`+${XP_RATES.mood_log} XP · Mood logged`, 'mood_log', data.id, false)
     })
   }
 
@@ -276,7 +276,7 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
         .insert(payload).select('id').single()
       if (error || !data) { queueIfOffline('sleep_log', payload); return }
       const xp = XP_RATES.sleep_log + ((hrs ?? 0) >= 7 ? XP_RATES.sleep_quality_bonus : 0)
-      finish(`+${xp} XP - ${hrs}h sleep`, 'sleep_log', data.id, (hrs ?? 0) >= 8.5)
+      finish(`+${xp} XP · ${hrs}h sleep`, 'sleep_log', data.id, (hrs ?? 0) >= 8.5)
     })
   }
 
@@ -291,7 +291,7 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
       const { data, error } = await supabase.from('cardio_sessions')
         .insert(payload).select('id').single()
       if (error || !data) { queueIfOffline('cardio_sessions', payload); return }
-      finish(`+${Math.round(m * rate)} XP - ${m} mi logged`, 'cardio_sessions', data.id, false)
+      finish(`+${Math.round(m * rate)} XP · ${m} mi logged`, 'cardio_sessions', data.id, false)
     })
   }
 
@@ -304,7 +304,7 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
       const { data, error } = await supabase.from('skate_sessions')
         .insert(payload).select('id').single()
       if (error || !data) { queueIfOffline('skate_sessions', payload); return }
-      finish(`+${Math.round(m * XP_RATES.skate_per_mile)} XP - ${m} mi skated`, 'skate_sessions', data.id, false)
+      finish(`+${Math.round(m * XP_RATES.skate_per_mile)} XP · ${m} mi skated`, 'skate_sessions', data.id, false)
     })
   }
 
@@ -317,7 +317,7 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
       const { data, error } = await supabase.from('hiking_sessions')
         .insert(payload).select('id').single()
       if (error || !data) { queueIfOffline('hiking_sessions', payload); return }
-      finish(`+${Math.round(m * XP_RATES.hiking_per_mile)} XP - ${m} mi hiked`, 'hiking_sessions', data.id, false)
+      finish(`+${Math.round(m * XP_RATES.hiking_per_mile)} XP · ${m} mi hiked`, 'hiking_sessions', data.id, false)
     })
   }
 
@@ -350,7 +350,7 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
       const { data, error } = await supabase.from(act.table!).insert(payload).select('id').single()
       if (error || !data) { queueIfOffline(act.table!, payload); return }
       const xp = act.winXP!(result)
-      finish(`+${xp} XP - ${result ? 'Win' : 'Loss'} logged`, act.table!, data.id, result)
+      finish(`+${xp} XP · ${result ? 'Win' : 'Loss'} logged`, act.table!, data.id, result)
     })
   }
 

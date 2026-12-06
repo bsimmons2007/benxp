@@ -141,8 +141,8 @@ function LogGolfPanel({ onLogged }: { onLogged: () => void }) {
       deleteScorecardForRound(insertedId)
       await refreshXP(); refreshActivity(); onLogged()
     })
-    if (diff < 0) { playPR(); setToast(`+${xp} XP — ${vsParLabel(diff)} Under par!`) }
-    else          { playXPGain(); setToast(`+${xp} XP — Round logged (${vsParLabel(diff)})`) }
+    if (diff < 0) { playPR(); setToast(`+${xp} XP · ${vsParLabel(diff)} Under par!`) }
+    else          { playXPGain(); setToast(`+${xp} XP · Round logged (${vsParLabel(diff)})`) }
     await refreshXP(); refreshActivity()
     reset({ date: today(), course: '', holes: '18', score: '', par: '72', putts: '', fairways_hit: '', fairways_possible: '', notes: '' })
     setHoleScores(Array(18).fill(''))

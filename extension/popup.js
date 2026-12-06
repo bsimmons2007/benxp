@@ -34,7 +34,7 @@ function chips(items, attr) {
 
 function render() {
   if (!session) {
-    app.innerHTML = `<h1>YouXP</h1><p class="muted">Sign in with your YouXP email and password.</p>
+    app.innerHTML = `<h1>YouXP</h1><p class="muted">Sign in with your YouXP email and password. Signed up with Google or Apple? Set a password in YouXP Settings first.</p>
       <form id="login"><input id="email" type="email" placeholder="Email" autocomplete="username" required />
       <input id="pw" type="password" placeholder="Password" autocomplete="current-password" required />
       <button class="primary" type="submit">Sign in</button><div class="err" id="err"></div></form>`
@@ -45,7 +45,7 @@ function render() {
       try {
         session = await signIn(document.getElementById('email').value.trim(), document.getElementById('pw').value)
         await load()
-      } catch (ex) { err.textContent = ex.message }
+      } catch { err.textContent = 'Could not sign in. Check your email and password.' }
     })
     return
   }

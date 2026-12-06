@@ -535,7 +535,7 @@ function LogBookPanel({ onLogged }: { onLogged: () => void }) {
     })
 
     if (isFinished) {
-      setToast(`+${XP_RATES.book_finished} XP — Book logged!`)
+      setToast(`+${XP_RATES.book_finished} XP · Book logged!`)
       await refreshXP()
       refreshActivity()
     } else {

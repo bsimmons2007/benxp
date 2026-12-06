@@ -67,7 +67,7 @@ interface Settings {
 }
 
 const DEFAULT_SETTINGS: Settings = {
-  evening: true, streak: true, quest: true, weekly: true, meals: true, pr: true, ring: true,
+  evening: true, streak: true, quest: true, weekly: true, meals: true, pr: false, ring: true,
   quietStart: '22:00', quietEnd: '08:00', timezone: 'America/Chicago',
 }
 
@@ -455,7 +455,7 @@ Deno.serve(async (req: Request) => {
     if (settings.weekly && weekday === 1 && hour >= 7 && hour < 10 && lastSent.weekly !== date) {
       const xp = await weeklyXP(sub.user_id)
       const lvl = await userLevel(sub.user_id)
-      await send(sub, 'Your week in XP', `You earned ${xp.toLocaleString()} XP last week. You're level ${lvl}. New week, new gains!`, '/weekly', 'weekly')
+      await send(sub, 'Your week in XP', `You earned ${xp.toLocaleString()} XP last week and you're level ${lvl}. Tap for the full recap.`, '/weekly', 'weekly')
       await markSent(sub, 'weekly', date); sent++
       continue
     }
@@ -467,7 +467,7 @@ Deno.serve(async (req: Request) => {
       if (settings.ring && lastSent.ring !== date) {
         const gap = await ringGap(sub.user_id, date)
         if (gap) {
-          await send(sub, 'Close your ring', `Still open today: ${gap}.`, '/', 'ring')
+          await send(sub, 'Close your ring', `Still open: ${gap}. Close it for a +40 XP bonus.`, '/', 'ring')
           await markSent(sub, 'ring', date); sent++
           continue
         }
@@ -476,7 +476,7 @@ Deno.serve(async (req: Request) => {
       if (!loggedToday && settings.streak && lastSent.streak !== date) {
         const streak = await overallStreak(sub.user_id)
         if (streak >= 3) {
-          await send(sub, 'Streak at risk!', `You haven't logged today — your ${streak}-day streak resets at midnight (a freeze token may cover it). Log something to be safe!`, '/', 'streak')
+          await send(sub, 'Keep your streak', `Your ${streak}-day streak ends at midnight. Log anything to keep it (a freeze token may cover it).`, '/', 'streak')
           await markSent(sub, 'streak', date); sent++
           continue
         }
@@ -485,7 +485,7 @@ Deno.serve(async (req: Request) => {
       if (settings.quest && lastSent.quest !== date) {
         const quest = await expiringQuest(sub.user_id)
         if (quest) {
-          await send(sub, 'Quest expiring soon', `"${quest}" expires within 48 hours. Finish it for the XP!`, '/challenges', 'quest')
+          await send(sub, 'Quest expiring soon', `"${quest}" ends within 48 hours. You are close.`, '/challenges', 'quest')
           await markSent(sub, 'quest', date); sent++
           continue
         }
@@ -494,7 +494,7 @@ Deno.serve(async (req: Request) => {
       if (settings.meals && lastSent.meals !== date) {
         const { active, loggedToday: mealsToday } = await isActiveMealTracker(sub.user_id, date)
         if (active && !mealsToday) {
-          await send(sub, 'Log your meals', 'No meals logged today - keep your nutrition streak alive.', '/nutrition', 'meals')
+          await send(sub, 'Log your meals', 'No meals logged today. Add one to keep your nutrition streak.', '/nutrition', 'meals')
           await markSent(sub, 'meals', date); sent++
           continue
         }
@@ -505,7 +505,7 @@ Deno.serve(async (req: Request) => {
         if (lastSent.pr !== weekKey) {
           const daysSince = await daysSinceLastPR(sub.user_id, date)
           if (daysSince !== null && daysSince >= 14 && daysSince <= 45) {
-            await send(sub, 'PR window open', `It's been ${daysSince} days since your last PR — time to test a heavy single?`, '/lifting', 'pr')
+            await send(sub, 'PR window open', `It has been ${daysSince} days since your last PR.`, '/lifting', 'pr')
             await markSent(sub, 'pr', weekKey); sent++
             continue
           }

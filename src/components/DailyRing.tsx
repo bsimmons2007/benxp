@@ -77,7 +77,7 @@ export function DailyRing() {
   }
 
   const logSleep = (h: number) => insert('sleep_log', { hours_slept: h },
-    `+${XP_RATES.sleep_log + (h >= 7 ? XP_RATES.sleep_quality_bonus : 0)} XP - ${h}h sleep`)
+    `+${XP_RATES.sleep_log + (h >= 7 ? XP_RATES.sleep_quality_bonus : 0)} XP · ${h}h sleep`)
   const lastCardio = (rawRows?.cardioRows ?? []).reduce<{ date: string; distance_miles: number; activity: string } | null>(
     (best, r) => (!best || r.date > best.date ? r : best), null)
   const CARDIO_RATE: Record<string, number> = {
@@ -88,7 +88,7 @@ export function DailyRing() {
     if (!lastCardio) return
     const m = Number(lastCardio.distance_miles)
     const xp = Math.round(m * (CARDIO_RATE[lastCardio.activity] ?? XP_RATES.cardio_per_mile))
-    insert('cardio_sessions', { activity: lastCardio.activity, distance_miles: m }, `+${xp} XP - ${m} mi ${lastCardio.activity}`)
+    insert('cardio_sessions', { activity: lastCardio.activity, distance_miles: m }, `+${xp} XP · ${m} mi ${lastCardio.activity}`)
   }
   const logWater = (oz: number) => insert('water_log', { oz }, `+${oz}oz · ${Math.round(t.waterOz + oz)}/${getWaterGoal()}oz`, 'silent')
 

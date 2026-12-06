@@ -398,7 +398,7 @@ export function Goals() {
     const { error } = await supabase.from('goals').update({ status: 'completed', completed_at: new Date().toISOString() }).eq('id', goal.id)
     if (error) return
     playGoalComplete()
-    showToast(`+${goal.xp_reward} XP — Goal complete!`)
+    showToast(`+${goal.xp_reward} XP · Goal complete!`)
     await refreshXP()
     await load()  // P1-11: must await so goal list reflects completion immediately
   }

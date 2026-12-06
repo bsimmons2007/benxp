@@ -171,7 +171,7 @@ function LogPanel<Row extends GameRowBase>({ cfg, onLogged }: { cfg: GameLogConf
       await supabase.from(cfg.table).delete().eq('id', insertedId)
       await refreshXP(); refreshActivity(); onLogged()
     })
-    setToast(`+${xp} XP — ${cfg.toast(result)}`)
+    setToast(`+${xp} XP · ${cfg.toast(result)}`)
     await refreshXP(); refreshActivity()
     reset(defaults)
     setResult(null)

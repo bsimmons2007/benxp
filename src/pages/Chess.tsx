@@ -88,9 +88,9 @@ function LogChessPanel({ onLogged }: { onLogged: () => void }) {
       await supabase.from('chess_games').delete().eq('id', insertedId)
       await refreshXP(); refreshActivity(); onLogged()
     })
-    if (result === 'win')  { playPR();     setToast(`+${xp} XP — Checkmate!`) }
-    else if (result === 'draw') { playXPGain(); setToast(`+${xp} XP — Draw logged`) }
-    else                        { playXPGain(); setToast(`+${xp} XP — Game logged`) }
+    if (result === 'win')  { playPR();     setToast(`+${xp} XP · Checkmate!`) }
+    else if (result === 'draw') { playXPGain(); setToast(`+${xp} XP · Draw logged`) }
+    else                        { playXPGain(); setToast(`+${xp} XP · Game logged`) }
     await refreshXP(); refreshActivity()
     reset({ date: today(), rating_after: '', time_control: data.time_control, color: data.color, opponent: '', opening: '', notes: '' })
     setResult(null)

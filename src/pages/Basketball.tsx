@@ -100,7 +100,7 @@ function LogBasketballPanel({ onLogged }: { onLogged: () => void }) {
       await refreshXP(); refreshActivity(); onLogged()
     })
     if (pts >= 20) playPR(); else playXPGain()
-    setToast(`+${xp} XP — session logged!`)
+    setToast(`+${xp} XP · session logged!`)
     await refreshXP()
     refreshActivity()
     reset({ date: today(), fg_made: '', fg_attempted: '', three_made: '', three_attempted: '',
