@@ -11,6 +11,7 @@ import { EmptyState } from '../components/ui/EmptyState'
 import { ErrorState } from '../components/ui/ErrorState'
 import { Card } from '../components/ui/Card'
 import { supabase } from '../lib/supabase'
+import { enqueueWrite } from '../lib/offlineQueue'
 import { deleteWithUndo } from '../lib/deleteWithUndo'
 import { CHART_TOOLTIP_STYLE, today, formatDate } from '../lib/utils'
 import { useStore } from '../store/useStore'
@@ -63,10 +64,19 @@ function LogHikingPanel({ onLogged }: { onLogged: () => void }) {
   })
 
   const onSubmit = async (data: HikeForm) => {
-    const { data: { user } } = await supabase.auth.getUser()
+    const { data: { user } } = navigator.onLine ? await supabase.auth.getUser() : { data: { user: (await supabase.auth.getSession()).data.session?.user ?? null } }
     if (!user) return
     const miles  = parseFloat(data.distance_miles) || 0
     const elevFt = data.elevation_gain_ft ? parseInt(data.elevation_gain_ft) : null
+    if (!navigator.onLine) {
+      enqueueWrite('hiking_sessions', {
+        user_id: user.id, date: data.date, trail: data.trail, distance_miles: miles,
+        elevation_gain_ft: elevFt, duration_mins: data.duration_mins ? parseInt(data.duration_mins) : null,
+        difficulty: data.difficulty || null, notes: data.notes || null,
+      })
+      setToast('Saved offline - will sync when online')
+      return
+    }
     const { data: inserted, error } = await supabase.from('hiking_sessions').insert({
       user_id:           user.id,
       date:              data.date,

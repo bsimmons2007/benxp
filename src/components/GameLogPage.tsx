@@ -12,6 +12,7 @@ import { EmptyState } from './ui/EmptyState'
 import { Card } from './ui/Card'
 import { supabase } from '../lib/supabase'
 import { deleteWithUndo } from '../lib/deleteWithUndo'
+import { enqueueWrite } from '../lib/offlineQueue'
 import { CHART_TOOLTIP_STYLE, today, formatDate, localDateStr } from '../lib/utils'
 import { getLastUsed, setLastUsed } from '../lib/lastUsed'
 import { useStore } from '../store/useStore'
@@ -144,7 +145,7 @@ function LogPanel<Row extends GameRowBase>({ cfg, onLogged }: { cfg: GameLogConf
 
   const onSubmit = async (data: Record<string, string>) => {
     if (!result) return
-    const { data: { user } } = await supabase.auth.getUser()
+    const { data: { user } } = navigator.onLine ? await supabase.auth.getUser() : { data: { user: (await supabase.auth.getSession()).data.session?.user ?? null } }
     if (!user) return
     const isWin = result === 'win'
     const payload: Record<string, unknown> = {
@@ -161,6 +162,11 @@ function LogPanel<Row extends GameRowBase>({ cfg, onLogged }: { cfg: GameLogConf
     if (cfg.toggleField) payload[cfg.toggleField.key] = toggle
     if (cfg.buildInsert) Object.assign(payload, cfg.buildInsert(data))
 
+    if (!navigator.onLine) {
+      enqueueWrite(cfg.table, payload)
+      setToast('Saved offline - will sync when online')
+      return
+    }
     const { data: inserted, error } = await supabase.from(cfg.table).insert(payload).select('id').single()
     if (error || !inserted) { setToast('Failed to save — try again'); return }
     if (cfg.selectField) setLastUsed(`${cfg.table}-${cfg.selectField.key}`, data[cfg.selectField.key])

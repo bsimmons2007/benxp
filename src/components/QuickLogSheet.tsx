@@ -243,6 +243,7 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
 
   // ── Water ──
   async function addWater(oz: number) {
+    if (!isFinite(oz) || oz <= 0 || oz > 200) return
     await withUser(async uid => {
       const payload = { user_id: uid, date: today(), oz }
       const { data, error } = await supabase.from('water_log')

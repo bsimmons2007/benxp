@@ -10,6 +10,7 @@ import { Button } from '../components/ui/Button'
 import { Toast } from '../components/ui/Toast'
 import { EditModal } from '../components/ui/EditModal'
 import { supabase } from '../lib/supabase'
+import { enqueueWrite } from '../lib/offlineQueue'
 import { deleteWithUndo } from '../lib/deleteWithUndo'
 import { XP_RATES } from '../lib/xp'
 import { CHART_TOOLTIP_STYLE, today, formatDate, formatDateTooltip } from '../lib/utils'
@@ -103,7 +104,7 @@ function LogCardioPanel({ onLogged }: { onLogged: () => void }) {
   const isSkate  = activity === 'skate'
 
   const onSubmit = async (data: CardioForm) => {
-    const { data: { user } } = await supabase.auth.getUser()
+    const { data: { user } } = navigator.onLine ? await supabase.auth.getUser() : { data: { user: (await supabase.auth.getSession()).data.session?.user ?? null } }
     if (!user) return
     const miles = parseFloat(data.distance)
     // Guard against NaN / negative values from cleared or malformed input (P1-13)
@@ -115,6 +116,18 @@ function LogCardioPanel({ onLogged }: { onLogged: () => void }) {
     }
 
     setLastUsed('cardio-type', data.activity)
+    if (!navigator.onLine) {
+      if (isSkate) enqueueWrite('skate_sessions', {
+        user_id: user.id, date: data.date, miles, duration: data.duration_mins ? `${data.duration_mins}m` : null,
+        fastest_mile: data.fastest_mile ? parseFloat(data.fastest_mile) : null,
+      })
+      else enqueueWrite('cardio_sessions', {
+        user_id: user.id, date: data.date, activity: data.activity, distance_miles: miles,
+        duration_mins: data.duration_mins ? parseInt(data.duration_mins) : null, notes: data.notes || null,
+      })
+      setToast('Saved offline - will sync when online')
+      return
+    }
     let insertedTable = 'cardio_sessions'
     let insertedId: string | null = null
     if (isSkate) {

@@ -11,6 +11,7 @@ import { EmptyState } from '../components/ui/EmptyState'
 import { ErrorState } from '../components/ui/ErrorState'
 import { Card } from '../components/ui/Card'
 import { supabase } from '../lib/supabase'
+import { enqueueWrite } from '../lib/offlineQueue'
 import { deleteWithUndo } from '../lib/deleteWithUndo'
 import { XP_RATES } from '../lib/xp'
 import { CHART_TOOLTIP_STYLE, today, formatDate, formatDateTooltip } from '../lib/utils'
@@ -37,10 +38,18 @@ function LogSkatePanel({ onLogged }: { onLogged: () => void }) {
   const refreshActivity = useStore((s) => s.refreshActivity)
 
   const onSubmit = async (data: SkateForm) => {
-    const { data: { user } } = await supabase.auth.getUser()
+    const { data: { user } } = navigator.onLine ? await supabase.auth.getUser() : { data: { user: (await supabase.auth.getSession()).data.session?.user ?? null } }
     if (!user) return
     const miles = parseFloat(data.miles)
     if (!miles || miles <= 0) return
+    if (!navigator.onLine) {
+      enqueueWrite('skate_sessions', {
+        user_id: user.id, date: data.date, miles, duration: data.duration || null,
+        fastest_mile: data.fastest_mile ? parseFloat(data.fastest_mile) : null,
+      })
+      setToast('Saved offline - will sync when online')
+      return
+    }
     const { data: inserted, error } = await supabase.from('skate_sessions').insert({
       user_id: user.id,
       date: data.date,

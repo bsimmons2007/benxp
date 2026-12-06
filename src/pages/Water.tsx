@@ -240,6 +240,7 @@ export function Water() {
 
   async function addWater(oz: number) {
     if (!userId || oz <= 0 || adding) return
+    if (oz > 200) { setToast('That is over 200oz in one entry. Check the number.'); setToastUndo(undefined); return }
     if (!navigator.onLine) {
       enqueueWrite('water_log', { user_id: userId, date: todayStr, oz })
       setToast('Saved offline - will sync when online'); setToastUndo(undefined)
