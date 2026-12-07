@@ -227,6 +227,9 @@ Plain-JS MV3 extension (no bundler): toolbar badge shows today's ring (`2/3` / `
 - Data hooks: `useXPHistory`, `useProfileData`, `useGoals` in `src/hooks/`.
 - Drift tests in `src/lib/__tests__/` (`edgeRatesDrift`, `aggregatesDrift`, `extensionXpDrift`) fail if XP rate/aggregate copies diverge.
 
+## Claude connector (MCP)
+`supabase/functions/youxp-mcp` (JWT off) is a read-only MCP server over HTTP. Auth = personal token `yxp_...` in the URL path (or Bearer); only its SHA-256 is stored in `api_tokens` (`migrations/phase10-api-tokens.sql`). Settings > Claude connector (`ClaudeConnectorCard`) creates/revokes links. Tools: `list_tables`, `overview`, `get_log` (allowlisted activity tables, pinned to the token owner's user_id).
+
 ## Quick-log system
 - **QuickLogSheet** (bottom sheet off TopBar +): activity tiles from user's active sections (`sections.ts` + rawRows), recency-sorted; inline minimal forms (water +8/+16/+24oz, mood 1–10 row, sleep, cardio, skate/hiking miles, W/L sports); complex pages (Lifting, Books, etc.) link out. Saves insert → XP toast with **Undo** → refreshXP/refreshActivity.
 - **Deep links**: `?quicklog=<sectionId|open>` opens the sheet (used by PWA manifest shortcuts). Handled by `QuickLogHost` in App.tsx; param stripped after opening.

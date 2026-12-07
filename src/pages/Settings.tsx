@@ -21,6 +21,7 @@ import { SectionsCard } from '../components/settings/SectionsCard'
 import { SoundCard } from '../components/settings/SoundCard'
 import { RemindersCard } from '../components/settings/RemindersCard'
 import { PrivacyCard } from '../components/settings/PrivacyCard'
+import { ClaudeConnectorCard } from '../components/settings/ClaudeConnectorCard'
 import { DataAccountCard } from '../components/settings/DataAccountCard'
 import { NutritionCard } from '../components/settings/NutritionCard'
 import { XpRatesCard } from '../components/settings/XpRatesCard'
@@ -157,6 +158,8 @@ export function Settings() {
         <PushNotificationsSection />
 
         <PrivacyCard />
+
+        <ClaudeConnectorCard />
 
         <DataAccountCard open={dataOpen} onToggleOpen={() => setDataOpen(o => !o)} onNotice={setNotice} />
 
