@@ -138,7 +138,7 @@ export function StatWidget({ label, value, unit, trendDir, delta, to, color, edi
       onMouseLeave={handleMouseLeave}
       style={{
         background:  'var(--surface-1)',
-        border:      '1px solid var(--border-subtle)',
+        border:      '1px solid var(--border-default)',
         borderLeft:  `3px solid ${accent}`,
         borderRadius: 12, padding: '16px 14px',
         boxShadow:   'var(--card-shadow)',

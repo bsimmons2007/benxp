@@ -5,7 +5,8 @@ import { supabase } from '../lib/supabase'
 import { XP_RATES } from '../lib/xp'
 import { useCountUp } from '../hooks/useCountUp'
 import { localDateStr } from '../lib/utils'
-import { DumbbellIcon, SkateIcon, GamepadIcon, MoonIcon, TrophyIcon, BookIcon, StarIcon, CheckIcon } from '../components/ui/Icon'
+import { DumbbellIcon, SkateIcon, GamepadIcon, MoonIcon, TrophyIcon, BookIcon, StarIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon } from '../components/ui/Icon'
+import { LedgerCard, MONO_LABEL, BIG_NUM, toneAt } from '../components/stats-pages/ledger'
 
 const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December']
 
@@ -153,14 +154,18 @@ export function MonthlyContent() {
   return (
     <>
         {/* Month navigator */}
-        <div className="flex items-center justify-between mb-5">
-          <button onClick={prevMonth} style={{ color: 'var(--accent)', background: 'none', border: 'none', cursor: 'pointer', fontSize: 20, padding: '4px 8px' }}>‹</button>
-          <p className="font-semibold" style={{ color: 'var(--text-primary)' }}>{MONTH_NAMES[month]} {year}</p>
+        <div className="flex items-center justify-between mb-3">
+          <button type="button" aria-label="Previous month" onClick={prevMonth} style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', cursor: 'pointer' }}>
+            <ChevronLeftIcon size={22} color="var(--accent)" />
+          </button>
+          <p style={{ ...MONO_LABEL, color: 'var(--text-secondary)' }}>{MONTH_NAMES[month]} {year}</p>
           <button
+            type="button"
+            aria-label="Next month"
             onClick={nextMonth}
             disabled={isCurrentMonth}
-            style={{ color: isCurrentMonth ? 'var(--text-disabled)' : 'var(--accent)', background: 'none', border: 'none', cursor: isCurrentMonth ? 'default' : 'pointer', fontSize: 20, padding: '4px 8px' }}
-          >›</button>
+            style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', cursor: isCurrentMonth ? 'default' : 'pointer' }}
+          ><ChevronRightIcon size={22} color={isCurrentMonth ? 'var(--text-disabled)' : 'var(--accent)'} /></button>
         </div>
 
         {loading ? (
@@ -172,31 +177,33 @@ export function MonthlyContent() {
         ) : (
           <>
             {/* XP hero */}
-            <Card className="mb-4 text-center" goldBorder>
-              <p className="text-xs uppercase tracking-widest font-mono mb-1" style={{ color: 'var(--text-tertiary)' }}>XP Earned</p>
-              <p className="text-5xl font-bold" style={{ color: 'var(--accent)' }}>
-                +{parseInt(animatedXP).toLocaleString()}
+            <LedgerCard className="mb-3">
+              <p style={{ ...MONO_LABEL, color: 'var(--text-secondary)', letterSpacing: '0.12em' }}>XP earned</p>
+              <p style={{ ...BIG_NUM, fontSize: 40, color: 'var(--accent)', marginTop: 4 }}>
+                {parseInt(animatedXP).toLocaleString()}
               </p>
-              <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>{MONTH_NAMES[month]} {year}</p>
-            </Card>
+              <p className="font-mono" style={{ fontSize: 11, marginTop: 4, color: 'var(--text-secondary)' }}>{MONTH_NAMES[month]} {year}</p>
+            </LedgerCard>
 
             {/* Stat highlights grid */}
             {data.highlights.length > 0 && (
-              <div className="grid grid-cols-3 gap-2 mb-4">
-                {data.highlights.map(h => (
-                  <div key={h.label} className="card-animate rounded-xl p-3" style={{ background: 'var(--surface-1)', border: h.accent ? '1px solid var(--accent)' : '1px solid var(--border-default)', boxShadow: 'var(--shadow-sm)' }}>
-                    <div style={{ marginBottom: 4 }}>{h.icon}</div>
-                    <p style={{ color: 'var(--accent)', fontSize: 20, fontWeight: 700, lineHeight: 1 }}>{h.value}</p>
-                    <p style={{ color: 'var(--text-muted)', fontSize: 11, marginTop: 2 }}>{h.label}</p>
-                    {h.sub && <p style={{ color: 'var(--text-tertiary)', fontSize: 11, marginTop: 1 }}>{h.sub}</p>}
-                  </div>
-                ))}
+              <div className="grid grid-cols-2 gap-2.5 mb-3">
+                {data.highlights.map((h, i) => {
+                  const t = toneAt(i + 1)
+                  return (
+                    <div key={h.label} className="card-animate" style={{ background: t.bg, color: t.fg, borderRadius: 22, padding: 14, minHeight: 120, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                      <p style={{ ...MONO_LABEL }}>{h.label}</p>
+                      <p style={{ ...BIG_NUM, fontSize: 40 }}>{h.value}</p>
+                      <p className="font-mono" style={{ fontSize: 11, fontWeight: 600, minHeight: 14 }}>{h.sub ?? ''}</p>
+                    </div>
+                  )
+                })}
               </div>
             )}
 
             {/* Top moments */}
             {data.topMoments.length > 0 && (
-              <Card className="mb-4">
+              <Card className="mb-3" style={{ borderRadius: 18 }}>
                 <h3 className="font-semibold text-sm mb-3" style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--text-primary)' }}><StarIcon size={14} color="var(--accent)" /> Top Moments</h3>
                 <div className="flex flex-col gap-2.5">
                   {data.topMoments.map((m, i) => (

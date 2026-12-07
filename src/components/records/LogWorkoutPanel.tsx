@@ -203,12 +203,11 @@ export function LogWorkoutPanel({ onLogged, exercises }: { onLogged: () => void;
           onClick={() => { setOpen(o => !o); setTmplOpen(false) }}
           className="flex items-center justify-center gap-2 rounded-xl font-semibold transition-all"
           style={{
-            flex: 1, height: 44,
-            background: open ? 'var(--input-bg)' : 'var(--accent)',
-            color: open ? 'var(--text-secondary)' : 'var(--base-bg)',
-            border: open ? '1px solid var(--border)' : 'none',
-            fontSize: 14, letterSpacing: '0.01em',
-            boxShadow: open ? 'none' : '0 4px 16px var(--accent-dim)',
+            flex: 1, height: 56, borderRadius: 28,
+            background: open ? 'transparent' : 'var(--accent)',
+            color: open ? 'var(--text-primary)' : 'var(--surface-0)',
+            border: open ? '1.5px solid var(--border-default)' : 'none',
+            fontSize: 15, fontWeight: 700,
           }}
         >
           {open ? 'Cancel' : 'Log Workout'}
@@ -415,8 +414,8 @@ export function LogWorkoutPanel({ onLogged, exercises }: { onLogged: () => void;
                 type="button"
                 onClick={cancelSession}
                 style={{
-                  flex: 1, height: 42, borderRadius: 10, fontSize: 13, fontWeight: 500,
-                  background: 'var(--input-bg)', border: '1px solid var(--border)',
+                  flex: 1, height: 52, borderRadius: 26, fontSize: 14, fontWeight: 700,
+                  background: 'transparent', border: '1.5px solid var(--border-default)',
                   color: 'var(--text-muted)', cursor: 'pointer',
                 }}
               >
@@ -426,11 +425,10 @@ export function LogWorkoutPanel({ onLogged, exercises }: { onLogged: () => void;
                 type="submit"
                 disabled={submitting}
                 style={{
-                  flex: 2, height: 42, borderRadius: 10, border: 'none',
+                  flex: 2, height: 52, borderRadius: 26, border: 'none',
                   background: submitting ? 'color-mix(in srgb, var(--accent) 50%, transparent)' : 'var(--accent)',
-                  color: 'var(--base-bg)', fontSize: 14, fontWeight: 700,
+                  color: 'var(--surface-0)', fontSize: 15, fontWeight: 700,
                   cursor: submitting ? 'not-allowed' : 'pointer',
-                  boxShadow: submitting ? 'none' : '0 4px 16px var(--accent-dim)',
                 }}
               >
                 {submitting ? 'Logging…' : `Log ${entries.filter(e => e.liftName).length || ''} Exercise${entries.filter(e => e.liftName).length !== 1 ? 's' : ''}`}

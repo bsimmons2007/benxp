@@ -38,10 +38,10 @@ export function EditModal({ title, onClose, onDelete, onSave, saving, children }
         aria-labelledby={titleId}
         className="w-full pop-in"
         style={{
-          background:   'var(--surface-3)',
+          background:   'var(--surface-0)',
           border:       '1px solid var(--border-default)',
-          borderRadius: 20,
-          padding:      '20px 20px 24px',
+          borderRadius: 24,
+          padding:      20,
           maxHeight:    '80vh',
           overflowY:    'auto',
           maxWidth:     480,
@@ -49,28 +49,22 @@ export function EditModal({ title, onClose, onDelete, onSave, saving, children }
           boxShadow:    'var(--shadow-lg)',
         }}
       >
-        {/* Handle bar */}
-        <div style={{
-          width: 36, height: 4, borderRadius: 99, margin: '0 auto 18px',
-          background: 'var(--border-default)',
-        }} />
-
         {/* Header */}
-        <div className="flex items-center justify-between mb-5">
-          <p id={titleId} style={{ fontSize: 17, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
+        <div className="flex items-center justify-between mb-4">
+          <p id={titleId} style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
             {title}
           </p>
           <button
             onClick={onClose}
             aria-label="Close"
             style={{
-              width: 44, height: 44, margin: '-7px -7px -7px 0', borderRadius: 10, border: 'none',
+              width: 44, height: 44, borderRadius: 12, border: 'none',
               background: 'var(--surface-2)', cursor: 'pointer',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              color: 'var(--text-muted)',
+              color: 'var(--text-primary)',
             }}
           >
-            <CloseIcon size={14} />
+            <CloseIcon size={16} />
           </button>
         </div>
 
@@ -78,18 +72,21 @@ export function EditModal({ title, onClose, onDelete, onSave, saving, children }
 
         {/* Actions */}
         {(onDelete || onSave) && (
-          <div className="flex gap-3 mt-6">
+          <div className="flex gap-3 mt-5">
             {onDelete && (
               <button
                 onClick={handleDelete}
                 disabled={deleting}
-                className="flex-1 py-3 rounded-xl font-semibold transition-all"
+                className="flex-1 font-bold transition-all"
                 style={{
-                  background: 'color-mix(in srgb, var(--red) 10%, transparent)',
-                  color:      'var(--red)',
-                  border:     '1px solid color-mix(in srgb, var(--red) 25%, transparent)',
-                  opacity:    deleting ? 0.6 : 1,
-                  fontSize:   14,
+                  minHeight:    48,
+                  borderRadius: 24,
+                  background:   'transparent',
+                  color:        'var(--text-primary)',
+                  border:       '1.5px solid var(--text-primary)',
+                  opacity:      deleting ? 0.6 : 1,
+                  fontSize:     15,
+                  cursor:       'pointer',
                 }}
               >
                 Delete
@@ -99,12 +96,14 @@ export function EditModal({ title, onClose, onDelete, onSave, saving, children }
               <button
                 onClick={onSave}
                 disabled={saving}
-                className="flex-1 py-3 rounded-xl font-semibold transition-all inline-flex items-center justify-center gap-2"
+                className="flex-1 font-bold transition-all inline-flex items-center justify-center gap-2"
                 style={{
+                  minHeight:    48,
+                  borderRadius: 24,
                   background: 'var(--accent)',
-                  color:      'var(--base-bg)',
+                  color:      'var(--text-primary)',
                   opacity:    saving ? 0.65 : 1,
-                  fontSize:   14,
+                  fontSize:   15,
                   border:     'none',
                   cursor:     saving ? 'default' : 'pointer',
                 }}

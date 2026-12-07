@@ -5,6 +5,7 @@ import { useStore } from '../store/useStore'
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine, BarChart, Bar, Cell, CartesianGrid } from 'recharts'
 import { TopBar } from '../components/layout/TopBar'
 import { PageWrapper } from '../components/layout/PageWrapper'
+import { LogHero, Chip } from '../components/logs/LogHero'
 import { Card } from '../components/ui/Card'
 import { Input } from '../components/ui/Input'
 import { Button } from '../components/ui/Button'
@@ -149,8 +150,8 @@ function LogSleepPanel({ onLogged }: { onLogged: () => void }) {
         type="button"
         data-tutorial="log-sleep-btn"
         onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center justify-center gap-2 py-3 rounded-xl font-bold transition-all"
-        style={{ background: open ? 'var(--accent)' : 'var(--input-bg)', color: open ? 'var(--base-bg)' : 'var(--accent)', border: '1px solid var(--accent)', fontSize: 15 }}
+        className="w-full flex items-center justify-center gap-2 font-bold transition-all"
+        style={{ height: 56, borderRadius: 28, background: open ? 'transparent' : 'var(--text-primary)', color: open ? 'var(--text-primary)' : 'var(--surface-0)', border: open ? '1.5px solid var(--border-default)' : 0, fontSize: 15 }}
       >
         {open ? 'Cancel' : 'Log Sleep'}
       </button>
@@ -158,6 +159,11 @@ function LogSleepPanel({ onLogged }: { onLogged: () => void }) {
         <Card className="mt-3 pop-in">
           <FirstUseTip formKey="sleep" tip="Log bedtime + wake time to auto-calculate hours, or just enter hours directly. 7+ hours earns a quality bonus XP." />
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Quick hours">
+              {['6', '7', '7.5', '8', '9'].map(h => (
+                <Chip key={h} active={watch('hours_slept') === h} color="var(--cat-sleep)" onClick={() => setValue('hours_slept', h, { shouldDirty: true })}>{h}h</Chip>
+              ))}
+            </div>
             <Input label="Hours slept" type="number" step="0.1" placeholder="7.5"
               {...register('hours_slept', { required: true })}
               style={{ background: 'var(--input-bg)', color: 'var(--accent)' }}
@@ -755,6 +761,7 @@ export function Sleep() {
   const withHours = nightLogs.filter(r => r.hours_slept != null)
   const avg  = withHours.length ? withHours.reduce((s, r) => s + (r.hours_slept ?? 0), 0) / withHours.length : 0
   const best = withHours.length ? Math.max(...withHours.map(r => r.hours_slept ?? 0)) : 0
+  const lastNight = sorted.length ? (sorted[sorted.length - 1].hours_slept ?? 0) : 0
 
   // Streak — fixed: use local date strings, handle today-not-logged case
   const streak = (() => {
@@ -813,20 +820,26 @@ export function Sleep() {
           />
         )}
 
-        {/* Stats row */}
-        <div className="grid grid-cols-4 gap-2 mb-5">
-          {[
-            { label: 'Avg Hours',   value: avg    ? avg.toFixed(1)  : '—' },
-            { label: 'Best Night',  value: best   ? best.toFixed(1) : '—' },
-            { label: 'Streak',      value: streak },
-            { label: 'Best Streak', value: bestStreak },
-          ].map(s => (
-            <div key={s.label} className="rounded-xl p-3 text-center card-animate" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)' }}>
-              <p style={{ fontSize: 22, fontWeight: 700, color: 'var(--accent)', fontFamily: 'var(--font-mono)', lineHeight: 1 }}>{s.value}</p>
-              <p className="section-label mt-1">{s.label}</p>
-            </div>
-          ))}
-        </div>
+        <LogHero
+          color="var(--cat-sleep)"
+          label="Sleep"
+          value={lastNight ? lastNight.toFixed(1) : '—'}
+          unit={lastNight ? 'h' : undefined}
+          sub={lastNight ? (lastNight >= 7 ? 'Last night. Quality bonus earned.' : 'Last night.') : 'Log your first night to start tracking.'}
+        >
+          <div className="grid grid-cols-3 gap-2" style={{ marginTop: 16 }}>
+            {[
+              { label: 'Avg h',  value: avg  ? avg.toFixed(1)  : '—' },
+              { label: 'Best h', value: best ? best.toFixed(1) : '—' },
+              { label: 'Streak', value: `${streak} / ${bestStreak}` },
+            ].map(st => (
+              <div key={st.label}>
+                <p className="font-mono" style={{ fontSize: 20, fontWeight: 700, lineHeight: 1 }}>{st.value}</p>
+                <p className="font-mono" style={{ fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase', opacity: 0.8, marginTop: 4 }}>{st.label}</p>
+              </div>
+            ))}
+          </div>
+        </LogHero>
 
         {/* Sleep debt */}
         <SleepDebtCard logs={logs} />

@@ -294,29 +294,32 @@ export function Water() {
       <TopBar title="Water" />
       <PageWrapper>
 
-        {/* Stats row */}
-        <div className="grid grid-cols-3 gap-2 mb-5">
-          <div className="rounded-xl p-3 text-center" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)' }}>
-            <p style={{ fontSize: 20, fontWeight: 700, color: 'var(--accent)', fontFamily: 'var(--font-mono)', lineHeight: 1 }}>{totalOz.toFixed(0)}<span style={{ fontSize: 11, fontWeight: 400, color: 'var(--text-tertiary)', marginLeft: 1 }}>oz</span></p>
-            <p className="section-label mt-1">Today</p>
+        <Card className="mb-3">
+          <p className="font-mono" style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Today</p>
+          <p style={{ fontSize: 44, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-0.02em', color: 'var(--cat-cardio)' }}>
+            {totalOz.toFixed(0)}<span className="font-mono" style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)', marginLeft: 3 }}>/ {goalOz} oz</span>
+          </p>
+          <p style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)', margin: '4px 0 10px' }}>
+            {totalOz >= goalOz ? 'Goal reached' : `${Math.max(0, goalOz - totalOz).toFixed(0)} oz to go`}
+          </p>
+          <div style={{ height: 10, borderRadius: 5, background: 'var(--border-default)' }}>
+            <div style={{ width: `${Math.min(100, goalOz > 0 ? (totalOz / goalOz) * 100 : 0)}%`, height: 10, borderRadius: 5, background: 'var(--cat-cardio)', transition: 'width 0.4s' }} />
           </div>
-
-          {/* Goal tile — tap to edit */}
-          <button
-            aria-label={`Daily goal ${goalOz} ounces. Tap to edit`}
-            onClick={() => { setGoalInput(String(goalOz)); setEditingGoal(true) }}
-            className="rounded-xl p-3 text-center"
-            style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)', cursor: 'pointer' }}
-          >
-            <p style={{ fontSize: 20, fontWeight: 700, color: 'var(--accent)', fontFamily: 'var(--font-mono)', lineHeight: 1 }}>{goalOz}<span style={{ fontSize: 11, fontWeight: 400, color: 'var(--text-tertiary)', marginLeft: 1 }}>oz</span></p>
-            <p className="section-label mt-1" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>Goal <EditIcon size={11} color="var(--text-muted)" /></p>
-          </button>
-
-          <div className="rounded-xl p-3 text-center" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)' }}>
-            <p style={{ fontSize: 20, fontWeight: 700, color: 'var(--accent)', fontFamily: 'var(--font-mono)', lineHeight: 1 }}>{totalOz >= goalOz ? 'Done!' : `${Math.max(0, goalOz - totalOz).toFixed(0)}`}{totalOz < goalOz && <span style={{ fontSize: 11, fontWeight: 400, color: 'var(--text-tertiary)', marginLeft: 1 }}>oz</span>}</p>
-            <p className="section-label mt-1">Remaining</p>
+          <div className="flex items-center justify-between" style={{ marginTop: 14 }}>
+            <div>
+              <p className="font-mono" style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Daily goal</p>
+              <p className="font-mono" style={{ fontSize: 20, fontWeight: 700 }}>{goalOz} oz</p>
+            </div>
+            <button
+              aria-label={`Daily goal ${goalOz} ounces. Tap to edit`}
+              onClick={() => { setGoalInput(String(goalOz)); setEditingGoal(true) }}
+              className="flex items-center gap-1.5"
+              style={{ height: 44, padding: '0 18px', borderRadius: 22, border: '1.5px solid var(--text-primary)', background: 'transparent', color: 'var(--text-primary)', fontWeight: 700, fontSize: 15 }}
+            >
+              <EditIcon size={14} color="var(--text-primary)" /> Edit
+            </button>
           </div>
-        </div>
+        </Card>
 
         {/* Cup */}
         {!loading && (
@@ -341,13 +344,13 @@ export function Water() {
                 }}
                 style={{
                   position: 'relative', overflow: 'hidden',
-                  padding: '8px 16px', borderRadius: 10, fontSize: 13, fontWeight: 700,
-                  background: 'var(--accent-subtle)', border: '1.5px solid var(--accent-dim)',
-                  color: 'var(--accent)', cursor: adding ? 'default' : 'pointer', transition: 'all 0.12s ease',
+                  minHeight: 44, padding: '0 18px', borderRadius: 22, fontSize: 13, fontWeight: 700,
+                  background: oz === QUICK_ADDS[0] ? 'var(--cat-cardio)' : 'transparent',
+                  border: `1.5px solid ${oz === QUICK_ADDS[0] ? 'var(--cat-cardio)' : 'var(--border-default)'}`,
+                  color: oz === QUICK_ADDS[0] ? 'var(--surface-0)' : 'var(--text-primary)',
+                  cursor: adding ? 'default' : 'pointer', transition: 'all 0.12s ease',
                   opacity: adding ? 0.6 : 1,
                 }}
-                onMouseEnter={e => (e.currentTarget.style.background = 'color-mix(in srgb, var(--accent) 25%, transparent)')}
-                onMouseLeave={e => (e.currentTarget.style.background = 'var(--accent-subtle)')}
               >
                 +{oz}oz
               </button>
@@ -361,17 +364,16 @@ export function Water() {
               placeholder="Custom oz..."
               value={customOz}
               onChange={e => setCustomOz(e.target.value)}
-              className="flex-1 px-3 py-2 rounded-lg outline-none text-sm"
-              style={{ color: 'var(--text-primary)', background: 'var(--input-bg)', border: '1px solid var(--border)' }}
+              className="flex-1 px-3 outline-none text-sm font-mono"
+              style={{ height: 48, borderRadius: 12, color: 'var(--text-primary)', background: 'var(--input-bg)', border: '1.5px solid var(--border-default)' }}
             />
             <button
               onClick={() => { addWater(parseFloat(customOz) || 0); setCustomOz('') }}
               disabled={!customOz || parseFloat(customOz) <= 0 || adding}
               style={{
-                padding: '8px 16px', borderRadius: 10, fontSize: 13, fontWeight: 700,
-                background: customOz && parseFloat(customOz) > 0 ? 'color-mix(in srgb, var(--accent) 20%, transparent)' : 'var(--input-bg)',
-                border: '1.5px solid var(--accent-dim)',
-                color: 'var(--accent)', cursor: 'pointer',
+                width: 96, height: 48, borderRadius: 24, fontSize: 15, fontWeight: 700,
+                background: 'var(--cat-cardio)', border: 0,
+                color: 'var(--surface-0)', cursor: 'pointer', opacity: customOz && parseFloat(customOz) > 0 ? 1 : 0.4,
               }}
             >
               Add

@@ -1,6 +1,8 @@
 ﻿import { useEffect, useState } from 'react'
 import { Card } from '../components/ui/Card'
 import { ProgressBar } from '../components/ui/ProgressBar'
+import { ChevronLeftIcon, ChevronRightIcon, CheckIcon } from '../components/ui/Icon'
+import { LedgerCard, BarRow, MONO_LABEL, BIG_NUM } from '../components/stats-pages/ledger'
 import { supabase } from '../lib/supabase'
 import { XP_RATES } from '../lib/xp'
 import { today as appToday, localDateStr, isNextCalendarDay } from '../lib/utils'
@@ -39,6 +41,7 @@ interface WeeklyData {
   goodSleepNights:number
   streak:         number   // consecutive active days this week
   activeDays:     string[] // which days had activity
+  catXP:          { label: string; xp: number; color: string }[]
 }
 
 export function WeeklyContent() {
@@ -130,8 +133,17 @@ export function WeeklyContent() {
         streak = Math.max(streak, cur)
       }
 
+      const catXP = [
+        { label: 'Lifting', xp: Math.round(setXP + dayXP + prXP), color: 'var(--accent)' },
+        { label: 'Skate',   xp: Math.round(skateXP),             color: 'var(--cat-cardio)' },
+        { label: 'Sleep',   xp: Math.round(sleepXP),             color: 'var(--cat-sleep)' },
+        { label: 'Games',   xp: Math.round(fnXP),                color: 'var(--cat-gaming)' },
+        { label: 'Books',   xp: Math.round(bookXP),              color: 'var(--cat-books)' },
+      ].filter(c => c.xp > 0).sort((a, b) => b.xp - a.xp)
+
       if (!cancelled) {
         setData({
+          catXP,
           xpEarned, workoutDays, totalSets, newPRs: prRows.length,
           bestLift: bestLiftRow ? { lift: bestLiftRow.lift, weight: bestLiftRow.weight, reps: bestLiftRow.reps } : null,
           milesSkated: totalMiles, skateSessions: skateRows.length,
@@ -153,22 +165,24 @@ export function WeeklyContent() {
   return (
     <>
         {/* Week navigator */}
-        <div className="flex items-center justify-between mb-5">
+        <div className="flex items-center justify-between mb-3">
           <button
+            type="button"
+            aria-label="Previous week"
             onClick={() => setWeekOffset(w => w - 1)}
-            style={{ color: 'var(--accent)', background: 'none', border: 'none', cursor: 'pointer', fontSize: 20, padding: '4px 8px' }}
-          >‹</button>
-          <p className="font-semibold text-sm" style={{ color: 'var(--text-primary)' }}>{weekLabel}</p>
+            style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', cursor: 'pointer' }}
+          ><ChevronLeftIcon size={22} color="var(--accent)" /></button>
+          <p className="font-mono" style={{ ...MONO_LABEL, color: 'var(--text-secondary)' }}>{weekLabel}</p>
           <button
+            type="button"
+            aria-label="Next week"
             onClick={() => setWeekOffset(w => Math.min(0, w + 1))}
             disabled={isCurrentWeek}
             style={{
-              color: isCurrentWeek ? 'var(--text-disabled)' : 'var(--accent)',
-              background: 'none', border: 'none',
-              cursor: isCurrentWeek ? 'default' : 'pointer',
-              fontSize: 20, padding: '4px 8px',
+              width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center',
+              background: 'none', border: 'none', cursor: isCurrentWeek ? 'default' : 'pointer',
             }}
-          >›</button>
+          ><ChevronRightIcon size={22} color={isCurrentWeek ? 'var(--text-disabled)' : 'var(--accent)'} /></button>
         </div>
 
         {loading ? (
@@ -176,20 +190,15 @@ export function WeeklyContent() {
         ) : !data ? null : (
           <>
             {/* XP Earned hero */}
-            <Card className="mb-4 text-center" goldBorder>
-              <p className="text-xs uppercase tracking-widest font-mono mb-1" style={{ color: 'var(--text-tertiary)' }}>XP This Week</p>
-              <p className="text-5xl font-bold xp-number" style={{ color: 'var(--accent)' }}>
-                +{data.xpEarned.toLocaleString()}
+            <LedgerCard className="mb-3">
+              <p style={{ ...MONO_LABEL, color: 'var(--text-secondary)', letterSpacing: '0.12em' }}>XP this week</p>
+              <p className="xp-number" style={{ ...BIG_NUM, fontSize: 40, color: 'var(--accent)', marginTop: 4 }}>
+                {data.xpEarned.toLocaleString()}
               </p>
               {data.xpEarned === 0 && (
                 <p className="text-xs mt-2" style={{ color: 'var(--text-muted)' }}>No activity logged this week yet.</p>
               )}
-            </Card>
-
-            {/* Day activity heatmap */}
-            <Card className="mb-4">
-              <p className="text-xs uppercase tracking-widest font-mono mb-3" style={{ color: 'var(--text-tertiary)' }}>Activity This Week</p>
-              <div className="flex justify-between gap-1">
+              <div className="flex justify-between gap-1.5" style={{ marginTop: 14 }}>
                 {WEEK_DAYS.map((day, i) => {
                   const date = new Date(monday + 'T12:00:00')
                   date.setDate(date.getDate() + i)
@@ -199,25 +208,29 @@ export function WeeklyContent() {
                   return (
                     <div key={day} className="flex flex-col items-center gap-1 flex-1">
                       <div style={{
-                        width: '100%', aspectRatio: '1',
-                        borderRadius: 8,
-                        background: active
-                          ? 'var(--accent)'
-                          : 'var(--surface-2)',
-                        border: isToday ? '1px solid var(--accent)' : '1px solid transparent',
-                        transition: 'all 0.2s ease',
+                        width: '100%', height: 44, borderRadius: 4,
+                        background: active ? 'var(--accent)' : 'var(--surface-2)',
+                        outline: isToday ? '2px solid var(--text-primary)' : 'none', outlineOffset: -2,
                       }} />
-                      <span style={{ fontSize: 11, color: isToday ? 'var(--accent)' : 'var(--text-tertiary)' }}>{day}</span>
+                      <span className="font-mono" style={{ fontSize: 11, color: isToday ? 'var(--accent)' : 'var(--text-secondary)' }}>{day[0]}</span>
                     </div>
                   )
                 })}
               </div>
               {data.streak > 1 && (
-                <p className="text-xs mt-2 text-center" style={{ color: 'var(--accent)' }}>
+                <p className="font-mono text-center" style={{ fontSize: 11, marginTop: 10, color: 'var(--accent)' }}>
                   {data.streak}-day active streak this week
                 </p>
               )}
-            </Card>
+            </LedgerCard>
+
+            {data.catXP.length > 0 && (
+              <LedgerCard className="mb-3" style={{ padding: '10px 16px' }}>
+                {data.catXP.map(c => (
+                  <BarRow key={c.label} label={c.label} value={c.xp.toLocaleString()} pct={c.xp / data.catXP[0].xp} color={c.color} />
+                ))}
+              </LedgerCard>
+            )}
 
             {/* Stats breakdown */}
             <div className="grid grid-cols-2 gap-3 mb-4">
@@ -229,7 +242,7 @@ export function WeeklyContent() {
                   <p style={{ color: 'var(--text-secondary)', fontSize: 11, marginTop: 2 }}>workout days</p>
                   <p className="mt-1" style={{ color: 'var(--text-tertiary)', fontSize: 11 }}>{data.totalSets} sets total</p>
                   {data.newPRs > 0 && (
-                    <p style={{ color: '#4ade80', fontSize: 11 }}>{data.newPRs} new PR{data.newPRs > 1 ? 's' : ''}</p>
+                    <p style={{ color: 'var(--green)', fontSize: 11 }}>{data.newPRs} new PR{data.newPRs > 1 ? 's' : ''}</p>
                   )}
                   {data.bestLift && (
                     <p style={{ color: 'var(--text-muted)', fontSize: 11 }}>
@@ -267,7 +280,7 @@ export function WeeklyContent() {
                   <p style={{ color: 'var(--text-secondary)', fontSize: 11, marginTop: 2 }}>avg hours/night</p>
                   <p className="mt-1" style={{ color: 'var(--text-tertiary)', fontSize: 11 }}>{data.sleepNights} nights logged</p>
                   {data.goodSleepNights > 0 && (
-                    <p style={{ color: '#4ade80', fontSize: 11 }}>{data.goodSleepNights} good night{data.goodSleepNights > 1 ? 's' : ''}</p>
+                    <p style={{ color: 'var(--green)', fontSize: 11 }}>{data.goodSleepNights} good night{data.goodSleepNights > 1 ? 's' : ''}</p>
                   )}
                   {/* Sleep quality bar */}
                   <div className="mt-2">
@@ -283,7 +296,7 @@ export function WeeklyContent() {
                 <p className="text-xs uppercase tracking-widest font-mono mb-2" style={{ color: 'var(--text-tertiary)' }}>Finished This Week</p>
                 {data.booksFinished.map((b, i) => (
                   <div key={i} className="flex items-center gap-2 py-1">
-                    <span style={{ color: 'var(--accent)', fontSize: 14 }}>✓</span>
+                    <CheckIcon size={14} color="var(--accent)" />
                     <span className="text-sm" style={{ color: 'var(--text-primary)' }}>{b.title}</span>
                   </div>
                 ))}
@@ -301,7 +314,7 @@ export function WeeklyContent() {
               const bookScore     = Math.min(data.booksFinished.length, 2) / 2 * 5
               const score = Math.round(workoutScore + prScore + skateScore + sleepScore + fnScore + bookScore)
               const grade = score >= 85 ? 'S' : score >= 70 ? 'A' : score >= 55 ? 'B' : score >= 40 ? 'C' : 'D'
-              const gradeColor = score >= 85 ? '#ffd700' : score >= 70 ? '#4ade80' : score >= 55 ? 'var(--accent)' : score >= 40 ? '#f97316' : 'var(--text-muted)'
+              const gradeColor = score >= 85 ? 'var(--gold)' : score >= 70 ? 'var(--green)' : score >= 55 ? 'var(--accent)' : score >= 40 ? 'var(--warning)' : 'var(--text-muted)'
               return (
                 <Card className="mb-4">
                   <div className="flex items-center justify-between mb-3">
@@ -314,7 +327,7 @@ export function WeeklyContent() {
                   <div style={{ height: 8, background: 'var(--surface-2)', border: '1px solid var(--border-subtle)', borderRadius: 999, overflow: 'hidden' }}>
                     <div style={{
                       height: '100%', width: `${score}%`, borderRadius: 999,
-                      background: `linear-gradient(90deg, ${gradeColor}88, ${gradeColor})`,
+                      background: gradeColor,
                       transition: 'width 0.8s ease',
                     }} />
                   </div>

@@ -309,13 +309,13 @@ function LogNormalPanel({ onLogged }: { onLogged: () => void }) {
     <div className="mb-5">
       <button
         onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center justify-center gap-2 py-3 rounded-xl font-bold transition-all"
-        style={{ background: open ? ACCENT_NORMAL : 'var(--input-bg)', color: open ? 'var(--base-bg)' : ACCENT_NORMAL, border: `1px solid ${ACCENT_NORMAL}`, fontSize: 15 }}
+        className="w-full flex items-center justify-center gap-2 rounded-full font-bold transition-all"
+        style={{ minHeight: 48, background: open ? 'transparent' : ACCENT_NORMAL, color: open ? 'var(--text-primary)' : 'var(--surface-0)', border: `1.5px solid ${open ? 'var(--text-primary)' : ACCENT_NORMAL}`, fontSize: 15 }}
       >
         {open ? 'Cancel' : 'Log Game'}
       </button>
       {open && (
-        <div className="mt-3 rounded-xl p-4 pop-in" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)' }}>
+        <div className="mt-3 p-4 pop-in" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18 }}>
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
             <Input label="Date" type="date" {...register('date', { required: true })} />
 
@@ -445,13 +445,13 @@ function LogBlitzPanel({ onLogged }: { onLogged: () => void }) {
     <div className="mb-5">
       <button
         onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center justify-center gap-2 py-3 rounded-xl font-bold transition-all"
-        style={{ background: open ? ACCENT_BLITZ : 'color-mix(in srgb, var(--chart-alt) 8%, transparent)', color: open ? 'var(--base-bg)' : ACCENT_BLITZ, border: `1px solid ${ACCENT_BLITZ}`, fontSize: 15 }}
+        className="w-full flex items-center justify-center gap-2 rounded-full font-bold transition-all"
+        style={{ minHeight: 48, background: open ? 'transparent' : ACCENT_BLITZ, color: open ? 'var(--text-primary)' : 'var(--surface-0)', border: `1.5px solid ${open ? 'var(--text-primary)' : ACCENT_BLITZ}`, fontSize: 15 }}
       >
         {open ? 'Cancel' : 'Log Blitz Game'}
       </button>
       {open && (
-        <div className="mt-3 rounded-xl p-4 pop-in" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)' }}>
+        <div className="mt-3 p-4 pop-in" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18 }}>
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
             <Input label="Date" type="date" {...register('date', { required: true })} />
 
@@ -560,7 +560,7 @@ function NormalTab({ games, onLogged, onEdit }: { games: FortniteGame[]; onLogge
                 <p className="font-bold text-base" style={{ color: 'var(--text-primary)' }}>{g.kills}K</p>
                 {g.accuracy != null && <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{g.accuracy}%</p>}
               </div>
-              <button type="button" aria-label="Edit game" onClick={() => onEdit(g)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28, height: 28, borderRadius: 8, background: 'var(--input-bg)', border: 'none', cursor: 'pointer' }}>
+              <button type="button" aria-label="Edit game" onClick={() => onEdit(g)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 44, borderRadius: 8, background: 'transparent', border: 'none', cursor: 'pointer' }}>
                 <EditIcon size={13} color="var(--text-muted)" />
               </button>
             </div>
@@ -642,7 +642,7 @@ function BlitzTab({ games, onLogged, onEdit }: { games: FortniteGame[]; onLogged
               <p className="font-bold text-base" style={{ color: 'var(--text-primary)' }}>{g.kills}K</p>
               {g.accuracy != null && <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{g.accuracy}%</p>}
             </div>
-            <button type="button" aria-label="Edit game" onClick={() => onEdit(g)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28, height: 28, borderRadius: 8, background: 'var(--input-bg)', border: 'none', cursor: 'pointer' }}>
+            <button type="button" aria-label="Edit game" onClick={() => onEdit(g)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 44, borderRadius: 8, background: 'transparent', border: 'none', cursor: 'pointer' }}>
               <EditIcon size={13} color="var(--text-muted)" />
             </button>
           </div>

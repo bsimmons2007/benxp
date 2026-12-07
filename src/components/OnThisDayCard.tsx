@@ -37,7 +37,7 @@ export function OnThisDayCard() {
   if (hits.length === 0) return null
 
   return (
-    <div className="mb-5 rounded-2xl" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)', padding: '12px 16px' }}>
+    <div className="mb-4 rounded-[18px]" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', padding: '12px 16px' }}>
       <div className="flex items-center gap-2 mb-2">
         <CalendarIcon size={14} color="var(--accent)" />
         <p style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', letterSpacing: '0.04em', textTransform: 'uppercase', fontFamily: 'var(--font-mono)' }}>

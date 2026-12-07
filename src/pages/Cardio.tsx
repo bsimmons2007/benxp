@@ -2,6 +2,7 @@
 import { useForm } from 'react-hook-form'
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine, CartesianGrid } from 'recharts'
 import { TopBar } from '../components/layout/TopBar'
+import { LogHero } from '../components/logs/LogHero'
 import { PageWrapper } from '../components/layout/PageWrapper'
 import { Card } from '../components/ui/Card'
 import { DetailsToggle } from '../components/ui/DetailsToggle'
@@ -180,8 +181,8 @@ function LogCardioPanel({ onLogged }: { onLogged: () => void }) {
         type="button"
         data-tutorial="log-cardio-btn"
         onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center justify-center gap-2 py-3 rounded-xl font-bold transition-all"
-        style={{ background: open ? 'var(--accent)' : 'var(--input-bg)', color: open ? 'var(--base-bg)' : 'var(--accent)', border: '1px solid var(--accent)', fontSize: 15 }}
+        className="w-full flex items-center justify-center gap-2 font-bold transition-all"
+        style={{ height: 60, borderRadius: 30, background: open ? 'transparent' : 'var(--text-primary)', color: open ? 'var(--text-primary)' : 'var(--surface-0)', border: open ? '1.5px solid var(--border-default)' : 0, fontSize: 15 }}
       >
         {open ? 'Cancel' : 'Log Session'}
       </button>
@@ -191,22 +192,22 @@ function LogCardioPanel({ onLogged }: { onLogged: () => void }) {
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
             <div className="flex flex-col gap-1">
               <label className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>Activity</label>
-              <div className="grid grid-cols-5 gap-2">
+              <div className="flex flex-wrap gap-2">
                 {ACTIVITIES.map(a => {
                   const isSelected = activity === a.key
                   return (
                     <label
                       key={a.key}
-                      className="flex flex-col items-center gap-1.5 py-2.5 rounded-xl cursor-pointer transition-all"
+                      className="flex items-center gap-1.5 px-3.5 cursor-pointer transition-all"
                       style={{
-                        background: isSelected ? 'var(--accent-subtle)' : 'var(--input-bg)',
-                        border: isSelected ? '1.5px solid var(--accent)' : '1px solid var(--border)',
-                        boxShadow: isSelected ? '0 0 0 2px var(--accent-dim)' : 'none',
+                        height: 44, borderRadius: 22,
+                        background: isSelected ? 'var(--text-primary)' : 'transparent',
+                        border: isSelected ? '1.5px solid var(--text-primary)' : '1.5px solid var(--border-default)',
                       }}
                     >
                       <input type="radio" value={a.key} {...register('activity')} className="sr-only" />
-                      <ActivityIconComp activityKey={a.key} size={18} color={isSelected ? 'var(--accent)' : 'var(--text-secondary)'} />
-                      <span style={{ fontSize: 11, color: isSelected ? 'var(--accent)' : 'var(--text-muted)', fontWeight: isSelected ? 700 : 600 }}>{a.label}</span>
+                      <ActivityIconComp activityKey={a.key} size={16} color={isSelected ? 'var(--surface-0)' : 'var(--text-secondary)'} />
+                      <span style={{ fontSize: 13, color: isSelected ? 'var(--surface-0)' : 'var(--text-primary)', fontWeight: 700 }}>{a.label}</span>
                     </label>
                   )
                 })}
@@ -397,21 +398,19 @@ export function Cardio() {
           />
         )}
 
-        {/* Stats */}
-        <div className="grid grid-cols-3 gap-2 mb-4">
-          {[
-            { label: 'Total Miles', value: totalMiles.toFixed(1), unit: 'mi' },
-            { label: 'Sessions',    value: sessions.length },
-            { label: 'Total XP',    value: totalXP.toLocaleString() },
-          ].map(s => (
-            <div key={s.label} className="rounded-xl p-3 text-center" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)' }}>
-              <p style={{ fontSize: 20, fontWeight: 700, color: 'var(--accent)', fontFamily: 'var(--font-mono)', lineHeight: 1 }}>
-                {s.value}{s.unit && <span style={{ fontSize: 11, fontWeight: 400, color: 'var(--text-tertiary)', marginLeft: 2 }}>{s.unit}</span>}
-              </p>
-              <p className="section-label mt-1">{s.label}</p>
-            </div>
-          ))}
-        </div>
+        <LogHero color="var(--cat-cardio)" label="Cardio / all time" value={totalMiles.toFixed(1)} unit="mi">
+          <div className="grid grid-cols-2 gap-2" style={{ marginTop: 16 }}>
+            {[
+              { label: 'Sessions', value: sessions.length },
+              { label: 'Total XP', value: totalXP.toLocaleString() },
+            ].map(st => (
+              <div key={st.label}>
+                <p className="font-mono" style={{ fontSize: 20, fontWeight: 700, lineHeight: 1 }}>{st.value}</p>
+                <p className="font-mono" style={{ fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase', opacity: 0.8, marginTop: 4 }}>{st.label}</p>
+              </div>
+            ))}
+          </div>
+        </LogHero>
 
         {/* Cardio streak */}
         {!streak.loading && (streak.cardioCurrent > 0 || streak.cardioLongest > 0) && (

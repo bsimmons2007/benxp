@@ -79,13 +79,13 @@ function LogSkatePanel({ onLogged }: { onLogged: () => void }) {
     <div className="mb-4">
       <button
         onClick={() => setOpen((o) => !o)}
-        className="w-full flex items-center justify-center gap-2 py-3 rounded-xl font-bold transition-all"
-        style={{ background: open ? 'var(--accent)' : 'var(--input-bg)', color: open ? 'var(--base-bg)' : 'var(--accent)', border: '1px solid var(--accent)', fontSize: 15 }}
+        className="w-full flex items-center justify-center gap-2 rounded-full font-bold transition-all"
+        style={{ minHeight: 48, background: open ? 'transparent' : 'var(--accent)', color: open ? 'var(--text-primary)' : 'var(--surface-0)', border: `1.5px solid ${open ? 'var(--text-primary)' : 'var(--accent)'}`, fontSize: 15 }}
       >
         {open ? 'Cancel' : 'Log a Session'}
       </button>
       {open && (
-        <div className="mt-3 rounded-xl p-4 pop-in" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)' }}>
+        <div className="mt-3 p-4 pop-in" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18 }}>
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
             <Input label="Date" type="date" {...register('date', { required: true })} />
             <Input label="Miles" type="number" step="0.01" placeholder="5.5" {...register('miles', { required: true })} />
@@ -188,9 +188,9 @@ export function Skate() {
             { label: 'Sessions', value: sessions.length },
             { label: 'Fastest Mile', value: fastestMile ? fastestMile.toFixed(2) : '—', unit: fastestMile ? 'min' : '' },
           ].map((s) => (
-            <div key={s.label} className="rounded-xl p-3" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)' }}>
-              <p className="section-label">{s.label}</p>
-              <p className="text-lg font-bold" style={{ color: 'var(--accent)' }}>
+            <div key={s.label} className="p-3" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18 }}>
+              <p className="section-label font-mono">{s.label}</p>
+              <p className="text-lg font-bold font-mono" style={{ color: 'var(--text-primary)' }}>
                 {s.value}
                 {s.unit && <span className="text-xs font-normal ml-0.5" style={{ color: 'var(--text-muted)' }}>{s.unit}</span>}
               </p>
@@ -249,8 +249,8 @@ export function Skate() {
               <AreaChart accessibilityLayer data={fastestTrend} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
                 <defs>
                   <linearGradient id="skate-speed-grad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#2ECC71" stopOpacity={0.28} />
-                    <stop offset="100%" stopColor="#2ECC71" stopOpacity={0.02} />
+                    <stop offset="0%" stopColor="var(--green)" stopOpacity={0.28} />
+                    <stop offset="100%" stopColor="var(--green)" stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 6" stroke="var(--border-subtle)" vertical={false} />
@@ -264,11 +264,11 @@ export function Skate() {
                   formatter={(v: any) => [`${Number(v).toFixed(2)} min/mi`, 'Fastest Mile']}
                   cursor={{ stroke: 'var(--border-subtle)', strokeWidth: 1 }}
                 />
-                {fastestMile && <ReferenceLine y={fastestMile} stroke="#2ECC71" strokeDasharray="4 2" strokeOpacity={0.55} />}
-                <Area type="monotone" dataKey="fastest_mile" stroke="#2ECC71" strokeWidth={2.5} fill="url(#skate-speed-grad)" dot={{ fill: '#2ECC71', r: 3, fillOpacity: 0.8 }} activeDot={{ r: 5, fill: '#2ECC71', stroke: 'var(--base-bg)', strokeWidth: 2 }} />
+                {fastestMile && <ReferenceLine y={fastestMile} stroke="var(--green)" strokeDasharray="4 2" strokeOpacity={0.55} />}
+                <Area type="monotone" dataKey="fastest_mile" stroke="var(--green)" strokeWidth={2.5} fill="url(#skate-speed-grad)" dot={{ fill: 'var(--green)', r: 3, fillOpacity: 0.8 }} activeDot={{ r: 5, fill: 'var(--green)', stroke: 'var(--base-bg)', strokeWidth: 2 }} />
               </AreaChart>
             </ResponsiveContainer>
-            {fastestMile && <p className="text-xs mt-1" style={{ color: '#2ECC71' }}>── PR {fastestMile.toFixed(2)} min/mi</p>}
+            {fastestMile && <p className="text-xs mt-1" style={{ color: 'var(--green)' }}>── PR {fastestMile.toFixed(2)} min/mi</p>}
           </Card>
         )}
 
@@ -316,7 +316,7 @@ export function Skate() {
                     type="button"
                     aria-label="Edit session"
                     onClick={() => setEditing(s)}
-                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28, height: 28, borderRadius: 8, background: 'var(--input-bg)', border: 'none', cursor: 'pointer' }}
+                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 44, borderRadius: 8, background: 'transparent', border: 'none', cursor: 'pointer' }}
                   >
                     <EditIcon size={13} color="var(--text-muted)" />
                   </button>

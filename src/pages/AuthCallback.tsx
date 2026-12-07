@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { AuthWordmark } from '../components/auth/AuthKit'
 
 export function AuthCallback() {
   const navigate = useNavigate()
@@ -29,10 +30,13 @@ export function AuthCallback() {
 
   return (
     <div style={{
-      display: 'flex', alignItems: 'center', justifyContent: 'center',
-      height: '100dvh', background: 'var(--base-bg)',
+      display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14,
+      height: '100dvh', background: 'var(--surface-0)',
     }}>
-      <p style={{ color: 'var(--text-muted)', fontSize: 14 }}>Signing you in…</p>
+      <AuthWordmark size={26} />
+      <p className="font-mono" style={{ color: 'var(--text-secondary)', fontSize: 12, letterSpacing: '0.12em', textTransform: 'uppercase' }}>
+        Signing you in…
+      </p>
     </div>
   )
 }

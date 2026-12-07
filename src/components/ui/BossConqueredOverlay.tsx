@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { TrophyIcon, ZapIcon } from './Icon'
+import { TrophyIcon } from './Icon'
 import { playBossConquered } from '../../lib/sounds'
 import { Confetti } from './Confetti'
 import { useModal } from '../../hooks/useModal'
 
-const BOSS_COLOR    = '#f5a623'
-const PARTICLE_COUNT = 28
+function targetOf(name: string): string | null {
+  const m = name.match(/\d[\d,.]*/)
+  return m ? m[0] : null
+}
 
 export function BossConqueredOverlay({
   bossName,
@@ -22,159 +24,101 @@ export function BossConqueredOverlay({
   useModal(true, dialogRef, () => handleDismiss(), { history: false })
   const [dismissing,   setDismissing]   = useState(false)
   const [showConfetti, setShowConfetti] = useState(true)
+  const [step,         setStep]         = useState<1 | 2>(1)
 
   useEffect(() => {
     playBossConquered()
-    const t = setTimeout(handleDismiss, 5800)
+  }, [])
+
+  useEffect(() => {
+    if (step !== 2) return
+    const t = setTimeout(handleDismiss, 12000)
     return () => clearTimeout(t)
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [step]) // eslint-disable-line react-hooks/exhaustive-deps
 
   function handleDismiss() {
     setDismissing(true)
     setTimeout(onDone, 380)
   }
 
+  const defeatedT = targetOf(bossName)
+  const nextT     = targetOf(nextName)
+
+  const pill: React.CSSProperties = {
+    width: '100%', height: 56, borderRadius: 28, border: 'none',
+    fontSize: 15, fontWeight: 700, cursor: 'pointer', color: 'var(--text-primary)',
+  }
+
   return (
     <>
-      {showConfetti && <Confetti onDone={() => setShowConfetti(false)} />}
+      {showConfetti && step === 1 && <Confetti onDone={() => setShowConfetti(false)} />}
 
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-label="Boss conquered"
-        onClick={handleDismiss}
+        aria-label={step === 1 ? 'Boss defeated' : 'Next boss'}
         style={{
           outline: 'none',
           position: 'fixed', inset: 0, zIndex: 9998,
-          background: 'radial-gradient(ellipse at 50% 38%, #1c0d00 0%, #0c0500 50%, #000 100%)',
+          background: step === 1 ? 'color-mix(in srgb, var(--gold) 14%, var(--surface-0))' : 'var(--surface-0)',
           display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-          cursor: 'pointer',
           opacity:   dismissing ? 0 : 1,
           transform: dismissing ? 'scale(1.04)' : 'scale(1)',
           transition: 'opacity 0.35s ease, transform 0.35s ease',
+          padding: '0 24px',
         }}
       >
-        {/* Gold particle burst */}
-        <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none' }}>
-          {Array.from({ length: PARTICLE_COUNT }).map((_, i) => {
-            const angle = (i / PARTICLE_COUNT) * 360
-            const size  = i % 5 === 0 ? 11 : i % 3 === 0 ? 7 : 5
-            const delay = (i % 7) * 0.05
-            const dist  = 100 + (i % 6) * 35
-            const color = i % 4 === 0 ? '#fff8e1' : i % 4 === 1 ? '#ffd54f' : i % 4 === 2 ? BOSS_COLOR : '#ffecb3'
-            return (
-              <div
-                key={i}
-                style={{
-                  position: 'absolute',
-                  top: '40%', left: '50%',
-                  width: size, height: size,
-                  borderRadius: i % 6 === 0 ? 3 : '50%',
-                  background: color,
-                  boxShadow: `0 0 ${size * 2}px ${color}`,
-                  animation: `bossParticle 1.6s cubic-bezier(0.2,0.6,0.4,1) ${delay}s both`,
-                  '--a': `${angle}deg`,
-                  '--d': `${dist}px`,
-                } as React.CSSProperties}
-              />
-            )
-          })}
+        <div key={step} style={{ width: '100%', maxWidth: 420, textAlign: step === 1 ? 'center' : 'left', animation: 'bossTextIn 0.45s ease both' }}>
+          {step === 1 ? (
+            <>
+              <p className="font-mono" style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.2em', color: 'var(--text-secondary)' }}>
+                BOSS DEFEATED
+              </p>
+              <p style={{ fontSize: 44, fontWeight: 700, lineHeight: 1, letterSpacing: '-0.04em', margin: '10px 0 18px', color: 'var(--text-primary)' }}>
+                {bossName}
+              </p>
+              <div className="font-mono" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 700, color: 'var(--text-primary)' }}>
+                <span>BOSS HEALTH</span><span>{defeatedT ? `0 / ${defeatedT}` : '0'}</span>
+              </div>
+              <div style={{ marginTop: 6, height: 24, borderRadius: 12, background: 'var(--surface-1)', border: '3px solid var(--text-primary)' }} />
+              <div style={{
+                marginTop: 30, display: 'inline-flex', width: 110, height: 110, borderRadius: 55,
+                background: 'var(--gold)', border: '4px solid var(--text-primary)',
+                alignItems: 'center', justifyContent: 'center',
+                animation: 'bossTrophyIn 0.75s cubic-bezier(0.34,1.56,0.64,1) 0.15s both',
+              }}>
+                <TrophyIcon size={52} color="var(--text-primary)" />
+              </div>
+              <p className="font-mono" style={{ fontSize: 44, fontWeight: 700, color: 'var(--text-primary)', marginTop: 16 }}>
+                +{xp.toLocaleString()} XP
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="font-mono" style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.2em', color: 'var(--text-secondary)' }}>
+                NEXT BOSS
+              </p>
+              <p style={{ fontSize: 56, fontWeight: 700, lineHeight: 0.95, letterSpacing: '-0.04em', margin: '8px 0 20px', color: 'var(--text-primary)' }}>
+                {nextName}<span style={{ color: 'var(--accent)' }}>.</span>
+              </p>
+              <div style={{ background: 'var(--text-primary)', color: 'var(--surface-0)', borderRadius: 26, padding: 20 }}>
+                <div className="font-mono" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 700 }}>
+                  <span>BOSS HEALTH</span><span>{nextT ? `${nextT} / ${nextT}` : 'FULL'}</span>
+                </div>
+                <div style={{ marginTop: 8, height: 24, borderRadius: 12, background: 'var(--accent)', border: '3px solid var(--text-primary)' }} />
+              </div>
+            </>
+          )}
         </div>
 
-        {/* Trophy ring */}
-        <div style={{
-          width: 168, height: 168, borderRadius: '50%',
-          border: `2px solid ${BOSS_COLOR}66`,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          position: 'relative',
-          marginBottom: 30,
-          animation: 'bossTrophyIn 0.75s cubic-bezier(0.34,1.56,0.64,1) 0.15s both, bossGlowPulse 2.4s ease-in-out 1s infinite',
-        }}>
-          {/* Outer breathing ring */}
-          <div style={{
-            position: 'absolute', inset: -10, borderRadius: '50%',
-            border: `1px solid ${BOSS_COLOR}33`,
-          }} />
-          <div style={{
-            position: 'absolute', inset: -22, borderRadius: '50%',
-            border: `1px solid ${BOSS_COLOR}18`,
-          }} />
-
-          <TrophyIcon
-            size={76}
-            color={BOSS_COLOR}
-            style={{ filter: `drop-shadow(0 0 18px ${BOSS_COLOR}) drop-shadow(0 0 40px ${BOSS_COLOR}88)` }}
-          />
+        <div style={{ position: 'absolute', left: 24, right: 24, bottom: 'calc(48px + env(safe-area-inset-bottom))', maxWidth: 420, margin: '0 auto' }}>
+          {step === 1 ? (
+            <button type="button" onClick={() => setStep(2)} style={{ ...pill, background: 'var(--gold)' }}>Claim it</button>
+          ) : (
+            <button type="button" onClick={handleDismiss} style={{ ...pill, background: 'var(--accent)' }}>Take it on</button>
+          )}
         </div>
-
-        {/* BOSS CONQUERED label */}
-        <p style={{
-          fontSize: 11, fontWeight: 800,
-          color: BOSS_COLOR,
-          textTransform: 'uppercase',
-          letterSpacing: '0.32em',
-          marginBottom: 14,
-          textShadow: `0 0 24px ${BOSS_COLOR}99`,
-          animation: 'bossLabelIn 0.6s ease 0.85s both',
-        }}>
-          Boss Conquered
-        </p>
-
-        {/* Boss name */}
-        <p style={{
-          fontSize: 23, fontWeight: 700,
-          color: '#fff',
-          textAlign: 'center', lineHeight: 1.25,
-          maxWidth: 290,
-          marginBottom: 18,
-          textShadow: `0 2px 24px ${BOSS_COLOR}44`,
-          animation: 'bossTextIn 0.5s ease 1.05s both',
-        }}>
-          {bossName}
-        </p>
-
-        {/* XP badge */}
-        <div style={{
-          background: `linear-gradient(135deg, ${BOSS_COLOR}28, ${BOSS_COLOR}12)`,
-          border: `1px solid ${BOSS_COLOR}55`,
-          borderRadius: 14, padding: '9px 22px',
-          marginBottom: 22,
-          animation: 'bossTextIn 0.5s ease 1.25s both',
-        }}>
-          <span style={{
-            fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: 22,
-            color: BOSS_COLOR,
-            textShadow: `0 0 18px ${BOSS_COLOR}`,
-          }}>
-            +{xp} XP
-          </span>
-        </div>
-
-        {/* Next tier unlock teaser */}
-        <div style={{
-          display: 'flex', alignItems: 'center', gap: 8,
-          background: 'rgba(255,255,255,0.04)',
-          border: '1px solid rgba(255,255,255,0.08)',
-          borderRadius: 10, padding: '7px 14px',
-          maxWidth: 290,
-          marginBottom: 32,
-          animation: 'bossTextIn 0.5s ease 1.45s both',
-        }}>
-          <ZapIcon size={12} color={BOSS_COLOR} style={{ flexShrink: 0 }} />
-          <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.5)', lineHeight: 1.3 }}>
-            Next: <span style={{ color: 'rgba(255,255,255,0.75)', fontWeight: 600 }}>{nextName}</span>
-          </p>
-        </div>
-
-        {/* Tap hint */}
-        <p style={{
-          fontSize: 11, color: 'rgba(255,255,255,0.28)',
-          letterSpacing: '0.08em',
-          animation: 'bossTextIn 0.5s ease 2s both',
-        }}>
-          Tap to continue
-        </p>
       </div>
     </>
   )

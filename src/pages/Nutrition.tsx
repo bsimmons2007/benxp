@@ -230,11 +230,11 @@ export function Nutrition() {
                   type="button"
                   onClick={() => pickGoal(g.key)}
                   style={{
-                    padding: '5px 12px', borderRadius: 999, fontSize: 12, fontWeight: 700,
+                    minHeight: 44, padding: '0 12px', borderRadius: 999, fontSize: 12, fontWeight: 700,
                     fontFamily: 'var(--font-mono)',
-                    background: goal === g.key ? 'var(--accent)' : 'var(--input-bg)',
-                    color: goal === g.key ? 'var(--base-bg)' : 'var(--text-muted)',
-                    border: `1px solid ${goal === g.key ? 'var(--accent)' : 'var(--border)'}`,
+                    background: goal === g.key ? 'var(--text-primary)' : 'transparent',
+                    color: goal === g.key ? 'var(--surface-0)' : 'var(--text-secondary)',
+                    border: `1.5px solid ${goal === g.key ? 'var(--text-primary)' : 'var(--border-default)'}`,
                     cursor: 'pointer',
                   }}
                 >
@@ -246,13 +246,20 @@ export function Nutrition() {
 
           {targets ? (
             <>
-              <div className="flex items-baseline justify-between mb-1.5">
-                <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Calories</span>
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--text-primary)', fontWeight: 700 }}>
-                  {caloriesToday.toLocaleString()} <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>/ {targets.target.toLocaleString()}</span>
-                </span>
+              <div className="flex items-end justify-between mb-2">
+                <div>
+                  <p className="font-mono" style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Calories</p>
+                  <p style={{ fontSize: 40, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-0.02em', color: 'var(--cat-mood)' }}>
+                    {caloriesToday.toLocaleString()}<span className="font-mono" style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)', marginLeft: 3 }}>/ {targets.target.toLocaleString()}</span>
+                  </p>
+                </div>
+                {calRemaining != null && calRemaining >= 0 && (
+                  <span className="font-mono" style={{ display: 'inline-flex', alignItems: 'center', height: 26, padding: '0 10px', borderRadius: 13, background: 'var(--cat-mood)', color: 'var(--surface-0)', fontSize: 12, fontWeight: 700 }}>
+                    {calRemaining.toLocaleString()} left
+                  </span>
+                )}
               </div>
-              <ProgressBar value={targets.target > 0 ? caloriesToday / targets.target : 0} height={12} />
+              <ProgressBar value={targets.target > 0 ? caloriesToday / targets.target : 0} height={10} color="var(--cat-mood)" />
               <p style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: (calRemaining ?? 0) >= 0 ? 'var(--text-tertiary)' : 'var(--red)', marginTop: 6 }}>
                 {calRemaining != null && calRemaining >= 0
                   ? `${calRemaining.toLocaleString()} cal remaining`
@@ -298,7 +305,7 @@ export function Nutrition() {
 
         {/* ADD MEAL */}
         <Card className="mb-4">
-          <p className="card-title mb-3">Add Meal</p>
+          <p className="font-mono mb-2" style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Add a meal</p>
 
           <div style={{ display: 'flex', gap: 4, marginBottom: 12, flexWrap: 'wrap' }}>
             {MEAL_TYPES.map(t => (
@@ -307,10 +314,10 @@ export function Nutrition() {
                 type="button"
                 onClick={() => setMealType(t)}
                 style={{
-                  flex: 1, minWidth: 70, padding: '8px 6px', borderRadius: 10, fontSize: 12, fontWeight: 700,
-                  background: mealType === t ? 'var(--accent)' : 'var(--input-bg)',
-                  color: mealType === t ? 'var(--base-bg)' : 'var(--text-muted)',
-                  border: `1px solid ${mealType === t ? 'var(--accent)' : 'var(--border)'}`,
+                  minHeight: 44, padding: '0 14px', borderRadius: 22, fontSize: 13, fontWeight: 700,
+                  background: mealType === t ? 'var(--cat-mood)' : 'transparent',
+                  color: mealType === t ? 'var(--surface-0)' : 'var(--text-primary)',
+                  border: `1.5px solid ${mealType === t ? 'var(--cat-mood)' : 'var(--border-default)'}`,
                   cursor: 'pointer',
                 }}
               >
@@ -366,14 +373,15 @@ export function Nutrition() {
             type="button"
             onClick={addMeal}
             disabled={submitting || !calories || parseFloat(calories) < 0 || !userId}
-            className="w-full mt-4 py-2.5 rounded-xl font-semibold text-sm"
+            className="w-full mt-4 font-bold"
             style={{
-              background: (!submitting && calories && parseFloat(calories) >= 0) ? 'var(--accent)' : 'var(--input-bg)',
-              color: (!submitting && calories && parseFloat(calories) >= 0) ? 'var(--base-bg)' : 'var(--text-muted)',
+              height: 52, borderRadius: 26, fontSize: 15,
+              background: (!submitting && calories && parseFloat(calories) >= 0) ? 'var(--cat-mood)' : 'var(--input-bg)',
+              color: (!submitting && calories && parseFloat(calories) >= 0) ? 'var(--surface-0)' : 'var(--text-muted)',
               border: 'none', cursor: (!submitting && calories) ? 'pointer' : 'default',
             }}
           >
-            {submitting ? 'Logging…' : 'Log Meal'}
+            {submitting ? 'Logging…' : 'Log meal'}
           </button>
         </Card>
 

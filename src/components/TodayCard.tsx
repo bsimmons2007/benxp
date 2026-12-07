@@ -38,7 +38,7 @@ export function TodayCard() {
   if (remaining === 0) return null
 
   return (
-    <div className="mb-5 rounded-2xl" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)', overflow: 'hidden' }}>
+    <div className="mb-4 rounded-[18px]" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', overflow: 'hidden' }}>
       <div className="flex items-center justify-between" style={{ padding: '14px 16px 8px' }}>
         <p style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>Also today</p>
         {remaining > 0 && (

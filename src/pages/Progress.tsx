@@ -34,29 +34,27 @@ export function Progress() {
       <TopBar title="Stats" />
       <PageWrapper>
 
-        {/* Tab switcher */}
-        <div
-          role="tablist"
-          className="flex gap-1 mb-5"
-          style={{ background: 'var(--surface-1)', borderRadius: 12, padding: 4, border: '1px solid var(--border-subtle)' }}
-        >
-          {TABS.map(t => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.id}
-              onClick={() => setParams({ tab: t.id }, { replace: true })}
-              className="flex-1 py-2 rounded-lg text-xs font-semibold transition-all"
-              style={{
-                background: tab === t.id ? 'var(--accent)' : 'transparent',
-                color:      tab === t.id ? 'var(--base-bg)' : 'var(--text-muted)',
-                border: 'none', cursor: 'pointer',
-              }}
-            >
-              {t.label}
-            </button>
-          ))}
+        <div role="tablist" className="flex gap-1.5 mb-4" style={{ overflowX: 'auto', scrollbarWidth: 'none' }}>
+          {TABS.map(t => {
+            const on = tab === t.id
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                onClick={() => setParams({ tab: t.id }, { replace: true })}
+                style={{
+                  flexShrink: 0, minHeight: 44, padding: '0 16px', borderRadius: 22, fontSize: 13, fontWeight: 700, cursor: 'pointer',
+                  background: on ? 'var(--text-primary)' : 'transparent',
+                  color: on ? 'var(--surface-0)' : 'var(--text-primary)',
+                  border: `1.5px solid ${on ? 'var(--text-primary)' : 'var(--border-default)'}`,
+                }}
+              >
+                {t.label}
+              </button>
+            )
+          })}
         </div>
 
         <Suspense fallback={null}>

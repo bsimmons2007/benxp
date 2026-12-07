@@ -18,7 +18,7 @@ import { CHART_TOOLTIP_STYLE, today, formatDate, localDateStr } from '../lib/uti
 import { getLastUsed, setLastUsed } from '../lib/lastUsed'
 import { useStore } from '../store/useStore'
 import { playXPGain, playPR } from '../lib/sounds'
-import { EditIcon, TrophyIcon, CircleIcon, SearchIcon } from './ui/Icon'
+import { EditIcon, SearchIcon } from './ui/Icon'
 import type { IconComponent } from './ui/Icon'
 import { ErrorState } from './ui/ErrorState'
 import { vsParLabel, vsParColor } from './gamelog/vsPar'
@@ -231,11 +231,11 @@ function ResultButtons({ options, value, onChange, pad }: { options: GameResult[
             aria-pressed={active}
             onClick={() => onChange(r)}
             style={{
-              flex: 1, textAlign: pad ? 'center' : undefined, padding: '10px 4px', borderRadius: 10, cursor: 'pointer',
-              background: active ? `color-mix(in srgb, ${outcomeColor(r)} 15%, transparent)` : 'var(--input-bg)',
-              border: `1px solid ${active ? outcomeColor(r) : 'var(--border)'}`,
-              color: active ? outcomeColor(r) : 'var(--text-muted)',
-              fontWeight: active ? 700 : 500, fontSize: 13, transition: pad ? 'all 0.15s' : undefined,
+              flex: 1, textAlign: 'center', height: pad ? 56 : 44, borderRadius: 28, cursor: 'pointer',
+              background: active ? outcomeColor(r) : 'transparent',
+              border: `1.5px solid ${active ? outcomeColor(r) : 'var(--text-primary)'}`,
+              color: active ? 'var(--surface-0)' : 'var(--text-primary)',
+              fontWeight: 700, fontSize: 15, transition: 'all 0.15s',
             }}
           >
             {outcomeLabel(r)}
@@ -406,13 +406,13 @@ function LogPanel<Row extends GameRowBase>({ cfg, onLogged, variantKey }: { cfg:
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center justify-center gap-2 py-3 rounded-xl font-bold transition-all"
-        style={{ background: open ? 'var(--accent)' : 'var(--input-bg)', color: open ? 'var(--base-bg)' : 'var(--accent)', border: '1px solid var(--accent)', fontSize: 15 }}
+        className="w-full flex items-center justify-center gap-2 rounded-full font-bold transition-all"
+        style={{ minHeight: 48, background: open ? 'transparent' : 'var(--accent)', color: open ? 'var(--text-primary)' : 'var(--surface-0)', border: `1.5px solid ${open ? 'var(--text-primary)' : 'var(--accent)'}`, fontSize: 15 }}
       >
         {open ? 'Cancel' : cfg.logButtonLabel}
       </button>
       {open && (
-        <div className="mt-3 rounded-xl p-4 pop-in" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)' }}>
+        <div className="mt-3 p-4 pop-in" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18 }}>
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
             {vp ? (
               <>
@@ -434,7 +434,7 @@ function LogPanel<Row extends GameRowBase>({ cfg, onLogged, variantKey }: { cfg:
               <>
                 {/* Required result — essentials first */}
                 <div className="flex flex-col gap-2">
-                  <label className="section-label">Result</label>
+                  <label className="section-label font-mono">Log a {cfg.noun ?? 'game'}</label>
                   <ResultButtons options={resultOptions} value={result} onChange={setResult} pad />
                 </div>
 
@@ -462,7 +462,7 @@ function LogPanel<Row extends GameRowBase>({ cfg, onLogged, variantKey }: { cfg:
                   <button
                     type="button"
                     onClick={() => setShowDetails(v => !v)}
-                    style={{ alignSelf: 'flex-start', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--accent)', fontSize: 12, fontWeight: 600, padding: 0 }}
+                    style={{ alignSelf: 'flex-start', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--accent)', fontSize: 13, fontWeight: 700, padding: 0, minHeight: 44, textDecoration: 'underline' }}
                   >
                     {showDetails ? 'Hide details' : 'Add details...'}
                   </button>
@@ -734,10 +734,10 @@ export function GameLogPage<Row extends GameRowBase>({ cfg: baseCfg }: { cfg: Ga
                 aria-pressed={variantKey === v.key}
                 onClick={() => setVariantKey(v.key)}
                 style={{
-                  flex: 1, padding: '10px 0', borderRadius: 12, fontWeight: 700, fontSize: 14,
-                  background: variantKey === v.key ? 'var(--accent)' : 'var(--input-bg)',
-                  color: variantKey === v.key ? 'var(--base-bg)' : 'var(--text-muted)',
-                  border: `1px solid ${variantKey === v.key ? 'var(--accent)' : 'var(--border)'}`,
+                  flex: 1, minHeight: 44, borderRadius: 22, fontWeight: 700, fontSize: 14,
+                  background: variantKey === v.key ? 'var(--accent)' : 'transparent',
+                  color: variantKey === v.key ? 'var(--surface-0)' : 'var(--text-primary)',
+                  border: `1.5px solid ${variantKey === v.key ? 'var(--accent)' : 'var(--border-default)'}`,
                   cursor: 'pointer', transition: 'all 0.15s',
                 }}
               >
@@ -756,12 +756,12 @@ export function GameLogPage<Row extends GameRowBase>({ cfg: baseCfg }: { cfg: Ga
                 key={f}
                 type="button"
                 onClick={() => setFilter(f)}
-                className="px-3 py-1.5 rounded-full text-xs font-semibold"
+                className="px-3.5 rounded-full text-xs font-bold"
                 style={{
-                  flexShrink: 0,
-                  background: filter === f ? 'var(--accent)' : 'var(--input-bg)',
-                  color: filter === f ? 'var(--base-bg)' : 'var(--text-muted)',
-                  border: `1px solid ${filter === f ? 'var(--accent)' : 'var(--border)'}`,
+                  flexShrink: 0, minHeight: 44,
+                  background: filter === f ? 'var(--accent)' : 'transparent',
+                  color: filter === f ? 'var(--surface-0)' : 'var(--text-primary)',
+                  border: `1.5px solid ${filter === f ? 'var(--accent)' : 'var(--border-default)'}`,
                 }}
               >
                 {f}
@@ -771,11 +771,11 @@ export function GameLogPage<Row extends GameRowBase>({ cfg: baseCfg }: { cfg: Ga
         )}
 
         {/* Stats */}
-        <div className="grid gap-2 mb-3" style={{ gridTemplateColumns: `repeat(${statCols}, 1fr)` }}>
+        <div className="grid gap-x-3 gap-y-3 mb-3 p-4" style={{ gridTemplateColumns: `repeat(${statCols}, 1fr)`, background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18 }}>
           {statCards.map(s => (
-            <div key={s.label} className={`rounded-xl ${compactStats ? 'p-2' : 'p-3'} text-center card-animate`} style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)' }}>
-              <p style={{ fontSize: compactStats ? 20 : 22, fontWeight: 700, color: (typeof s.color === 'function' ? s.color(filtered) : s.color) ?? 'var(--accent)', fontFamily: 'var(--font-mono)', lineHeight: 1 }}>{s.value(filtered)}</p>
-              <p className="section-label mt-1">{s.label}</p>
+            <div key={s.label} className="card-animate" style={{ minWidth: 0 }}>
+              <p className="section-label font-mono" style={{ marginBottom: 4 }}>{s.label}</p>
+              <p className="font-mono" style={{ fontSize: compactStats ? 22 : 30, fontWeight: 700, letterSpacing: '-0.02em', color: (typeof s.color === 'function' ? s.color(filtered) : s.color) ?? 'var(--text-primary)', lineHeight: 1.05 }}>{s.value(filtered)}</p>
             </div>
           ))}
         </div>
@@ -783,14 +783,14 @@ export function GameLogPage<Row extends GameRowBase>({ cfg: baseCfg }: { cfg: Ga
         {/* Summary strip */}
         {cfg.summary ? (
           summary && (
-            <div className="rounded-xl px-4 py-3 mb-4 flex items-center justify-between" style={{ background: 'var(--accent-subtle)', border: '1px solid var(--accent-dim)' }}>
+            <div className="rounded-xl px-4 py-3 mb-4 flex items-center justify-between" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18 }}>
               <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>{summary.left}</span>
               {summary.right}
             </div>
           )
         ) : (
           !vp && filtered.length > 0 && (
-            <div className="rounded-xl px-4 py-3 mb-4 flex items-center justify-between" style={{ background: 'var(--accent-subtle)', border: '1px solid var(--accent-dim)' }}>
+            <div className="rounded-xl px-4 py-3 mb-4 flex items-center justify-between" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18 }}>
               <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>{filtered.length} {noun}s{filterKey && filter !== 'All' ? ` (${filter})` : ''}</span>
               <div className="flex items-center gap-4">
                 <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--green)' }}>{wins}W</span>
@@ -830,11 +830,12 @@ export function GameLogPage<Row extends GameRowBase>({ cfg: baseCfg }: { cfg: Ga
                   key={r.key}
                   type="button"
                   onClick={() => setRange(r.key)}
-                  className="px-3 py-1.5 rounded-full text-xs font-semibold"
+                  className="px-3.5 rounded-full text-xs font-bold"
                   style={{
-                    background: range === r.key ? 'var(--accent)' : 'var(--input-bg)',
-                    color: range === r.key ? 'var(--base-bg)' : 'var(--text-muted)',
-                    border: `1px solid ${range === r.key ? 'var(--accent)' : 'var(--border)'}`,
+                    minHeight: 44,
+                    background: range === r.key ? 'var(--accent)' : 'transparent',
+                    color: range === r.key ? 'var(--surface-0)' : 'var(--text-primary)',
+                    border: `1.5px solid ${range === r.key ? 'var(--accent)' : 'var(--border-default)'}`,
                     cursor: 'pointer',
                   }}
                 >
@@ -847,6 +848,7 @@ export function GameLogPage<Row extends GameRowBase>({ cfg: baseCfg }: { cfg: Ga
 
         {/* History */}
         {filtered.length > 0 && <p className="section-label mb-3">{cfg.historyLabel ?? 'History'}</p>}
+        <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18, overflow: 'hidden', marginBottom: 8 }}>
         {shown.map(row => {
           if (vp) {
             const rr = rec(row)
@@ -854,7 +856,7 @@ export function GameLogPage<Row extends GameRowBase>({ cfg: baseCfg }: { cfg: Ga
             const par = rr[vp.parKey] as number
             const diff = score - par
             return (
-              <Card key={row.id} className="flex items-center justify-between mb-2 card-animate" style={{ padding: '12px 16px' }}>
+              <div key={row.id} className="flex items-center justify-between card-animate" style={{ minHeight: 56, padding: '6px 16px', borderBottom: '1px solid var(--border-default)' }}>
                 <div className="flex items-center gap-3">
                   <div style={{
                     width: 36, height: 36, borderRadius: 10, flexShrink: 0,
@@ -877,12 +879,12 @@ export function GameLogPage<Row extends GameRowBase>({ cfg: baseCfg }: { cfg: Ga
                     type="button"
                     aria-label={`Edit ${noun}`}
                     onClick={() => setEditing(row)}
-                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28, height: 28, borderRadius: 8, background: 'var(--input-bg)', border: 'none', cursor: 'pointer' }}
+                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 44, borderRadius: 8, background: 'transparent', border: 'none', cursor: 'pointer' }}
                   >
                     <EditIcon size={13} color="var(--text-muted)" />
                   </button>
                 </div>
-              </Card>
+              </div>
             )
           }
           const o = outcomeOf(row, cfg.resultMode)
@@ -891,22 +893,16 @@ export function GameLogPage<Row extends GameRowBase>({ cfg: baseCfg }: { cfg: Ga
           const rr = rec(row)
           const scoreA = pair ? rr[pair.aKey] as number | null | undefined : undefined
           const scoreB = pair ? rr[pair.bKey] as number | null | undefined : undefined
-          const NonWinIcon = cfg.nonWinIcon
           return (
-            <Card key={row.id} className="flex items-center justify-between mb-2 card-animate" style={{ padding: '12px 16px' }}>
+            <div key={row.id} className="flex items-center justify-between card-animate" style={{ minHeight: 56, padding: '6px 16px', borderBottom: '1px solid var(--border-default)' }}>
               <div className="flex items-center gap-3">
                 <div style={{
-                  width: 36, height: 36, borderRadius: 10, flexShrink: 0,
-                  background: NonWinIcon
-                    ? `color-mix(in srgb, ${outcomeColor(o)} 14%, transparent)`
-                    : o === 'win' ? 'color-mix(in srgb, var(--green) 15%, transparent)' : 'color-mix(in srgb, var(--red) 12%, transparent)',
+                  width: 30, height: 30, borderRadius: 15, flexShrink: 0,
+                  background: outcomeColor(o), color: o === 'win' ? 'var(--surface-0)' : 'var(--text-primary)',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: 13,
                 }}>
-                  {o === 'win'
-                    ? <TrophyIcon size={16} color="var(--green)" />
-                    : NonWinIcon
-                      ? <NonWinIcon size={16} color={outcomeColor(o)} />
-                      : <CircleIcon size={15} color="var(--text-muted)" />}
+                  {o === 'win' ? 'W' : o === 'draw' ? 'D' : 'L'}
                 </div>
                 <div>
                   <p style={{ color: 'var(--text-primary)', fontSize: 13, fontWeight: 600 }}>
@@ -928,21 +924,22 @@ export function GameLogPage<Row extends GameRowBase>({ cfg: baseCfg }: { cfg: Ga
                   type="button"
                   aria-label={`Edit ${noun}`}
                   onClick={() => setEditing(row)}
-                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28, height: 28, borderRadius: 8, background: 'var(--input-bg)', border: 'none', cursor: 'pointer' }}
+                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 44, borderRadius: 8, background: 'transparent', border: 'none', cursor: 'pointer' }}
                 >
                   <EditIcon size={13} color="var(--text-muted)" />
                 </button>
               </div>
-            </Card>
+            </div>
           )
         })}
+        </div>
 
         {filtered.length > visible && (
           <button
             type="button"
             onClick={() => setVisible(v => v + LOAD_MORE)}
-            className="w-full py-3 rounded-xl font-semibold mt-1"
-            style={{ background: 'var(--input-bg)', color: 'var(--text-secondary)', border: '1px solid var(--border-subtle)', fontSize: 14 }}
+            className="w-full rounded-full font-bold mt-1"
+            style={{ minHeight: 48, background: 'transparent', color: 'var(--text-primary)', border: '1.5px solid var(--border-default)', fontSize: 14 }}
           >
             Show more ({filtered.length - visible} left)
           </button>

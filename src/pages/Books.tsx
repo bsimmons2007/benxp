@@ -374,20 +374,21 @@ function CurrentlyReadingCard({ book, onUpdated }: { book: Book; onUpdated: () =
 
   return (
     <>
-      <div className="rounded-xl p-4 mb-3 card-animate" style={{
-        background: 'var(--surface-1)',
-        border: '1px solid var(--accent-dim)',
-        boxShadow: 'var(--shadow-sm)',
+      <div className="p-4 mb-3 card-animate" style={{
+        background: 'color-mix(in srgb, var(--chart-alt) 80%, black)',
+        color: 'white',
+        borderRadius: 24,
+        padding: 18,
       }}>
         <div className="flex items-start gap-3">
           {/* Reading indicator */}
-          <div style={{ width: 4, borderRadius: 2, alignSelf: 'stretch', background: 'var(--accent)', flexShrink: 0 }} />
           <div className="flex-1 min-w-0">
-            <p className="font-bold leading-tight" style={{ fontSize: 15, color: 'var(--text-primary)' }}>{book.title}</p>
-            {book.author && <p className="text-sm mt-0.5" style={{ color: 'var(--text-muted)' }}>{book.author}</p>}
+            <p className="font-mono" style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.12em' }}>READING NOW</p>
+            <p className="font-bold leading-tight mt-1" style={{ fontSize: 22 }}>{book.title}</p>
+            {book.author && <p className="font-mono text-sm mt-0.5" style={{ opacity: 0.85 }}>{book.author}</p>}
             <div className="flex items-center gap-2 mt-2">
               <GenreChip genre={book.genre} />
-              {book.pages && <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>{book.pages} pp</span>}
+              {book.pages && <span className="font-mono" style={{ opacity: 0.85, fontSize: 11 }}>{book.pages} pp</span>}
             </div>
           </div>
           <div className="flex flex-col gap-2 flex-shrink-0">
@@ -395,19 +396,20 @@ function CurrentlyReadingCard({ book, onUpdated }: { book: Book; onUpdated: () =
               onClick={() => setFinishing(true)}
               style={{
                 display: 'flex', alignItems: 'center', gap: 5,
-                background: 'var(--accent)', color: 'var(--base-bg)',
-                border: 'none', borderRadius: 8,
-                padding: '6px 12px', fontSize: 12, fontWeight: 700, cursor: 'pointer',
-                whiteSpace: 'nowrap',
+                background: 'var(--gold)', color: 'var(--color-ink)',
+                border: 'none', borderRadius: 22,
+                minHeight: 44, padding: '0 16px', fontSize: 14, fontWeight: 700, cursor: 'pointer',
+                whiteSpace: 'nowrap', justifyContent: 'center',
               }}
             >
-              <CheckIcon size={12} color="var(--base-bg)" /> Finished
+              <CheckIcon size={14} color="var(--color-ink)" /> Finished
             </button>
             <button
               onClick={() => setEditing(true)}
-              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28, height: 28, borderRadius: 8, background: 'var(--input-bg)', border: 'none', cursor: 'pointer' }}
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 44, borderRadius: 22, background: 'color-mix(in srgb, white 18%, transparent)', border: 'none', cursor: 'pointer' }}
+              aria-label="Edit book"
             >
-              <EditIcon size={13} color="var(--text-muted)" />
+              <EditIcon size={14} color="white" />
             </button>
           </div>
         </div>
@@ -551,8 +553,8 @@ function LogBookPanel({ onLogged }: { onLogged: () => void }) {
     <div className="mb-4">
       <button
         onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center justify-center gap-2 py-3 rounded-xl font-bold transition-all"
-        style={{ background: open ? 'var(--accent)' : 'var(--input-bg)', color: open ? 'var(--base-bg)' : 'var(--accent)', border: '1px solid var(--accent)', fontSize: 15 }}
+        className="w-full flex items-center justify-center gap-2 font-bold transition-all"
+        style={{ height: 56, borderRadius: 28, background: open ? 'transparent' : 'var(--text-primary)', color: open ? 'var(--text-primary)' : 'var(--surface-0)', border: open ? '1.5px solid var(--border-default)' : 0, fontSize: 15 }}
       >
         {open ? 'Cancel' : 'Add Book'}
       </button>
@@ -782,18 +784,16 @@ export function Books() {
       <TopBar title="Books" />
       <PageWrapper>
 
-        {/* Stats */}
-        <div className="grid grid-cols-3 gap-2 mb-5">
-          {[
-            { label: 'Read',       value: finished.length },
-            { label: 'Avg Rating', value: avgRating ? avgRating.toFixed(1) + '★' : '—' },
-            { label: 'Pages',      value: totalPages.toLocaleString() },
-          ].map(s => (
-            <div key={s.label} className="rounded-xl p-3 text-center card-animate" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)' }}>
-              <p style={{ fontSize: 22, fontWeight: 700, color: 'var(--accent)', fontFamily: 'var(--font-mono)', lineHeight: 1 }}>{s.value}</p>
-              <p className="section-label mt-1">{s.label}</p>
-            </div>
-          ))}
+        <div className="mb-5">
+          <p style={{ fontSize: 56, fontWeight: 700, lineHeight: 0.95, letterSpacing: '-0.04em' }}>
+            {finished.length}<span style={{ color: 'var(--chart-alt)' }}> {finished.length === 1 ? 'book' : 'books'}</span>
+          </p>
+          <p className="font-mono" style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)', marginTop: 4, textTransform: 'uppercase' }}>
+            Finished / {reading.length} in progress
+          </p>
+          <p className="font-mono" style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 2 }}>
+            {avgRating ? `${avgRating.toFixed(1)} avg rating / ` : ''}{totalPages.toLocaleString()} pages
+          </p>
         </div>
 
         {/* Genre breakdown */}

@@ -1,10 +1,9 @@
-﻿import { Link } from 'react-router-dom'
-import { TopBar } from '../components/layout/TopBar'
+﻿import { TopBar } from '../components/layout/TopBar'
 import { PageWrapper } from '../components/layout/PageWrapper'
-import { Card } from '../components/ui/Card'
+import { HubHeading, SectionLabel, CalmGroup, CalmRow, HUB_TONES } from '../components/hubs/HubTiles'
 import {
   PersonIcon, TargetIcon, RulerIcon, ShareIcon, TrendingIcon,
-  ChevronRightIcon, TerminalIcon, CrownIcon, SettingsIcon,
+  TerminalIcon, CrownIcon, SettingsIcon,
 } from '../components/ui/Icon'
 import type { CSSProperties } from 'react'
 import { usePageTitle } from '../hooks/usePageTitle'
@@ -25,39 +24,37 @@ const NAV_LINKS: { to: string; Icon: IconFn; label: string; sub: string; sidebar
   ] : []),
 ]
 
+const GROUPS: { label: string; tos: string[] }[] = [
+  { label: 'You', tos: ['/profile', '/goals', '/leaderboard', '/share'] },
+  { label: 'Data', tos: ['/progress', '/measurements'] },
+  { label: 'App', tos: ['/settings', '/dev'] },
+]
+
 export function More() {
   usePageTitle('More')
+  const byTo = new Map(NAV_LINKS.map(l => [l.to, l]))
   return (
     <>
       <TopBar title="More" />
       <PageWrapper>
-        <div className="flex flex-col gap-2">
-          {NAV_LINKS.map(link => (
-            <div key={link.to} className={link.sidebarOnly ? 'md:hidden' : ''}>
-            <Link to={link.to} style={{ textDecoration: 'none' }}>
-              <Card className="card-hover" style={{ padding: '14px 16px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                  <div style={{
-                    width: 40, height: 40, borderRadius: 10, flexShrink: 0,
-                    background: 'var(--surface-2)',
-                    border: '1px solid var(--border-subtle)',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  }}>
-                    <link.Icon size={18} color="var(--text-secondary)" />
+        <HubHeading title="More" sub="Everything else" />
+        {GROUPS.map(grp => {
+          const links = grp.tos.map(t => byTo.get(t)).filter((l): l is NonNullable<typeof l> => !!l)
+          if (links.length === 0) return null
+          return (
+            <div key={grp.label}>
+              <SectionLabel>{grp.label}</SectionLabel>
+              <CalmGroup>
+                {links.map((link, i) => (
+                  <div key={link.to} className={link.sidebarOnly ? 'md:hidden' : ''}>
+                    <CalmRow to={link.to} label={link.label} sub={link.sub} Icon={link.Icon}
+                      tone={HUB_TONES[(GROUPS.indexOf(grp) * 2 + i) % HUB_TONES.length]} last={i === links.length - 1} />
                   </div>
-
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>{link.label}</p>
-                    <p style={{ fontSize: 11, color: 'var(--text-tertiary)', marginTop: 1 }}>{link.sub}</p>
-                  </div>
-
-                  <ChevronRightIcon size={16} color="var(--text-disabled)" />
-                </div>
-              </Card>
-            </Link>
+                ))}
+              </CalmGroup>
             </div>
-          ))}
-        </div>
+          )
+        })}
       </PageWrapper>
     </>
   )

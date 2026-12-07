@@ -21,8 +21,8 @@ const SEG_META: Record<RingSegment, { label: string; Icon: IconComponent; color:
 }
 
 const chip: React.CSSProperties = {
-  padding: '9px 12px', minHeight: 38, borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: 'pointer',
-  background: 'var(--accent-subtle)', border: '1.5px solid var(--accent-dim)', color: 'var(--accent)',
+  padding: '0 14px', minHeight: 44, borderRadius: 22, fontSize: 13, fontWeight: 700, cursor: 'pointer',
+  background: 'transparent', border: '1.5px solid var(--text-primary)', color: 'var(--text-primary)', display: 'inline-flex', alignItems: 'center',
 }
 
 export function DailyRing() {
@@ -93,17 +93,17 @@ export function DailyRing() {
   const logWater = (oz: number) => insert('water_log', { oz }, `+${oz}oz · ${Math.round(t.waterOz + oz)}/${getWaterGoal()}oz`, 'silent')
 
   return (
-    <div data-tutorial="daily-ring" className="mb-5 rounded-2xl" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)', padding: 16 }}>
+    <div data-tutorial="daily-ring" className="mb-4" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18, padding: 16 }}>
       <div className="flex items-center gap-4">
         <div style={{ position: 'relative', width: 112, height: 112, flexShrink: 0 }}>
           <svg viewBox="0 0 112 112" width="112" height="112" aria-hidden="true">
             {segments.map((s, i) => {
               const start = (360 / n) * i - 90 + (gap / CIRC) * 180
-              const common = { cx: 56, cy: 56, r: R, fill: 'none', strokeWidth: 9, strokeLinecap: 'round' as const }
+              const common = { cx: 56, cy: 56, r: R, fill: 'none', strokeWidth: 10, strokeLinecap: 'round' as const }
               const rot = `rotate(${start} 56 56)`
               return (
                 <g key={s} transform={rot}>
-                  <circle {...common} stroke="var(--border-subtle)" strokeDasharray={`${arc} ${CIRC}`} />
+                  <circle {...common} stroke="var(--border-default)" strokeDasharray={`${arc} ${CIRC}`} />
                   <circle {...common} stroke={SEG_META[s].color}
                     strokeDasharray={`${arc * Math.min(1, t[s])} ${CIRC}`}
                     style={{ transition: 'stroke-dasharray 0.6s ease' }} />
@@ -119,7 +119,7 @@ export function DailyRing() {
         </div>
 
         <div style={{ flex: 1, minWidth: 0 }}>
-          <p style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
+          <p style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>
             {t.closed ? 'Day closed' : `${n - doneCount} left: ${segments.filter(x => t[x] < 1).map(x => SEG_META[x].label).join(', ')}`}
           </p>
           <p className="flex items-center gap-1.5" style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 3 }}>

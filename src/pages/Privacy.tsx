@@ -1,6 +1,5 @@
 import { PageWrapper } from '../components/layout/PageWrapper'
 import { TopBar } from '../components/layout/TopBar'
-import { ShieldIcon } from '../components/ui/Icon'
 import { usePageTitle } from '../hooks/usePageTitle'
 
 const EFFECTIVE_DATE = 'May 29, 2026'
@@ -10,7 +9,7 @@ const CONTACT_EMAIL  = 'TeamYouXP@gmail.com'
 function Section({ title, children, accent }: { title: string; children: React.ReactNode; accent?: boolean }) {
   return (
     <div style={{
-      marginBottom: 16, borderRadius: 14,
+      marginBottom: 12, borderRadius: 18,
       background: 'var(--surface-1)', border: `1px solid ${accent ? 'var(--accent)' : 'var(--border-default)'}`,
       overflow: 'hidden',
     }}>
@@ -18,11 +17,11 @@ function Section({ title, children, accent }: { title: string; children: React.R
         padding: '12px 16px', borderBottom: '1px solid var(--border-subtle)',
         background: accent ? 'color-mix(in srgb, var(--accent) 8%, transparent)' : undefined,
       }}>
-        <p style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
+        <p style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
           {title}
         </p>
       </div>
-      <div style={{ padding: '12px 16px', color: 'var(--text-secondary)', fontSize: 13.5, lineHeight: 1.65 }}>
+      <div style={{ padding: '12px 16px', color: 'var(--text-secondary)', fontSize: 14, lineHeight: 1.5 }}>
         {children}
       </div>
     </div>
@@ -38,25 +37,13 @@ export function Privacy() {
       <PageWrapper>
 
         {/* Hero */}
-        <div style={{
-          display: 'flex', alignItems: 'center', gap: 14,
-          padding: '18px 20px', borderRadius: 16, marginBottom: 12,
-          background: 'var(--surface-1)', border: '1px solid var(--border-default)',
-        }}>
-          <div style={{
-            width: 48, height: 48, borderRadius: 14, flexShrink: 0,
-            background: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center',
-          }}>
-            <ShieldIcon size={24} color="var(--base-bg)" />
-          </div>
-          <div>
-            <p style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
-              Privacy Policy
-            </p>
-            <p style={{ fontSize: 11, color: 'var(--text-tertiary)', marginTop: 2, fontFamily: 'var(--font-mono)' }}>
-              {APP_NAME} · Last updated {EFFECTIVE_DATE}
-            </p>
-          </div>
+        <div style={{ padding: '6px 2px 14px' }}>
+          <p style={{ fontSize: 26, lineHeight: 1.1, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
+            Privacy Policy
+          </p>
+          <p className="font-mono" style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 4, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+            {APP_NAME} · Last updated {EFFECTIVE_DATE}
+          </p>
         </div>
 
         {/* TL;DR callout */}

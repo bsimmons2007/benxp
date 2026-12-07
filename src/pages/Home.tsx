@@ -6,14 +6,13 @@ import { Link } from 'react-router-dom'
 import { PageWrapper } from '../components/layout/PageWrapper'
 import { TopBar } from '../components/layout/TopBar'
 import { Card } from '../components/ui/Card'
-import { ProgressBar } from '../components/ui/ProgressBar'
 import { useXP } from '../hooks/useXP'
 import { useStats } from '../hooks/useStats'
 import { useCountUp } from '../hooks/useCountUp'
 import { useStreak } from '../hooks/useStreak'
 import { useStore } from '../store/useStore'
 import { formatDate, toRoman, localDateStr, today as appToday } from '../lib/utils'
-import { ActivityIconComp, ZapIcon, ChevronRightIcon } from '../components/ui/Icon'
+import { ActivityIconComp, ZapIcon, CheckIcon, FlameIcon } from '../components/ui/Icon'
 import { useNavStore } from '../store/useNavStore'
 import { SecondaryStatSkeleton, ActivityRowSkeleton } from '../components/ui/Skeleton'
 import { xpForLevel, getLevelTitle, seasonLevel } from '../lib/xp'
@@ -59,28 +58,20 @@ function WeekDotStrip({ streak }: {
   }, [streak.loading])
 
   return (
-    <div className="flex items-center justify-between mb-5 px-1">
-      {/* Day squares — flexible so the strip never overflows narrow screens */}
-      <div ref={dotsRef} className="flex gap-1" style={{ flex: 1, minWidth: 0 }}>
+    <div className="flex items-center justify-between mb-4">
+      <div ref={dotsRef} className="flex" style={{ flex: 1, minWidth: 0 }}>
         {days.map((day, i) => (
-          <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, flex: 1, maxWidth: 38, minWidth: 0 }}>
-            <div style={{
-              width: '100%', maxWidth: 34, aspectRatio: '1', borderRadius: 8,
-              background: day.isActive
-                ? 'var(--accent)'
-                : day.isToday
-                ? 'color-mix(in srgb, var(--accent) 12%, transparent)'
-                : 'var(--surface-2)',
-              border: day.isToday
-                ? '2px solid var(--accent)'
-                : '1.5px solid transparent',
+          <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
+            <span className="font-mono" style={{ fontSize: 11, fontWeight: day.isToday ? 700 : 500, color: day.isToday ? 'var(--accent)' : 'var(--text-secondary)' }}>
+              {day.label.charAt(0)}
+            </span>
+            <span aria-label={`${day.label}${day.isActive ? ', active' : ''}`} style={{
+              width: 26, height: 26, borderRadius: 13, display: 'flex', alignItems: 'center', justifyContent: 'center',
+              background: day.isActive ? 'var(--accent)' : 'transparent',
+              border: `2px solid ${day.isActive || day.isToday ? 'var(--accent)' : 'var(--border-strong)'}`,
               transition: 'background 0.2s ease',
-            }} />
-            <span style={{
-              fontSize: 11, fontWeight: day.isToday ? 700 : 500, letterSpacing: '0.02em',
-              color: day.isToday ? 'var(--accent)' : 'var(--text-tertiary)',
             }}>
-              {day.label}
+              {day.isActive && <CheckIcon size={14} color="var(--surface-1)" />}
             </span>
           </div>
         ))}
@@ -88,21 +79,15 @@ function WeekDotStrip({ streak }: {
 
       {/* Streak info */}
       {!streak.loading && (
-        <div style={{ textAlign: 'right', paddingLeft: 10, flexShrink: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', lineHeight: 1 }}>
-            <span style={{ fontSize: 22, fontWeight: 700,
-              color: streak.current > 0 ? 'var(--accent)' : 'var(--text-muted)',
-            }}>
-              {streak.current}
-            </span>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, paddingLeft: 14, flexShrink: 0 }}>
+          <span className="font-mono" style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 18, fontWeight: 700, color: 'var(--text-primary)' }} aria-label={`${streak.current} day activity streak`}>
+            <FlameIcon size={18} color={streak.current > 0 ? 'var(--accent)' : 'var(--text-muted)'} />
+            {streak.current}
             {streak.current >= 7 && <StreakFire />}
-          </div>
-          <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>activity streak</p>
-          {streak.longest > 0 && (
-            <p style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 1 }}>
-              best {streak.longest}
-            </p>
-          )}
+          </span>
+          <span className="font-mono" style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+            {streak.longest > 0 ? `best ${streak.longest}` : 'streak'}
+          </span>
           <FreezeTokens count={streak.freezeTokens} saving={streak.tokenSaving} />
         </div>
       )}
@@ -236,10 +221,10 @@ function QuestCard() {
   if (!loaded) return null
 
   if (claimable > 0) return (
-    <Link to="/challenges" style={{ textDecoration: 'none', display: 'block', marginBottom: 20 }}>
+    <Link to="/challenges" style={{ textDecoration: 'none', display: 'block', marginBottom: 16 }}>
       <div style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '12px 16px', borderRadius: 14,
+        padding: '12px 16px', borderRadius: 18,
         background: 'linear-gradient(135deg, color-mix(in srgb, var(--accent) 18%, var(--surface-1)), color-mix(in srgb, var(--accent) 8%, var(--surface-1)))',
         border: '1px solid color-mix(in srgb, var(--accent) 40%, transparent)',
         boxShadow: '0 2px 14px color-mix(in srgb, var(--accent) 18%, transparent)',
@@ -265,37 +250,25 @@ function QuestCard() {
   if (!best) return null
 
   const color = TIER_COLORS[best.tier]
+  const segs = 4
+  const filled = Math.min(segs, Math.floor(best.pct * segs + 0.0001))
   return (
-    <Link to="/challenges" style={{ textDecoration: 'none', display: 'block', marginBottom: 20 }}>
-      <div style={{
-        padding: '12px 14px', borderRadius: 14,
-        background: 'var(--surface-1)',
-        border: `1px solid color-mix(in srgb, ${color} 20%, transparent)`,
-        borderLeft: `3px solid ${color}`,
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-          <span style={{
-            fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase',
-            color, background: `color-mix(in srgb, ${color} 10%, transparent)`, padding: '2px 8px', borderRadius: 4,
-            fontFamily: 'var(--font-mono)',
-          }}>
-            {best.tier} quest
-          </span>
-          <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
-            +{best.xp} XP
-          </span>
+    <Link to="/challenges" style={{ textDecoration: 'none', display: 'block', marginBottom: 16 }}>
+      <div style={{ padding: 16, borderRadius: 18, background: 'var(--text-primary)', color: 'var(--surface-0)' }}>
+        <div className="font-mono flex justify-between" style={{ fontSize: 11, letterSpacing: '0.1em', opacity: 0.8 }}>
+          <span>{best.tier.toUpperCase()} QUEST</span>
+          <span>+{best.xp} XP</span>
         </div>
-        <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1.3, marginBottom: 8 }}>
-          {best.name}
-        </p>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div style={{ flex: 1, height: 4, borderRadius: 3, background: 'var(--input-bg)', overflow: 'hidden' }}>
-            <div style={{ height: '100%', width: `${Math.round(best.pct * 100)}%`, background: color, borderRadius: 3, transition: 'width 0.5s ease' }} />
-          </div>
-          <span className="font-mono" style={{ fontSize: 11, fontWeight: 700, color, flexShrink: 0 }}>
-            {Math.round(best.pct * 100)}%
-          </span>
+        <p style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.25, margin: '6px 0 10px' }}>{best.name}</p>
+        <div className="flex gap-1.5" role="progressbar" aria-valuenow={Math.round(best.pct * 100)} aria-valuemin={0} aria-valuemax={100}>
+          {Array.from({ length: segs }, (_, i) => (
+            <span key={i} style={{
+              flex: 1, height: 8, borderRadius: 4,
+              background: i < filled ? 'var(--accent)' : 'color-mix(in srgb, var(--surface-0) 25%, transparent)',
+            }} />
+          ))}
         </div>
+        <span className="sr-only" style={{ color }}>{Math.round(best.pct * 100)}%</span>
       </div>
     </Link>
   )
@@ -319,7 +292,7 @@ function WellnessWidget() {
   const gradeColor = w.total >= 80 ? 'var(--green)' : w.total >= 60 ? 'var(--accent)' : w.total >= 40 ? 'var(--gold)' : 'var(--red)'
 
   return (
-    <div className="mb-5 rounded-xl p-4" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)' }}>
+    <div className="mb-4 rounded-2xl p-4" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)' }}>
       <div className="flex items-center justify-between mb-3">
         <p style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)', letterSpacing: '0.05em' }}>
           Weekly Wellness
@@ -510,66 +483,42 @@ export function Home() {
           </div>
         </div>
 
-        {/* ── XP Hero Card ── */}
-        <div className="rounded-2xl mb-5" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)', overflow: 'hidden' }}>
-          <div className="flex items-center gap-4 p-4">
-            {/* Level ring — no glow */}
-            <Link to="/profile" style={{ flexShrink: 0, display: 'block', WebkitTapHighlightColor: 'transparent' }}>
-              <svg width="80" height="80" viewBox="0 0 100 100" style={{ display: 'block' }}>
-                <circle cx="50" cy="50" r="44" fill="none" stroke="var(--accent)" strokeWidth="3" opacity="0.12" />
-                <circle cx="50" cy="50" r="44" fill="none"
-                  stroke="var(--accent)" strokeWidth="3"
-                  strokeDasharray={`${2 * Math.PI * 44 * Math.min(ringProgress, 1)} ${2 * Math.PI * 44 * (1 - Math.min(ringProgress, 1))}`}
-                  strokeLinecap="round"
-                  transform="rotate(-90 50 50)"
-                  style={{ transition: 'stroke-dasharray 1s ease' }}
-                />
-                <text x="50" y="46" textAnchor="middle" dominantBaseline="middle"
-                  fill="var(--accent)" fontFamily="Space Grotesk, system-ui, sans-serif" fontSize="26" fontWeight="700">
-                  {displayLevel}
-                </text>
-                <text x="50" y="63" textAnchor="middle" dominantBaseline="middle"
-                  fill="var(--text-muted)" fontSize="9" fontFamily="Space Grotesk, system-ui, sans-serif"
-                  fontWeight="600" letterSpacing="2">
-                  LEVEL
-                </text>
-              </svg>
+        <div className="md:grid md:gap-5 md:grid-cols-2 xl:grid-cols-3 md:items-start">
+        <div className="md:col-span-2 xl:col-span-1">
+        {/* ── XP Hero (Ledger) ── */}
+        <div className="mb-4">
+          <div className="flex items-end justify-between">
+            <Link to="/profile" style={{ textDecoration: 'none', WebkitTapHighlightColor: 'transparent' }} aria-label="Open profile">
+              <div className="font-mono" style={{ fontSize: 11, letterSpacing: '0.12em', color: 'var(--text-secondary)' }}>LEVEL</div>
+              <div style={{ fontSize: 96, fontWeight: 700, lineHeight: 0.9, letterSpacing: '-0.05em', color: 'var(--accent)' }}>
+                {displayLevel}
+              </div>
             </Link>
-
-            {/* Info column */}
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <p style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.1, marginBottom: 2 }}>
-                {title}
-              </p>
-              <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 10, overflow: 'hidden' }}>
-                <span
-                  key={loading ? 'l' : 'r'}
-                  style={{ display: 'inline-block', animation: loading ? 'none' : 'odometerIn 0.45s ease-out both' }}
-                >
+            <div style={{ textAlign: 'right', paddingBottom: 6, minWidth: 0 }}>
+              <div style={{ fontSize: 22, fontWeight: 700, color: 'var(--text-primary)' }}>{title}</div>
+              {!loading && seasonXP > 0 && (
+                <div className="font-mono" style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
+                  Season level {seasonLevel(seasonXP)}
+                </div>
+              )}
+              <div className="font-mono" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                <span key={loading ? 'l' : 'r'} style={{ display: 'inline-block', animation: loading ? 'none' : 'odometerIn 0.45s ease-out both' }}>
                   {Number(animatedXP).toLocaleString()} XP
                 </span>
-                {!loading && <span style={{ color: 'var(--text-dim)', marginLeft: 6 }}>· {toNext.toLocaleString()} to next</span>}
-              </p>
-              <ProgressBar value={progress} height={4} />
-              {!loading && seasonXP > 0 && (
-                <p className="font-mono" style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 6 }}>
-                  <span style={{ color: 'var(--accent)' }}>SEASON</span> Lv {seasonLevel(seasonXP)} · {seasonXP.toLocaleString()} XP
-                </p>
-              )}
+              </div>
             </div>
           </div>
-
-          <Link
-            to="/stats"
-            style={{
-              width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 44,
-              padding: '0 16px', borderTop: '1px solid var(--border)', textDecoration: 'none',
-              color: 'var(--text-muted)', fontSize: 11, fontWeight: 600, letterSpacing: '0.04em',
-            }}
-          >
-            <span>Full breakdown in Stats</span>
-            <ChevronRightIcon size={14} color="var(--text-muted)" />
-          </Link>
+          <div style={{ marginTop: 12 }}>
+            <div style={{ height: 8, borderRadius: 4, background: 'var(--border-default)' }}>
+              <div style={{ height: 8, borderRadius: 4, background: 'var(--accent)', width: `${Math.round(Math.min(ringProgress, 1) * 100)}%`, transition: 'width 1s ease' }} />
+            </div>
+            {!loading && (
+              <div className="font-mono flex justify-between" style={{ marginTop: 6, fontSize: 11, color: 'var(--text-secondary)' }}>
+                <span>{Math.max(0, totalXP - xpForLevel(level)).toLocaleString()} / {(xpForLevel(level + 1) - xpForLevel(level)).toLocaleString()} XP</span>
+                <span>{Math.max(0, toNext).toLocaleString()} to Level {level + 1}</span>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* ── Daily ring: the one thing to do now ── */}
@@ -577,6 +526,9 @@ export function Home() {
 
         {/* ── Week Dot Strip ── */}
         <WeekDotStrip streak={streak} />
+        </div>
+
+        <div>
 
         {new Date().getDay() === 1 && <div className="mb-5"><WeekRecap /></div>}
         <TodayCard />
@@ -603,6 +555,9 @@ export function Home() {
         {/* ── On This Day ── */}
         <OnThisDayCard />
 
+        </div>
+
+        <div>
         {/* ── Weekly Wellness ── */}
         {!isNewAccount && <WellnessWidget />}
 
@@ -705,6 +660,8 @@ export function Home() {
             </div>
           )}
         </Card>
+        </div>
+        </div>
 
       </PageWrapper>
 

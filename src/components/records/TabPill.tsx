@@ -3,14 +3,14 @@ export function TabPill({ label, active, onClick }: { label: string; active: boo
     <button
       onClick={onClick}
       style={{
-        flex: 1, padding: '8px 12px', borderRadius: 7,
+        flex: 1, minHeight: 44, padding: '0 12px', borderRadius: 22,
         fontSize: 13, fontWeight: 600, cursor: 'pointer',
-        background: active ? 'var(--accent)' : 'transparent',
-        color:      active ? 'var(--base-bg)' : 'var(--text-secondary)',
+        background: active ? 'var(--text-primary)' : 'transparent',
+        color:      active ? 'var(--surface-0)' : 'var(--text-secondary)',
         border:     'none',
         transition: 'all 0.15s ease',
         letterSpacing: '0.01em',
-        boxShadow:  active ? '0 2px 8px var(--accent-dim)' : 'none',
+        boxShadow:  'none',
       }}
     >
       {label}

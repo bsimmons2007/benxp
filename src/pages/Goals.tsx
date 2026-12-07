@@ -4,7 +4,6 @@ import { useNavigate } from 'react-router-dom'
 import { TopBar } from '../components/layout/TopBar'
 import { PageWrapper } from '../components/layout/PageWrapper'
 import { Card } from '../components/ui/Card'
-import { ProgressBar } from '../components/ui/ProgressBar'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { Toast } from '../components/ui/Toast'
@@ -16,6 +15,7 @@ import { playGoalComplete } from '../lib/sounds'
 import type { Goal } from '../types'
 import { DumbbellIcon, SkateIcon, RunIcon, BookIcon, GamepadIcon, TargetIcon, TrophyIcon, TrashIcon, MoonIcon, ArrowUpRightIcon, UtensilsIcon, BasketballIcon, ChessIcon, GolfIcon, MountainIcon } from '../components/ui/Icon'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { TONES, MONO_LABEL, BIG_NUM } from '../components/stats-pages/ledger'
 
 // ── Preset metric options ────────────────────────────────────
 const GOAL_PRESETS = [
@@ -108,8 +108,8 @@ function AddGoalPanel({ onAdded, onToast }: { onAdded: () => void; onToast: (mes
     <div className="mb-5">
       <button
         onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center justify-center gap-2 py-3 rounded-xl font-bold transition-all"
-        style={{ background: open ? 'var(--accent)' : 'var(--input-bg)', color: open ? 'var(--base-bg)' : 'var(--accent)', border: '1px solid var(--accent)', fontSize: 15 }}
+        className="w-full flex items-center justify-center gap-2 font-bold transition-all"
+        style={{ height: 52, borderRadius: 26, background: open ? 'var(--text-primary)' : 'transparent', color: open ? 'var(--surface-0)' : 'var(--text-primary)', border: '1.5px solid var(--text-primary)', fontSize: 15 }}
       >
         {open ? 'Cancel' : 'New Goal'}
       </button>
@@ -183,9 +183,12 @@ const METRIC_LINK: Record<string, string> = {
 }
 
 // ── Goal card ────────────────────────────────────────────────
-function GoalCard({ goal, current, onComplete, onDelete, onNavigate }: {
+const GOAL_TONE_ORDER = [1, 4, 3, 2, 0]
+
+function GoalCard({ goal, current, tone, onComplete, onDelete, onNavigate }: {
   goal: Goal
   current: number
+  tone: number
   onComplete: () => void
   onDelete: () => void
   onNavigate: (path: string) => void
@@ -196,82 +199,76 @@ function GoalCard({ goal, current, onComplete, onDelete, onNavigate }: {
     ? (goal.status === 'completed' ? 100 : 0)
     : Math.min((current / goal.target_value) * 100, 100)
   const isAutoComplete = pct >= 100 && goal.status === 'active'
+  const t = TONES[GOAL_TONE_ORDER[tone % GOAL_TONE_ORDER.length]]
+  const btn = { minHeight: 44, borderRadius: 22, fontSize: 13, fontWeight: 700, border: `1.5px solid ${t.fg}`, background: 'transparent', color: t.fg } as const
 
   return (
-    <Card
-      className="mb-3"
-      style={{
-        border: isAutoComplete ? '1px solid var(--accent)' : undefined,
-        boxShadow: isAutoComplete ? 'var(--shadow-sm)' : 'none',
-      }}
-    >
-      <div className="flex items-start justify-between mb-2">
-        <div className="flex items-center gap-2 flex-1 min-w-0">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 32, height: 32, borderRadius: 8, background: 'var(--input-bg)', flexShrink: 0 }}>
-            <GoalIcon metricKey={goal.metric_key} size={17} color="var(--text-secondary)" />
-          </div>
-          <p className="font-semibold text-sm truncate" style={{ color: 'var(--text-primary)' }}>{goal.title}</p>
+    <div className="mb-3" style={{ background: t.bg, color: t.fg, borderRadius: 24, padding: 16 }}>
+      <div className="flex items-center gap-4">
+        <div style={{ ...BIG_NUM, fontSize: 48, minWidth: 96 }} className="font-mono">
+          {goal.metric_key === 'manual' ? (pct >= 100 ? '100' : '0') : Math.round(pct)}<span style={{ fontSize: 20 }}>%</span>
         </div>
-        <span className="text-xs font-bold ml-2 shrink-0" style={{ color: 'var(--accent)' }}>
-          +{goal.xp_reward} XP
-        </span>
+        <div className="flex-1 min-w-0">
+          <p style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.2 }}>{goal.title}</p>
+          <p className="font-mono" style={{ fontSize: 12, opacity: 0.85, marginTop: 2 }}>
+            {goal.metric_key === 'manual'
+              ? `+${goal.xp_reward} XP`
+              : `${current.toFixed(current % 1 === 0 ? 0 : 1)} / ${goal.target_value} ${goal.target_unit} / +${goal.xp_reward} XP`}
+          </p>
+        </div>
+        <GoalIcon metricKey={goal.metric_key} size={20} color={t.fg} />
       </div>
 
       {goal.metric_key !== 'manual' && (
-        <div className="mb-2">
-          <div className="flex justify-between text-xs mb-1" style={{ color: 'var(--text-muted)' }}>
-            <span>{current.toFixed(current % 1 === 0 ? 0 : 1)} {goal.target_unit}</span>
-            <span>{goal.target_value} {goal.target_unit}</span>
-          </div>
-          <ProgressBar value={pct / 100} height={8} />
+        <div style={{ height: 6, borderRadius: 3, background: `color-mix(in srgb, ${t.fg} 22%, transparent)`, marginTop: 12 }}>
+          <div style={{ width: `${pct}%`, height: 6, borderRadius: 3, background: t.fg }} />
         </div>
       )}
 
       {isAutoComplete && (
-        <p className="text-xs font-bold mb-2" style={{ color: 'var(--accent)' }}>Target reached! Mark it complete.</p>
+        <p className="font-mono" style={{ fontSize: 12, fontWeight: 700, marginTop: 10 }}>Target reached! Mark it complete.</p>
       )}
 
-      <div className="flex gap-2 mt-2">
+      <div className="flex gap-2 mt-3">
         {!confirming ? (
           <>
             {linkedPage && (
               <button
                 type="button"
                 onClick={() => onNavigate(linkedPage)}
-                className="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1"
-                style={{ background: 'var(--input-bg)', color: 'var(--accent)', border: '1px solid var(--border)', flexShrink: 0 }}
+                className="px-3 flex items-center gap-1"
+                style={{ ...btn, flexShrink: 0 }}
                 title="View history for this metric"
               >
-                History <ArrowUpRightIcon size={12} color="var(--accent)" />
+                History <ArrowUpRightIcon size={12} color={t.fg} />
               </button>
             )}
             <button
+              type="button"
               onClick={onComplete}
-              className="flex-1 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5"
-              style={{
-                background: isAutoComplete ? 'var(--accent)' : 'var(--input-bg)',
-                color: isAutoComplete ? 'var(--base-bg)' : 'var(--text-muted)',
-                border: isAutoComplete ? 'none' : '1px solid var(--border)',
-              }}
+              className="flex-1 transition-all flex items-center justify-center gap-1.5"
+              style={isAutoComplete ? { ...btn, background: t.fg, color: t.bg } : btn}
             >
-              {isAutoComplete ? <><TrophyIcon size={12} color="currentColor" /> Complete!</> : 'Mark Complete'}
+              {isAutoComplete ? <><TrophyIcon size={12} color="currentColor" /> Complete!</> : 'Mark complete'}
             </button>
             <button
+              type="button"
+              aria-label="Delete goal"
               onClick={() => setConfirming(true)}
-              className="px-3 py-1.5 rounded-lg flex items-center justify-center"
-              style={{ background: 'var(--input-bg)', color: 'var(--text-muted)', border: '1px solid var(--border-faint)' }}
+              className="flex items-center justify-center"
+              style={{ ...btn, width: 44, flexShrink: 0 }}
             >
-              <TrashIcon size={14} color="#666" />
+              <TrashIcon size={14} color={t.fg} />
             </button>
           </>
         ) : (
           <>
-            <button onClick={onDelete} className="flex-1 py-1.5 rounded-lg text-xs font-bold" style={{ background: '#E94560', color: 'var(--text-primary)' }}>Delete</button>
-            <button onClick={() => setConfirming(false)} className="flex-1 py-1.5 rounded-lg text-xs" style={{ background: 'var(--input-bg)', color: 'var(--text-muted)' }}>Cancel</button>
+            <button type="button" onClick={onDelete} className="flex-1" style={{ ...btn, background: 'var(--red)', borderColor: 'var(--red)', color: 'var(--color-paper)' }}>Delete</button>
+            <button type="button" onClick={() => setConfirming(false)} className="flex-1" style={btn}>Cancel</button>
           </>
         )}
       </div>
-    </Card>
+    </div>
   )
 }
 
@@ -317,9 +314,9 @@ export function Goals() {
             { label: 'Complete',  value: completed.length },
             { label: 'XP Earned', value: completed.reduce((s, g) => s + g.xp_reward, 0) },
           ].map(s => (
-            <div key={s.label} className="rounded-xl p-3 text-center" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)' }}>
-              <p style={{ fontSize: 22, fontWeight: 700, color: 'var(--accent)', fontFamily: 'var(--font-mono)', lineHeight: 1 }}>{s.value.toLocaleString()}</p>
-              <p className="section-label mt-1">{s.label}</p>
+            <div key={s.label} className="text-center" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 16, padding: '10px 4px' }}>
+              <p style={{ fontSize: 22, fontWeight: 700, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)', lineHeight: 1 }}>{s.value.toLocaleString()}</p>
+              <p style={{ ...MONO_LABEL, fontSize: 10, letterSpacing: '0.06em', color: 'var(--text-secondary)', marginTop: 4 }}>{s.label}</p>
             </div>
           ))}
         </div>
@@ -373,10 +370,11 @@ export function Goals() {
             </div>
           </div>
         ) : (
-          active.map(g => (
+          active.map((g, gi) => (
             <GoalCard
               key={g.id}
               goal={g}
+              tone={gi}
               current={currentFor(g.metric_key, vals)}
               onComplete={() => complete(g)}
               onDelete={() => deleteGoal(g.id)}

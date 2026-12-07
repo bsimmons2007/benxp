@@ -14,19 +14,19 @@ import {
 } from '../components/ui/Icon'
 
 const CAT_COLORS = {
-  lift:      { icon: 'var(--accent)',  bg: 'color-mix(in srgb, var(--accent) 14%, transparent)' },
-  pr:        { icon: '#fbbf24',        bg: 'rgba(251,191,36,0.14)' },
-  book:      { icon: '#f59e0b',        bg: 'rgba(245,158,11,0.14)' },
-  skate:     { icon: '#38bdf8',        bg: 'rgba(56,189,248,0.14)' },
-  gaming:    { icon: '#a78bfa',        bg: 'rgba(167,139,250,0.14)' },
-  sleep:     { icon: '#818cf8',        bg: 'rgba(129,140,248,0.14)' },
-  challenge: { icon: '#34d399',        bg: 'rgba(52,211,153,0.14)' },
-  cardio:    { icon: '#38bdf8',        bg: 'rgba(56,189,248,0.14)' },
-  goal:      { icon: '#fbbf24',        bg: 'rgba(251,191,36,0.14)' },
-  sport:     { icon: '#fb923c',        bg: 'rgba(251,146,60,0.14)' },
-  mood:      { icon: '#c084fc',        bg: 'rgba(192,132,252,0.14)' },
-  water:     { icon: '#22d3ee',        bg: 'rgba(34,211,238,0.14)' },
-  measure:   { icon: '#94a3b8',        bg: 'rgba(148,163,184,0.14)' },
+  lift     : { icon: 'var(--accent)', bg: 'color-mix(in srgb, var(--accent) 14%, transparent)' },
+  pr       : { icon: 'var(--gold)', bg: 'color-mix(in srgb, var(--gold) 14%, transparent)' },
+  book     : { icon: 'var(--cat-books)', bg: 'color-mix(in srgb, var(--cat-books) 14%, transparent)' },
+  skate    : { icon: 'var(--cat-cardio)', bg: 'color-mix(in srgb, var(--cat-cardio) 14%, transparent)' },
+  gaming   : { icon: 'var(--cat-gaming)', bg: 'color-mix(in srgb, var(--cat-gaming) 14%, transparent)' },
+  sleep    : { icon: 'var(--cat-sleep)', bg: 'color-mix(in srgb, var(--cat-sleep) 14%, transparent)' },
+  challenge: { icon: 'var(--cat-wellness)', bg: 'color-mix(in srgb, var(--cat-wellness) 14%, transparent)' },
+  cardio   : { icon: 'var(--cat-cardio)', bg: 'color-mix(in srgb, var(--cat-cardio) 14%, transparent)' },
+  goal     : { icon: 'var(--gold)', bg: 'color-mix(in srgb, var(--gold) 14%, transparent)' },
+  sport    : { icon: 'var(--cat-sports)', bg: 'color-mix(in srgb, var(--cat-sports) 14%, transparent)' },
+  mood     : { icon: 'var(--cat-mood)', bg: 'color-mix(in srgb, var(--cat-mood) 14%, transparent)' },
+  water    : { icon: 'var(--cat-cardio)', bg: 'color-mix(in srgb, var(--cat-cardio) 14%, transparent)' },
+  measure  : { icon: 'var(--text-tertiary)', bg: 'color-mix(in srgb, var(--text-tertiary) 14%, transparent)' },
 }
 
 interface XPEvent {
@@ -386,9 +386,9 @@ export function XPHistoryContent() {
   return (
     <>
         {/* Hero */}
-        <div className="mb-5 rounded-2xl p-5" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)' }}>
-          <p className="section-label mb-1">All-Time XP</p>
-          <p style={{ fontSize: 44, fontWeight: 700, color: 'var(--accent)', lineHeight: 1, fontFamily: 'var(--font-mono)', letterSpacing: '-0.02em' }}>
+        <div className="mb-4" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18, padding: 16 }}>
+          <p className="section-label mb-1" style={{ letterSpacing: '0.12em' }}>All-time XP</p>
+          <p style={{ fontSize: 40, fontWeight: 700, color: 'var(--accent)', lineHeight: 1.05, fontFamily: 'var(--font-sans)', letterSpacing: '-0.02em' }}>
             {xpLoading ? '—' : totalXP.toLocaleString()}
           </p>
           <div className="flex items-center gap-3 mt-2">
@@ -436,15 +436,15 @@ export function XPHistoryContent() {
                 </div>
 
                 {/* Events for that day */}
-                <div className="flex flex-col gap-1">
-                  {group.items.map(ev => (
+                <div className="flex flex-col" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18, overflow: 'hidden' }}>
+                  {group.items.map((ev, idx) => (
                     <div
                       key={ev.key}
-                      className="flex items-center gap-3 px-3 py-2.5 rounded-xl"
-                      style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)' }}
+                      className="flex items-center gap-3 px-3"
+                      style={{ minHeight: 52, borderTop: idx === 0 ? 'none' : '1px solid var(--border-default)' }}
                     >
                       <div style={{
-                        width: 36, height: 36, borderRadius: 10, flexShrink: 0,
+                        width: 32, height: 32, borderRadius: 16, flexShrink: 0,
                         background: ev.iconBg,
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
                       }}>
@@ -466,8 +466,8 @@ export function XPHistoryContent() {
               <button
                 onClick={() => setVisibleCount(c => c + 40)}
                 style={{
-                  marginTop: 8, width: '100%', padding: '10px', borderRadius: 12,
-                  background: 'var(--surface-2)', border: '1px solid var(--border-subtle)',
+                  marginTop: 8, width: '100%', minHeight: 48, padding: '10px', borderRadius: 24,
+                  background: 'transparent', border: '1.5px solid var(--border-default)',
                   color: 'var(--text-secondary)', fontSize: 13, fontWeight: 600, cursor: 'pointer',
                 }}
               >

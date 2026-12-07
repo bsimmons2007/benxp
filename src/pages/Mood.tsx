@@ -19,7 +19,7 @@ import { XP_RATES } from '../lib/xp'
 import { useStore } from '../store/useStore'
 import type { MoodLog } from '../types'
 import { HeartIcon, ZapIcon, ActivityIcon, EditIcon } from '../components/ui/Icon'
-import { MoodFaceGauge, moodFaceColor } from '../components/ui/MoodFace'
+import { MoodFaceGauge } from '../components/ui/MoodFace'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { EditModal } from '../components/ui/EditModal'
 import { ErrorState } from '../components/ui/ErrorState'
@@ -208,6 +208,50 @@ export function Mood() {
       <TopBar title="Mood" />
       <PageWrapper>
 
+        {/* Log form */}
+        <div className="mb-5">
+          <div style={{ textAlign: 'center', padding: '8px 18px 0' }}>
+            <div key={moodVal} style={{ display: 'inline-block', animation: 'facepop 0.28s ease both' }}>
+              <MoodFaceGauge value={moodVal} size={150} />
+            </div>
+            <p style={{ fontWeight: 700, fontSize: 36, color: 'var(--text-primary)', lineHeight: 1.1, marginTop: 6 }}>
+              {MOOD_WORDS[moodVal]}
+            </p>
+            <p className="font-mono" style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
+              {moodVal} of 10
+            </p>
+          </div>
+
+          <div style={{ padding: '12px 0 0' }}>
+          <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+            <SliderRow label="Mood"   name="mood"   val={moodVal}                                  color="var(--accent)" register={register} />
+            <SliderRow label="Energy" name="energy" val={energyVal}                                color="var(--green)"   register={register} />
+            <SliderRow label="Stress" name="stress" val={parseInt(watch('stress') ?? '5')}         color="var(--red)"     register={register} />
+
+            <DetailsToggle label="Add date, activities, notes" open={more} onToggle={() => setMore(m => !m)} />
+            <div className="flex flex-col gap-4" style={{ display: more ? 'flex' : 'none' }}>
+            <Input label="Date" type="date" {...register('date', { required: true })} />
+            <Input label="Activities" type="text" placeholder="Gym, reading, skating…" {...register('activities')} />
+            <div className="flex flex-col gap-1">
+              <label style={{ color: 'var(--text-secondary)', fontSize: 15, fontWeight: 500 }}>
+                Notes
+              </label>
+              <textarea
+                {...register('notes')}
+                rows={3}
+                className="px-3 py-2 rounded-lg outline-none resize-none"
+                style={{ background: 'var(--surface-2)', border: '1px solid var(--border-default)', fontSize: 14, color: 'var(--text-primary)' }}
+                placeholder="How was today?"
+              />
+            </div>
+            </div>
+            <Button type="submit" fullWidth loading={isSubmitting} disabled={isSubmitting} style={{ height: 56, borderRadius: 28, background: 'var(--text-primary)', color: 'var(--surface-0)', boxShadow: 'none', fontSize: 15, fontWeight: 700 }}>
+              {isSubmitting ? 'Logging…' : 'Log it'}
+            </Button>
+          </form>
+          </div>
+        </div>
+
         {/* Stat summary */}
         {recent.length > 0 && (
           <div className="grid grid-cols-3 gap-2 mb-5">
@@ -321,59 +365,6 @@ export function Mood() {
             </div>
           </Card>
         )}
-
-        {/* Log form */}
-        <Card className="mb-5" style={{ padding: 0, overflow: 'hidden' }}>
-          {/* Hero header — tinted by mood color */}
-          <div style={{
-            display: 'flex', alignItems: 'center', gap: 18,
-            padding: '18px 18px 14px',
-            background: `color-mix(in srgb, ${moodFaceColor(moodVal)} 11%, transparent)`,
-            transition: 'background 0.25s ease',
-          }}>
-            <div key={moodVal} style={{ flexShrink: 0, animation: 'facepop 0.28s ease both' }}>
-              <MoodFaceGauge value={moodVal} size={88} />
-            </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <p className="section-label" style={{ marginBottom: 4 }}>Daily Check-in</p>
-              <p style={{ fontWeight: 800, fontSize: 26, color: 'var(--text-primary)', lineHeight: 1, marginBottom: 6, letterSpacing: '-0.02em' }}>
-                {MOOD_WORDS[moodVal]}
-              </p>
-              <p className="font-mono" style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>
-                Mood <span style={{ color: moodFaceColor(moodVal), fontWeight: 700 }}>{moodVal}</span> / 10
-              </p>
-            </div>
-          </div>
-
-          <div style={{ padding: '12px 18px 18px' }}>
-          <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-            <SliderRow label="Mood"   name="mood"   val={moodVal}                                  color="var(--accent)" register={register} />
-            <SliderRow label="Energy" name="energy" val={energyVal}                                color="var(--green)"   register={register} />
-            <SliderRow label="Stress" name="stress" val={parseInt(watch('stress') ?? '5')}         color="var(--red)"     register={register} />
-
-            <DetailsToggle label="Add date, activities, notes" open={more} onToggle={() => setMore(m => !m)} />
-            <div className="flex flex-col gap-4" style={{ display: more ? 'flex' : 'none' }}>
-            <Input label="Date" type="date" {...register('date', { required: true })} />
-            <Input label="Activities" type="text" placeholder="Gym, reading, skating…" {...register('activities')} />
-            <div className="flex flex-col gap-1">
-              <label style={{ color: 'var(--text-secondary)', fontSize: 15, fontWeight: 500 }}>
-                Notes
-              </label>
-              <textarea
-                {...register('notes')}
-                rows={3}
-                className="px-3 py-2 rounded-lg outline-none resize-none"
-                style={{ background: 'var(--surface-2)', border: '1px solid var(--border-default)', fontSize: 14, color: 'var(--text-primary)' }}
-                placeholder="How was today?"
-              />
-            </div>
-            </div>
-            <Button type="submit" fullWidth loading={isSubmitting} disabled={isSubmitting}>
-              {isSubmitting ? 'Logging…' : 'Log Check-in'}
-            </Button>
-          </form>
-          </div>
-        </Card>
 
         {/* Recent entries */}
         {recent.length > 0 && (

@@ -75,29 +75,30 @@ export function Records() {
 
         {/* ── Gym streak banner ── */}
         {!streak.loading && (streak.gymCurrent > 0 || streak.gymLongest > 0) && (
-          <Card className="flex items-center justify-between mb-4" style={{ padding: '12px 16px' }}>
+          <div
+            className="flex items-center justify-between"
+            style={{ background: 'var(--text-primary)', color: 'var(--surface-0)', margin: '-8px -20px 18px', padding: '22px 20px', borderRadius: '0 0 32px 32px' }}
+          >
             <div>
-              <p className="section-label mb-1">Gym Streak</p>
-              <p style={{ fontSize: 24, fontWeight: 700, color: streak.gymCurrent > 0 ? 'var(--accent)' : 'var(--text-secondary)', lineHeight: 1, fontFamily: 'var(--font-mono)' }}>
-                {streak.gymCurrent} <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text-tertiary)' }}>days</span>
+              <p className="font-mono" style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.12em', opacity: 0.75, marginBottom: 6 }}>GYM STREAK</p>
+              <p className="font-mono" style={{ fontSize: 42, fontWeight: 700, lineHeight: 1, letterSpacing: '-0.03em' }}>
+                {streak.gymCurrent} <span style={{ fontSize: 13, fontWeight: 500, opacity: 0.75 }}>days</span>
               </p>
             </div>
             {streak.gymLongest > 0 && (
               <div style={{ textAlign: 'right' }}>
-                <p className="section-label mb-1">Best</p>
-                <p style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-secondary)', lineHeight: 1, fontFamily: 'var(--font-mono)' }}>
-                  {streak.gymLongest}
-                </p>
+                <p className="font-mono" style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.12em', opacity: 0.75, marginBottom: 6 }}>BEST</p>
+                <p className="font-mono" style={{ fontSize: 24, fontWeight: 700, lineHeight: 1 }}>{streak.gymLongest}</p>
               </div>
             )}
-          </Card>
+          </div>
         )}
 
         {/* ── Tab switcher ── */}
         <div style={{
           display: 'flex', gap: 4, marginBottom: 20,
-          background: 'var(--input-bg)', borderRadius: 10,
-          padding: 4, border: '1px solid var(--border-faint)',
+          background: 'var(--surface-1)', borderRadius: 26,
+          padding: 4, border: '1px solid var(--border-default)',
         }}>
           <TabPill label="Log" active={tab === 'log'}      onClick={() => switchTab('log')} />
           <TabPill label="Strength Map" active={tab === 'strength'} onClick={() => switchTab('strength')} />

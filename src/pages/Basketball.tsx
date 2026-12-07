@@ -124,7 +124,7 @@ function LogBasketballPanel({ onLogged }: { onLogged: () => void }) {
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center justify-center gap-2 py-3 rounded-xl font-bold transition-all"
+        className="w-full flex items-center justify-center gap-2 rounded-full font-bold transition-all"
         style={{
           background: open ? 'var(--accent)' : 'var(--input-bg)',
           color: open ? 'var(--base-bg)' : 'var(--accent)',
@@ -135,7 +135,7 @@ function LogBasketballPanel({ onLogged }: { onLogged: () => void }) {
       </button>
 
       {open && (
-        <div className="mt-3 rounded-xl p-4 pop-in" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)' }}>
+        <div className="mt-3 p-4 pop-in" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18 }}>
 
           {/* Section toggles */}
           <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>

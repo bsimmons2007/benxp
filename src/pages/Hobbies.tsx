@@ -1,80 +1,10 @@
-﻿import { useMemo, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+﻿import { useMemo } from 'react'
 import { TopBar } from '../components/layout/TopBar'
 import { PageWrapper } from '../components/layout/PageWrapper'
 import { useStore } from '../store/useStore'
 import { usePageTitle } from '../hooks/usePageTitle'
-import { BasketballIcon, GamepadIcon, TargetIcon, GolfIcon, DiscIcon, MountainIcon, TableTennisIcon, ChessIcon, VolleyballIcon, SpikeballIcon, PoolIcon } from '../components/ui/Icon'
-
-// ── Hobby card ────────────────────────────────────────────────────────────────
-
-interface HobbyCardProps {
-  icon:        ReactNode
-  label:       string
-  sub:         string
-  path:        string
-  statLabel?:  string
-  statValue?:  string | number
-  accentColor: string
-}
-
-function HobbyCard({ icon, label, sub, path, statLabel, statValue, accentColor }: HobbyCardProps) {
-  const navigate = useNavigate()
-  return (
-    <button
-      onClick={() => navigate(path)}
-      style={{
-        width: '100%', textAlign: 'left', cursor: 'pointer',
-        padding: '18px 20px', borderRadius: 16,
-        background: 'var(--surface-1)',
-        border: `1px solid var(--border-subtle)`,
-        display: 'flex', alignItems: 'center', gap: 16,
-        transition: 'border-color 0.15s, transform 0.12s',
-      }}
-      onMouseEnter={e => {
-        e.currentTarget.style.borderColor = accentColor
-        e.currentTarget.style.transform = 'translateY(-1px)'
-      }}
-      onMouseLeave={e => {
-        e.currentTarget.style.borderColor = 'var(--border)'
-        e.currentTarget.style.transform = 'none'
-      }}
-    >
-      {/* Icon */}
-      <div style={{
-        width: 52, height: 52, borderRadius: 14, flexShrink: 0,
-        background: `${accentColor}15`,
-        border: `1.5px solid ${accentColor}40`,
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-      }}>
-        {icon}
-      </div>
-
-      {/* Text */}
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <p style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)' }}>
-          {label}
-        </p>
-        <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>{sub}</p>
-      </div>
-
-      {/* Quick stat */}
-      {statValue !== undefined && (
-        <div style={{ textAlign: 'right', flexShrink: 0 }}>
-          <p style={{ fontSize: 20, fontWeight: 700, color: accentColor, lineHeight: 1 }}>
-            {statValue}
-          </p>
-          <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>{statLabel}</p>
-        </div>
-      )}
-
-      {/* Chevron */}
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style={{ flexShrink: 0, opacity: 0.4 }}>
-        <path d="M6 4l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    </button>
-  )
-}
+import { BasketballIcon, GamepadIcon, TargetIcon, GolfIcon, DiscIcon, MountainIcon, TableTennisIcon, ChessIcon, VolleyballIcon, SpikeballIcon, PoolIcon, type IconComponent } from '../components/ui/Icon'
+import { HubHeading, HubGrid, HubTile, HUB_TONES } from '../components/hubs/HubTiles'
 
 // ── Main page ─────────────────────────────────────────────────────────────────
 
@@ -114,123 +44,40 @@ export function Hobbies() {
   const sbWins     = stats?.sbWins     ?? null
   const poolWins   = stats?.poolWins   ?? null
 
+  const items: { Icon: IconComponent; label: string; sub: string; path: string; unit: string; value: number | null }[] = [
+    { Icon: ChessIcon,      label: 'Chess',        sub: 'ELO rating trend, W/D/L record',      path: '/chess',        unit: 'games',    value: chessGames },
+    { Icon: DiscIcon,       label: 'Disc Golf',    sub: 'Score vs par, course history',        path: '/disc-golf',    unit: 'rounds',   value: dgRounds },
+    { Icon: GamepadIcon,    label: 'Fortnite',     sub: 'Wins, kill streaks & placement',      path: '/fortnite',     unit: 'wins',     value: fnWins },
+    { Icon: GolfIcon,       label: 'Golf',         sub: 'Score vs par, putts & rounds',        path: '/golf',         unit: 'rounds',   value: golfRounds },
+    { Icon: MountainIcon,   label: 'Hiking',       sub: 'Trails, miles & elevation gain',      path: '/hiking',       unit: 'miles',    value: hikeMiles },
+    { Icon: BasketballIcon, label: 'Basketball',   sub: 'Shot charts, box scores & streaks',   path: '/basketball',   unit: 'sessions', value: bbSessions },
+    { Icon: TargetIcon,     label: 'Pickleball',   sub: 'Wins, scores & win rate',             path: '/pickleball',   unit: 'wins',     value: pbWins },
+    { Icon: PoolIcon,       label: 'Pool',         sub: '8-Ball, 9-Ball, break & runs',        path: '/pool',         unit: 'wins',     value: poolWins },
+    { Icon: SpikeballIcon,  label: 'Spikeball',    sub: 'Wins, scores & partner tracking',     path: '/spikeball',    unit: 'wins',     value: sbWins },
+    { Icon: TableTennisIcon, label: 'Table Tennis', sub: 'Games, win rate & streak',           path: '/table-tennis', unit: 'wins',     value: ttWins },
+    { Icon: VolleyballIcon, label: 'Volleyball',   sub: 'Indoor & sand, wins, sets & stats',   path: '/volleyball',   unit: 'wins',     value: vbWins },
+  ]
+
   return (
     <>
       <TopBar title="Hobbies" />
       <PageWrapper>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-
-          <HobbyCard
-            icon={<ChessIcon size={28} color="#a78bfa" />}
-            label="Chess"
-            sub="ELO rating trend, W/D/L record"
-            path="/chess"
-            accentColor="#a78bfa"
-            statLabel="games"
-            statValue={chessGames ?? '—'}
-          />
-
-          <HobbyCard
-            icon={<DiscIcon size={28} color="#f59e0b" />}
-            label="Disc Golf"
-            sub="Score vs par, course history"
-            path="/disc-golf"
-            accentColor="#f59e0b"
-            statLabel="rounds"
-            statValue={dgRounds ?? '—'}
-          />
-
-          <HobbyCard
-            icon={<GamepadIcon size={28} color="#a855f7" />}
-            label="Fortnite"
-            sub="Wins, kill streaks & placement"
-            path="/fortnite"
-            accentColor="#a855f7"
-            statLabel="wins"
-            statValue={fnWins ?? '—'}
-          />
-
-          <HobbyCard
-            icon={<GolfIcon size={28} color="#34d399" />}
-            label="Golf"
-            sub="Score vs par, putts & round history"
-            path="/golf"
-            accentColor="#34d399"
-            statLabel="rounds"
-            statValue={golfRounds ?? '—'}
-          />
-
-          <HobbyCard
-            icon={<MountainIcon size={28} color="#84cc16" />}
-            label="Hiking"
-            sub="Trails, miles & elevation gain"
-            path="/hiking"
-            accentColor="#84cc16"
-            statLabel="miles"
-            statValue={hikeMiles ?? '—'}
-          />
-
-          <HobbyCard
-            icon={<BasketballIcon size={28} color="#f97316" />}
-            label="Basketball"
-            sub="Shot charts, box scores & streaks"
-            path="/basketball"
-            accentColor="#f97316"
-            statLabel="sessions"
-            statValue={bbSessions ?? '—'}
-          />
-
-          <HobbyCard
-            icon={<TargetIcon size={28} color="#22c55e" />}
-            label="Pickleball"
-            sub="Wins, scores & win rate"
-            path="/pickleball"
-            accentColor="#22c55e"
-            statLabel="wins"
-            statValue={pbWins ?? '—'}
-          />
-
-          <HobbyCard
-            icon={<PoolIcon size={28} color="#c084fc" />}
-            label="Pool"
-            sub="8-Ball, 9-Ball, break & runs"
-            path="/pool"
-            accentColor="#c084fc"
-            statLabel="wins"
-            statValue={poolWins ?? '—'}
-          />
-
-          <HobbyCard
-            icon={<SpikeballIcon size={28} color="#fb923c" />}
-            label="Spikeball"
-            sub="Wins, scores & partner tracking"
-            path="/spikeball"
-            accentColor="#fb923c"
-            statLabel="wins"
-            statValue={sbWins ?? '—'}
-          />
-
-          <HobbyCard
-            icon={<TableTennisIcon size={28} color="#38bdf8" />}
-            label="Table Tennis"
-            sub="Games, win rate & streak"
-            path="/table-tennis"
-            accentColor="#38bdf8"
-            statLabel="wins"
-            statValue={ttWins ?? '—'}
-          />
-
-          <HobbyCard
-            icon={<VolleyballIcon size={28} color="#f472b6" />}
-            label="Volleyball"
-            sub="Indoor & sand — wins, sets & stats"
-            path="/volleyball"
-            accentColor="#f472b6"
-            statLabel="wins"
-            statValue={vbWins ?? '—'}
-          />
-
-        </div>
+        <HubHeading title="Play" sub="Sports, games, hobbies" />
+        <HubGrid>
+          {items.map((it, i) => (
+            <HubTile
+              key={it.path}
+              to={it.path}
+              label={it.label}
+              sub={it.sub}
+              value={it.value == null ? null : `${it.value} ${it.unit}`}
+              Icon={it.Icon}
+              tone={HUB_TONES[i % HUB_TONES.length]}
+              height={120}
+              wide={i === 0}
+            />
+          ))}
+        </HubGrid>
       </PageWrapper>
     </>
   )

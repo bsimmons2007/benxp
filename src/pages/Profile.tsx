@@ -9,7 +9,8 @@ import { useAchievements } from '../hooks/useAchievements'
 import type { Badge } from '../hooks/useAchievements'
 import { useSkills } from '../hooks/useSkills'
 import { useUserName } from '../hooks/useUserName'
-import { SkillCard } from '../components/ui/SkillCard'
+import { SkillTile } from '../components/stats-pages/SkillTile'
+import { TONES, MONO_LABEL } from '../components/stats-pages/ledger'
 import { useActivityHeatmapData, useConsistencyScore, useLifetimeStats, useProfileAccount } from '../hooks/useProfileData'
 import { getLevelTitle, xpForLevel, seasonLevel, seasonProgress } from '../lib/xp'
 import { getPref } from '../lib/prefs'
@@ -328,45 +329,42 @@ const CATEGORY_DEFAULT: Record<Badge['category'], IconComponent> = {
   multisport:   TrophyIcon,
 }
 
-function badgeIcon(badge: Badge, size = 22): ReactNode {
+function badgeIcon(badge: Badge, size = 28, color = 'var(--accent)'): ReactNode {
   const Comp = BADGE_ICON[badge.id] ?? CATEGORY_DEFAULT[badge.category] ?? StarIcon
-  return <Comp size={size} color="var(--accent)" />
+  return <Comp size={size} color={color} />
 }
 
-function BadgeTile({ badge }: { badge: Badge }) {
+const BADGE_TONE_ORDER = [0, 1, 5, 6, 4, 3]
+
+function BadgeTile({ badge, index }: { badge: Badge; index: number }) {
   const [hover, setHover] = useState(false)
+  const t = TONES[BADGE_TONE_ORDER[index % BADGE_TONE_ORDER.length]]
 
   return (
     <div
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
+      title={`${badge.name}: ${badge.description}`}
       style={{
         position: 'relative',
-        width: 56, height: 56, borderRadius: 14,
+        aspectRatio: '1', borderRadius: 18,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: badge.earned
-          ? 'var(--surface-1)'
-          : 'var(--surface-0)',
-        border: badge.earned
-          ? '1px solid var(--border)'
-          : '1px solid var(--border-faint)',
-        boxShadow: badge.earned ? 'var(--shadow-md)' : 'none',
-        filter: badge.earned ? 'none' : 'grayscale(1) brightness(0.55)',
-        transition: 'transform 0.15s ease, box-shadow 0.15s ease',
-        transform: hover && badge.earned ? 'translateY(-2px) scale(1.05)' : 'none',
+        background: badge.earned ? t.bg : 'color-mix(in srgb, var(--border-default) 45%, var(--surface-0))',
+        border: badge.earned ? '2px solid var(--color-ink)' : '1px solid var(--border-default)',
+        opacity: badge.earned ? 1 : 0.6,
         cursor: 'default',
       }}
     >
-      {badgeIcon(badge)}
+      {badgeIcon(badge, 28, badge.earned ? t.fg : 'var(--text-secondary)')}
 
       {/* Tooltip */}
       {hover && (
         <div style={{
           position: 'absolute', bottom: 'calc(100% + 8px)', left: '50%',
           transform: 'translateX(-50%)',
-          background: 'var(--surface-2)',
-          border: '1px solid var(--border-subtle)',
-          borderRadius: 8, padding: '6px 10px',
+          background: 'var(--surface-1)',
+          border: '1px solid var(--border-default)',
+          borderRadius: 10, padding: '6px 10px',
           whiteSpace: 'nowrap', zIndex: 50,
           pointerEvents: 'none',
           boxShadow: 'var(--shadow-md)',
@@ -510,14 +508,14 @@ function ActivityHeatmap() {
 const AVATAR_TIERS: { minLevel: number; Icon: IconComponent; title: string; desc: string; aura: string }[] = [
   { minLevel:  1, Icon: SproutIcon,  title: 'Seedling',  desc: 'Just starting out. Every rep counts.',   aura: 'var(--green)' },
   { minLevel:  6, Icon: SwordIcon,   title: 'Warrior',   desc: 'You fight for every gain.',              aura: 'var(--silver)' },
-  { minLevel: 11, Icon: ShieldIcon,  title: 'Knight',    desc: 'Discipline is your armor.',              aura: '#60a5fa' },
-  { minLevel: 21, Icon: FlameIcon,   title: 'Blazer',    desc: 'Momentum catches fire.',                 aura: '#fb923c' },
-  { minLevel: 31, Icon: ZapIcon,     title: 'Striker',   desc: 'You move with electric purpose.',        aura: '#facc15' },
-  { minLevel: 41, Icon: SwimIcon,    title: 'Tidal',     desc: 'Unstoppable, consistent force.',         aura: '#38bdf8' },
-  { minLevel: 51, Icon: BirdIcon,    title: 'Apex',      desc: 'Above the grind. Soaring.',              aura: '#a78bfa' },
+  { minLevel: 11, Icon: ShieldIcon,  title: 'Knight',    desc: 'Discipline is your armor.',              aura: 'var(--cat-cardio)' },
+  { minLevel: 21, Icon: FlameIcon,   title: 'Blazer',    desc: 'Momentum catches fire.',                 aura: 'var(--cat-sports)' },
+  { minLevel: 31, Icon: ZapIcon,     title: 'Striker',   desc: 'You move with electric purpose.',        aura: 'var(--gold)' },
+  { minLevel: 41, Icon: SwimIcon,    title: 'Tidal',     desc: 'Unstoppable, consistent force.',         aura: 'var(--cat-cardio)' },
+  { minLevel: 51, Icon: BirdIcon,    title: 'Apex',      desc: 'Above the grind. Soaring.',              aura: 'var(--cat-gaming)' },
   { minLevel: 66, Icon: StarIcon,    title: 'Legend',    desc: 'Your name echoes in the gym.',           aura: 'var(--gold)' },
   { minLevel: 81, Icon: CrownIcon,   title: 'Sovereign', desc: 'You rule your domain.',                  aura: 'var(--bronze)' },
-  { minLevel: 96, Icon: DiamondIcon, title: 'Godlike',   desc: 'Transcendent. Few reach this height.',   aura: '#e879f9' },
+  { minLevel: 96, Icon: DiamondIcon, title: 'Godlike',   desc: 'Transcendent. Few reach this height.',   aura: 'var(--cat-mood)' },
 ]
 
 function getAvatarTier(level: number) {
@@ -619,10 +617,10 @@ export function Profile() {
       <PageWrapper>
 
         {/* Hero card */}
-        <div className="mb-5" style={{
-          background: 'var(--surface-1)',
-          border: '1px solid var(--border-subtle)',
-          borderRadius: 18, padding: '20px 18px',
+        <div className="mb-4" style={{
+          background: 'var(--color-ink)',
+          color: 'var(--color-paper)',
+          borderRadius: 28, padding: '20px 18px',
         }}>
           <div className="flex items-center gap-4">
             {/* Avatar with decorative accent ring — tap to upload */}
@@ -658,11 +656,11 @@ export function Profile() {
                 <div style={{
                   position: 'absolute', inset: 0, borderRadius: '50%',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  background: uploadingAvatar ? 'rgba(0,0,0,0.45)' : 'rgba(0,0,0,0)',
+                  background: uploadingAvatar ? 'color-mix(in srgb, var(--color-ink) 45%, transparent)' : 'transparent',
                   transition: 'background 0.15s ease',
                 }}
-                  onMouseEnter={e => { if (!uploadingAvatar) e.currentTarget.style.background = 'rgba(0,0,0,0.4)' }}
-                  onMouseLeave={e => { if (!uploadingAvatar) e.currentTarget.style.background = 'rgba(0,0,0,0)' }}
+                  onMouseEnter={e => { if (!uploadingAvatar) e.currentTarget.style.background = 'color-mix(in srgb, var(--color-ink) 40%, transparent)' }}
+                  onMouseLeave={e => { if (!uploadingAvatar) e.currentTarget.style.background = 'transparent' }}
                 >
                   {uploadingAvatar
                     ? <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" style={{ animation: 'spin 0.8s linear infinite' }}><path d="M10 2a8 8 0 1 0 8 8" /></svg>
@@ -674,7 +672,7 @@ export function Profile() {
               <div style={{
                 position: 'absolute', bottom: -4, right: -4,
                 background: 'var(--accent)', borderRadius: 10,
-                padding: '2px 7px', border: '2px solid var(--base-bg)',
+                padding: '2px 7px', border: '2px solid var(--color-ink)',
               }}>
                 <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--base-bg)' }}>
                   {displayLevel}
@@ -722,8 +720,8 @@ export function Profile() {
                 </div>
               ) : (
                 <div className="flex items-center gap-2" style={{ marginBottom: 3 }}>
-                  <h2 style={{ fontSize: 20, fontWeight: 700,
-                    color: 'var(--text-primary)', lineHeight: 1.1,
+                  <h2 style={{ fontSize: 26, fontWeight: 700,
+                    color: 'var(--color-paper)', lineHeight: 1.1,
                     overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {userName || 'Player'}
                   </h2>
@@ -741,11 +739,11 @@ export function Profile() {
                 </div>
               )}
               <p style={{ fontSize: 13, fontWeight: 700,
-                color: 'var(--accent)', letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: 'var(--font-mono)', marginBottom: 4 }}>
-                {title}
+                color: 'var(--gold)', letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: 'var(--font-mono)', marginBottom: 4 }}>
+                Level {displayLevel} / {title}
               </p>
               {stats.memberSince && (
-                <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                <p style={{ fontSize: 11, color: 'color-mix(in srgb, var(--color-paper) 70%, transparent)' }}>
                   Since {stats.memberSince}
                 </p>
               )}
@@ -754,18 +752,18 @@ export function Profile() {
 
           {/* XP bar */}
           <div className="mt-5">
-            <div className="flex justify-between mb-2" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+            <div className="flex justify-between mb-2" style={{ fontSize: 11, color: 'color-mix(in srgb, var(--color-paper) 70%, transparent)' }}>
               <span>Lv {displayLevel}</span>
               <span>{totalXP.toLocaleString()} XP · Lv {level + 1}</span>
             </div>
             <ProgressBar value={progress} height={5} />
-            <p style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 4, textAlign: 'right' }}>
+            <p style={{ fontSize: 11, color: 'color-mix(in srgb, var(--color-paper) 55%, transparent)', marginTop: 4, textAlign: 'right' }}>
               {toNext.toLocaleString()} XP to next level
             </p>
 
             {/* Season level — XP earned this calendar year */}
-            <div className="flex items-center justify-between mt-3" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-              <span className="font-mono" style={{ color: 'var(--accent)' }}>SEASON {seasonYear}</span>
+            <div className="flex items-center justify-between mt-3" style={{ fontSize: 11, color: 'color-mix(in srgb, var(--color-paper) 70%, transparent)' }}>
+              <span className="font-mono" style={{ display: 'inline-flex', alignItems: 'center', height: 22, padding: '0 10px', borderRadius: 11, background: 'var(--accent)', color: 'var(--color-ink)', fontWeight: 700 }}>SEASON {seasonYear}</span>
               <span className="font-mono">Lv {seasonLvl} · {seasonXP.toLocaleString()} XP · {seasonPct}%</span>
             </div>
             <ProgressBar value={seasonProgress(seasonXP)} height={4} />
@@ -808,37 +806,36 @@ export function Profile() {
           </Card>
         )}
 
-        {/* Lifetime stats — 2-col */}
-        <div className="grid grid-cols-2 gap-2 mb-5">
+        {/* Lifetime stats */}
+        <div className="grid grid-cols-3 gap-2 mb-5">
           {[
-            { label: 'Total Sets',  value: stats.totalSets.toLocaleString() },
+            { label: 'Sets',        value: stats.totalSets.toLocaleString() },
             { label: 'Miles',       value: stats.totalMiles.toFixed(1) },
-            { label: 'FN Wins',     value: stats.totalWins },
-            { label: 'Books Read',  value: stats.booksRead },
-            { label: 'Total PRs',   value: stats.totalPRs },
+            { label: 'FN wins',     value: stats.totalWins },
+            { label: 'Books',       value: stats.booksRead },
+            { label: 'PRs',         value: stats.totalPRs },
             { label: 'Badges',      value: `${earned.length}/${badges.filter(b => !b.secret).length}` },
           ].map(s => (
-            <div key={s.label} style={{
+            <div key={s.label} className="text-center" style={{
               background: 'var(--surface-1)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: 12, padding: '12px 14px',
+              border: '1px solid var(--border-default)',
+              borderRadius: 16, padding: '10px 4px',
             }}>
-              <p className="section-label" style={{ marginBottom: 4 }}>{s.label}</p>
-              <p style={{ fontFamily: 'var(--font-mono)', fontSize: 22, fontWeight: 700,
-                color: 'var(--text-primary)', lineHeight: 1 }}>{s.value}</p>
+              <p style={{ fontFamily: 'var(--font-mono)', fontSize: 20, fontWeight: 700,
+                color: 'var(--text-primary)', lineHeight: 1.1 }}>{s.value}</p>
+              <p className="font-mono" style={{ fontSize: 10, fontWeight: 500, color: 'var(--text-secondary)', textTransform: 'uppercase', marginTop: 3 }}>{s.label}</p>
             </div>
           ))}
         </div>
 
         {/* Skill Mastery */}
         <div className="mb-2">
-          <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)',
-            letterSpacing: '-0.015em', marginBottom: 12 }}>Skill Mastery</p>
+          <p style={{ ...MONO_LABEL, letterSpacing: '0.12em', color: 'var(--text-secondary)', marginBottom: 10 }}>Skill mastery</p>
           {skillsLoading ? (
             <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>Loading skills…</p>
           ) : (
-            <div className="flex flex-col gap-2">
-              {skills.map(s => <SkillCard key={s.key} skill={s} />)}
+            <div className="grid grid-cols-3 gap-2">
+              {skills.map((s, i) => <SkillTile key={s.key} skill={s} index={i} />)}
             </div>
           )}
         </div>
@@ -862,9 +859,9 @@ export function Profile() {
                 </span>
               </button>
               {openCats.has(cat) && (
-                <div className="flex flex-wrap gap-2" style={{ marginTop: 8 }}>
-                  {items.map(b => (
-                    <BadgeTile key={b.id} badge={b} />
+                <div className="grid grid-cols-4 gap-2.5" style={{ marginTop: 10 }}>
+                  {items.map((b, bi) => (
+                    <BadgeTile key={b.id} badge={b} index={bi} />
                   ))}
                 </div>
               )}

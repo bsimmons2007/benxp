@@ -27,6 +27,7 @@ import type { TutorialStep } from '../lib/challenges'
 import { CheckIcon, ZapIcon, RefreshCwIcon, SwordIcon, TrophyIcon } from '../components/ui/Icon'
 import { BossConqueredOverlay } from '../components/ui/BossConqueredOverlay'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { Pill } from '../components/stats-pages/ledger'
 
 // ── Tier color constants ───────────────────────────────────────────
 
@@ -81,72 +82,60 @@ function ChallengeCard({
 
   return (
     <div
-      className="mb-3 rounded-xl p-4 transition-all"
+      className="mb-2.5 transition-all"
       style={{
         background: 'var(--surface-1)',
-        border: `1px solid ${isDone && !isClaimed ? tint(accentColor, 40) : 'var(--border)'}`,
-        boxShadow: isDone && !isClaimed ? 'var(--shadow-sm)' : 'none',
+        border: `1px solid ${isDone && !isClaimed ? accentColor : 'var(--border-default)'}`,
+        borderRadius: 18,
+        padding: 14,
         opacity: isClaimed ? 0.6 : 1,
       }}
     >
       {/* Header row */}
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex-1">
-          <p className="font-semibold text-sm leading-snug mb-1.5" style={{ color: 'var(--text-primary)' }}>
-            {challenge.challenge_name}
-          </p>
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {challenge.category && <Badge label={challenge.category} />}
-            <span className="text-xs font-mono font-semibold" style={{ color: accentColor }}>
-              +{challenge.xp_reward} XP
-            </span>
-            {isClaimed && (
-              <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>· Claimed</span>
-            )}
-            {isDone && !isClaimed && (
-              <span className="text-xs font-semibold" style={{ color: accentColor }}>· Done!</span>
-            )}
-          </div>
+      <div className="flex items-center justify-between gap-2">
+        <Pill bg={accentColor} fg="var(--color-paper)">{challenge.tier}</Pill>
+        <div className="flex items-center gap-1">
+          <span className="font-mono" style={{ fontSize: 13, fontWeight: 700, color: accentColor }}>
+            +{challenge.xp_reward} XP
+          </span>
+          {!isClaimed && (
+            <button
+              type="button"
+              aria-label="Reroll this challenge"
+              onClick={() => setShowRerollConfirm(true)}
+              disabled={!canReroll}
+              className="flex items-center justify-center"
+              title={canReroll ? 'Reroll this challenge' : 'No rerolls remaining'}
+              style={{
+                width: 44, height: 44, marginRight: -12,
+                color: canReroll ? 'var(--text-secondary)' : 'var(--text-disabled)',
+                opacity: canReroll ? 1 : 0.4,
+                cursor: canReroll ? 'pointer' : 'not-allowed',
+              }}
+            >
+              <RefreshCwIcon size={15} />
+            </button>
+          )}
         </div>
+      </div>
 
-        {!isClaimed && (
-          <button
-            onClick={() => setShowRerollConfirm(true)}
-            disabled={!canReroll}
-            className="flex-shrink-0 p-1.5 rounded-lg transition-all"
-            title={canReroll ? 'Reroll this challenge' : 'No rerolls remaining'}
-            style={{
-              background: 'var(--surface-2)',
-              color: canReroll ? 'var(--text-secondary)' : 'var(--text-disabled)',
-              opacity: canReroll ? 1 : 0.4,
-              cursor: canReroll ? 'pointer' : 'not-allowed',
-            }}
-          >
-            <RefreshCwIcon size={13} />
-          </button>
-        )}
+      <p style={{ fontSize: 17, fontWeight: 700, color: 'var(--text-primary)', margin: '4px 0 2px', lineHeight: 1.25 }}>
+        {challenge.challenge_name}
+      </p>
+      <div className="flex items-center gap-1.5 flex-wrap" style={{ marginBottom: 10 }}>
+        {challenge.category && <Badge label={challenge.category} />}
+        <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+          {isClaimed ? 'Claimed' : isDone ? 'Done!' : `${progress} of ${target} done`}
+        </span>
       </div>
 
       {/* Progress bar */}
       {!isClaimed && (
-        <div className="mt-3">
-          <div className="flex justify-between mb-1">
-            <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-              {isDone ? 'Complete!' : 'Progress'}
-            </span>
-            <span className="text-xs font-mono" style={{ color: isDone ? accentColor : 'var(--text-secondary)' }}>
-              {progress} / {target}
-            </span>
-          </div>
-          <div className="w-full rounded-full overflow-hidden" style={{ height: 4, background: 'var(--surface-2)' }}>
-            <div
-              className="h-full rounded-full transition-all duration-700"
-              style={{
-                width: `${pct}%`,
-                background: isDone ? accentColor : `linear-gradient(90deg, ${tint(accentColor, 53)}, ${accentColor})`,
-              }}
-            />
-          </div>
+        <div className="w-full overflow-hidden" style={{ height: 8, borderRadius: 4, background: 'var(--border-default)' }}>
+          <div
+            className="h-full transition-all duration-700"
+            style={{ width: `${pct}%`, borderRadius: 4, background: accentColor }}
+          />
         </div>
       )}
 
@@ -170,15 +159,15 @@ function ChallengeCard({
           onClick={() => onClaim(challenge.id, challenge.xp_reward)}
           className="w-full mt-3 flex items-center justify-center gap-2 rounded-xl font-bold transition-all active:scale-[0.98]"
           style={{
-            padding: '13px 0',
+            padding: '13px 0', minHeight: 48,
             background: accentColor,
-            color: 'var(--base-bg)',
+            color: 'var(--color-paper)',
             fontSize: 15,
             boxShadow: 'var(--shadow-md)',
             letterSpacing: '0.01em',
           }}
         >
-          <ZapIcon size={16} color="var(--base-bg)" />
+          <ZapIcon size={16} color="var(--color-paper)" />
           Claim {challenge.xp_reward} XP
         </button>
       )}
@@ -255,18 +244,16 @@ function BossCard({
 
   return (
     <div
-      className="mb-4 rounded-2xl overflow-hidden transition-all"
+      className="mb-2.5 overflow-hidden transition-all"
       style={{
         background: 'var(--surface-1)',
-        border: `1px solid ${isDone && !isClaimed ? tint(BOSS_COLOR, 60) : 'var(--border-subtle)'}`,
-        boxShadow: isDone && !isClaimed ? 'var(--shadow-md)' : 'none',
+        borderRadius: 18,
+        border: `1px solid ${isDone && !isClaimed ? BOSS_COLOR : 'var(--border-default)'}`,
         opacity: isClaimed ? 0.65 : 1,
       }}
     >
       {/* Top accent strip */}
-      <div style={{ height: 3, background: `linear-gradient(90deg, ${tint(BOSS_COLOR, 27)}, ${BOSS_COLOR}, ${tint(BOSS_COLOR, 27)})` }} />
-
-      <div className="p-4">
+      <div style={{ padding: 14 }}>
         {/* Header */}
         <div className="flex items-start gap-3 mb-4">
           <div
@@ -309,12 +296,13 @@ function BossCard({
                 )}
               </span>
             </div>
-            <div className="w-full rounded-full overflow-hidden" style={{ height: 6, background: 'var(--surface-2)' }}>
+            <div className="w-full overflow-hidden" style={{ height: 8, borderRadius: 4, background: 'var(--border-default)' }}>
               <div
-                className="h-full rounded-full transition-all duration-700"
+                className="h-full transition-all duration-700"
                 style={{
                   width: isClaimed ? '100%' : `${pct ?? 0}%`,
-                  background: isClaimed || isDone ? BOSS_COLOR : `linear-gradient(90deg, ${tint(BOSS_COLOR, 40)}, ${BOSS_COLOR})`,
+                  borderRadius: 4,
+                  background: BOSS_COLOR,
                 }}
               />
             </div>
@@ -364,15 +352,14 @@ function BossCard({
               disabled={claiming}
               className="w-full flex items-center justify-center gap-2 rounded-xl font-bold transition-all active:scale-[0.97]"
               style={{
-                padding: '15px 0',
-                background: `linear-gradient(135deg, ${tint(BOSS_COLOR, 93)}, ${BOSS_COLOR})`,
-                color: 'var(--base-bg)',
+                padding: '15px 0', minHeight: 48,
+                background: BOSS_COLOR,
+                color: 'var(--color-ink)',
                 fontSize: 16,
-                boxShadow: `0 6px 28px ${tint(BOSS_COLOR, 33)}`,
                 letterSpacing: '0.02em',
               }}
             >
-              <TrophyIcon size={18} color="var(--base-bg)" />
+              <TrophyIcon size={18} color="var(--color-ink)" />
               {claiming ? 'Claiming…' : `Conquer — ${challenge.xp_reward} XP`}
             </button>
           </div>

@@ -7,6 +7,7 @@ import { XP_RATES } from '../lib/xp'
 import { CHART_TOOLTIP_STYLE, localDateStr, isNextCalendarDay } from '../lib/utils'
 import { CalendarIcon } from '../components/ui/Icon'
 import { EmptyState } from '../components/ui/EmptyState'
+import { MONO_LABEL, BIG_NUM, toneAt } from '../components/stats-pages/ledger'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const DAY_LABELS = ['Mon', '', 'Wed', '', 'Fri', '', '']
@@ -218,11 +219,12 @@ export function YearlyContent() {
                 key={y}
                 type="button"
                 onClick={() => { setYear(y); setSelected(null) }}
-                className="px-4 py-1.5 rounded-full text-xs font-semibold font-mono"
+                className="font-mono"
                 style={{
-                  background: year === y ? 'var(--accent)' : 'var(--input-bg)',
-                  color: year === y ? 'var(--base-bg)' : 'var(--text-muted)',
-                  border: `1px solid ${year === y ? 'var(--accent)' : 'var(--border)'}`,
+                  height: 44, padding: '0 16px', borderRadius: 22, fontSize: 13, fontWeight: 700,
+                  background: year === y ? 'var(--text-primary)' : 'transparent',
+                  color: year === y ? 'var(--surface-0)' : 'var(--text-primary)',
+                  border: `1.5px solid ${year === y ? 'var(--text-primary)' : 'var(--border-default)'}`,
                   cursor: 'pointer',
                 }}
               >
@@ -233,7 +235,7 @@ export function YearlyContent() {
         )}
 
         {/* Heatmap */}
-        <Card className="mb-4" style={{ padding: '16px 12px' }}>
+        <Card className="mb-4" style={{ padding: '16px 12px', borderRadius: 18 }}>
           <p className="font-bold mb-3" style={{ fontSize: 15, color: 'var(--text-primary)', paddingLeft: 4 }}>
             {year} Activity
           </p>
@@ -305,18 +307,21 @@ export function YearlyContent() {
         </Card>
 
         {/* Year totals */}
-        <div className="grid grid-cols-2 gap-2 mb-4">
+        <div className="grid grid-cols-2 gap-2.5 mb-4">
           {[
             { label: `XP in ${year}`,   value: yearXP.toLocaleString() },
-            { label: 'Active Days',     value: activeDates.size },
-            { label: 'Longest Streak',  value: streak ? `${streak}d` : '—' },
-            { label: 'Top Category',    value: topCategory ?? '—' },
-          ].map(s => (
-            <div key={s.label} className="rounded-xl p-3 text-center card-animate" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)' }}>
-              <p className="font-mono" style={{ fontSize: 20, fontWeight: 700, color: 'var(--accent)', lineHeight: 1.1 }}>{s.value}</p>
-              <p className="section-label mt-1">{s.label}</p>
-            </div>
-          ))}
+            { label: 'Active days',     value: activeDates.size },
+            { label: 'Longest streak',  value: streak ? `${streak}d` : '—' },
+            { label: 'Top category',    value: topCategory ?? '—' },
+          ].map((s, i) => {
+            const t = toneAt(i + 1)
+            return (
+              <div key={s.label} className="card-animate" style={{ background: t.bg, color: t.fg, borderRadius: 22, padding: 14, minHeight: 104, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                <p style={MONO_LABEL}>{s.label}</p>
+                <p className="font-mono" style={{ ...BIG_NUM, fontSize: typeof s.value === 'string' && s.value.length > 6 ? 24 : 36 }}>{s.value}</p>
+              </div>
+            )
+          })}
         </div>
 
         {/* Per-month activity */}

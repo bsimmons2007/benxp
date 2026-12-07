@@ -3,7 +3,7 @@ import { TopBar } from '../components/layout/TopBar'
 import { PageWrapper } from '../components/layout/PageWrapper'
 import { Card } from '../components/ui/Card'
 import { Toast } from '../components/ui/Toast'
-import { TrophyIcon, CrownIcon, ZapIcon, PersonIcon } from '../components/ui/Icon'
+import { TrophyIcon, ZapIcon, PersonIcon } from '../components/ui/Icon'
 import { ErrorState } from '../components/ui/ErrorState'
 import { EmptyState } from '../components/ui/EmptyState'
 import { supabase } from '../lib/supabase'
@@ -43,21 +43,6 @@ interface PublicProfile {
 }
 
 const MEDAL_COLORS = ['var(--gold)', 'var(--silver)', 'var(--bronze)']
-const RANK_BG      = [
-  'color-mix(in srgb, var(--gold) 12%, transparent)',
-  'color-mix(in srgb, var(--silver) 10%, transparent)',
-  'color-mix(in srgb, var(--bronze) 10%, transparent)',
-]
-
-function RankBadge({ rank }: { rank: number }) {
-  if (rank === 1) return <CrownIcon size={20} color="var(--gold)" />
-  if (rank <= 3)  return <TrophyIcon size={16} color={MEDAL_COLORS[rank - 1]} />
-  return (
-    <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-muted)', minWidth: 20, textAlign: 'center' }}>
-      {rank}
-    </span>
-  )
-}
 
 export function Leaderboard() {
   usePageTitle('Leaderboard')
@@ -304,43 +289,25 @@ export function Leaderboard() {
 
             {/* Global / Following tabs */}
             {followsAvailable && (
-              <div
-                className="flex gap-1 mb-4"
-                role="tablist"
-                style={{ background: 'var(--surface-1)', borderRadius: 12, padding: 4 }}
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === 'global'}
-                  aria-label="Show global leaderboard"
-                  onClick={() => setTab('global')}
-                  className="flex-1 py-2 rounded-lg font-bold text-sm transition-all"
-                  style={{
-                    background: tab === 'global' ? 'var(--accent)' : 'transparent',
-                    color: tab === 'global' ? 'var(--base-bg)' : 'var(--text-muted)',
-                    border: 'none',
-                    cursor: 'pointer',
-                  }}
-                >
-                  Global
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === 'following'}
-                  aria-label="Show leaderboard for people you follow"
-                  onClick={() => setTab('following')}
-                  className="flex-1 py-2 rounded-lg font-bold text-sm transition-all"
-                  style={{
-                    background: tab === 'following' ? 'var(--accent)' : 'transparent',
-                    color: tab === 'following' ? 'var(--base-bg)' : 'var(--text-muted)',
-                    border: 'none',
-                    cursor: 'pointer',
-                  }}
-                >
-                  Following
-                </button>
+              <div className="flex gap-1.5 mb-3" role="tablist">
+                {([['global', 'Global', 'Show global leaderboard'], ['following', 'Following', 'Show leaderboard for people you follow']] as const).map(([id, label, aria]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === id}
+                    aria-label={aria}
+                    onClick={() => setTab(id)}
+                    style={{
+                      height: 44, padding: '0 16px', borderRadius: 22, fontSize: 13, fontWeight: 700, cursor: 'pointer',
+                      background: tab === id ? 'var(--text-primary)' : 'transparent',
+                      color: tab === id ? 'var(--surface-0)' : 'var(--text-primary)',
+                      border: `1.5px solid ${tab === id ? 'var(--text-primary)' : 'var(--border-default)'}`,
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
             )}
 
@@ -359,36 +326,40 @@ export function Leaderboard() {
               </Card>
             ) : (
               <>
-                <p className="section-label mb-3">{visibleBoard.length} players ranked</p>
+                <p className="section-label mb-2">{visibleBoard.length} players ranked</p>
+                <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18, padding: '0 16px', overflow: 'hidden' }}>
                 {visibleBoard.map((p, i) => {
                   const rank    = i + 1
                   const isMe    = p.user_id === ownProfile?.user_id
                   const isTop3  = rank <= 3
                   return (
-                    <Card
+                    <div
                       key={p.id}
-                      className="flex items-center gap-3 mb-2"
+                      className="flex items-center gap-3"
                       style={{
-                        padding: '12px 16px',
-                        background: isMe ? 'var(--surface-2)' : undefined,
-                        border: isMe ? '1px solid var(--accent)' : isTop3 ? `1px solid color-mix(in srgb, ${MEDAL_COLORS[rank - 1]} 40%, transparent)` : undefined,
-                        backgroundColor: isTop3 && !isMe ? RANK_BG[rank - 1] : undefined,
+                        minHeight: 52,
+                        borderTop: i === 0 ? 'none' : '1px solid var(--border-default)',
+                        background: isMe ? 'color-mix(in srgb, var(--accent) 14%, var(--surface-1))' : undefined,
+                        margin: isMe ? '0 -16px' : undefined,
+                        padding: isMe ? '0 16px' : undefined,
                       }}
                     >
-                      <div style={{ width: 28, flexShrink: 0, display: 'flex', justifyContent: 'center' }}>
-                        <RankBadge rank={rank} />
-                      </div>
+                      <span className="font-mono" style={{ width: 24, fontSize: 15, fontWeight: 700, color: isTop3 ? MEDAL_COLORS[rank - 1] : 'var(--text-secondary)', }}>
+                        {rank}
+                      </span>
+                      <span style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--color-ink)', color: 'var(--color-paper)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, flexShrink: 0 }}>
+                        {(p.display_name || '?').charAt(0).toUpperCase()}
+                      </span>
                       <div className="flex-1 min-w-0">
-                        <p className="font-semibold text-sm truncate" style={{ color: isMe ? 'var(--accent)' : 'var(--text-primary)' }}>
+                        <p className="truncate" style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>
                           {p.display_name}
-                          {isMe && <span style={{ marginLeft: 6, fontSize: 11, background: 'var(--accent)', color: 'var(--base-bg)', padding: '1px 5px', borderRadius: 4 }}>YOU</span>}
+                          <span className="font-mono" style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-secondary)', marginLeft: 6 }}>Lv {p.level}</span>
+                          {isMe && <span className="font-mono" style={{ marginLeft: 6, fontSize: 10, background: 'var(--accent)', color: 'var(--color-ink)', padding: '1px 5px', borderRadius: 6 }}>YOU</span>}
                         </p>
-                        <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                          Lv.{p.level} · {getLevelTitle(p.level)}
-                        </p>
+                        <p className="font-mono truncate" style={{ fontSize: 10, color: 'var(--text-tertiary)' }}>{getLevelTitle(p.level)}</p>
                       </div>
-                      <p className="font-bold text-sm shrink-0" style={{ color: isTop3 ? MEDAL_COLORS[rank - 1] : 'var(--accent)' }}>
-                        {p.total_xp.toLocaleString()} XP
+                      <p className="font-mono shrink-0" style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>
+                        {p.total_xp.toLocaleString()}
                       </p>
                       {!isMe && followsAvailable && ownProfile && (
                         <button
@@ -398,18 +369,19 @@ export function Leaderboard() {
                           aria-label={`${followingIds?.includes(p.user_id) ? 'Unfollow' : 'Follow'} ${p.display_name}`}
                           className="shrink-0"
                           style={{
-                            padding: '6px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700, minHeight: 32,
-                            background: followingIds?.includes(p.user_id) ? 'var(--accent)' : 'var(--input-bg)',
-                            color: followingIds?.includes(p.user_id) ? 'var(--base-bg)' : 'var(--text-secondary)',
-                            border: '1px solid var(--border-subtle)',
+                            padding: '0 12px', borderRadius: 22, fontSize: 11, fontWeight: 700, minHeight: 44,
+                            background: followingIds?.includes(p.user_id) ? 'var(--text-primary)' : 'transparent',
+                            color: followingIds?.includes(p.user_id) ? 'var(--surface-0)' : 'var(--text-primary)',
+                            border: '1.5px solid var(--border-default)',
                           }}
                         >
                           {followingIds?.includes(p.user_id) ? 'Following' : 'Follow'}
                         </button>
                       )}
-                    </Card>
+                    </div>
                   )
                 })}
+                </div>
               </>
             )}
           </>

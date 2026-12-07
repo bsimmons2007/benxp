@@ -123,7 +123,7 @@ function SnapshotStat({
         {latest.toFixed(1)}<span style={{ color: 'var(--text-tertiary)', fontSize: 11, marginLeft: 2 }}>{unit}</span>
       </p>
       {delta != null && (
-        <p style={{ fontSize: 11, color: delta < 0 ? '#4ade80' : delta > 0 ? '#f87171' : 'var(--text-muted)', marginTop: 1 }}>
+        <p style={{ fontSize: 11, color: delta < 0 ? 'var(--green)' : delta > 0 ? 'var(--red)' : 'var(--text-muted)', marginTop: 1 }}>
           {delta > 0 ? '+' : ''}{delta.toFixed(1)}
         </p>
       )}

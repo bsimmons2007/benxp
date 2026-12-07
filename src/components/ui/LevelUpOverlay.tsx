@@ -4,7 +4,6 @@ import { getLevelTitle } from '../../lib/xp'
 import { playLevelUp } from '../../lib/sounds'
 import { Confetti } from './Confetti'
 import { useModal } from '../../hooks/useModal'
-import { Wordmark } from '../brand/Wordmark'
 import { animateLevelUpOverlay } from '../../lib/animations'
 
 export function LevelUpOverlay() {
@@ -49,6 +48,9 @@ export function LevelUpOverlay() {
   if (!levelUpPending) return null
 
   const title = getLevelTitle(levelUpPending)
+  const nextLevel = (Math.floor(levelUpPending / 5) + 1) * 5
+  const nextTitle = getLevelTitle(nextLevel)
+  const hasNext   = nextTitle !== title
 
   function handleDismiss() {
     setDismissing(true)
@@ -68,107 +70,63 @@ export function LevelUpOverlay() {
         className="level-up-bg"
         style={{
           position: 'fixed', inset: 0, zIndex: 9999,
+          background: 'var(--surface-0)',
           display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+          textAlign: 'center', padding: '0 24px',
           cursor: 'pointer',
           opacity:   dismissing ? 0 : 1,
           transform: dismissing ? 'scale(1.03)' : 'scale(1)',
           transition: 'opacity 0.26s ease, transform 0.26s ease',
         }}
       >
-        {/* YouXP wordmark — brand stamp at top */}
-        <div style={{
-          position: 'absolute', top: 48,
-          left: '50%', transform: 'translateX(-50%)',
-          opacity: 0.7,
-          animation: 'bossTextIn 0.6s ease 0.1s both',
-        }}>
-          <Wordmark size={22} color="var(--text-secondary)" accent="var(--accent)" showPulse />
-        </div>
-
-        {/* Glow ring — borderGlow now defined in CSS */}
-        <div
-          ref={ringRef}
-          style={{
-            width: 216, height: 216, borderRadius: '50%',
-            border: '2px solid var(--accent)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            position: 'relative',
-            marginBottom: 28,
-            opacity: 0,
-            animation: 'borderGlow 2s ease-in-out 1.2s infinite',
-          }}
+        <p
+          ref={labelRef}
+          className="font-mono"
+          style={{ fontSize: 13, fontWeight: 600, letterSpacing: '0.2em', color: 'var(--text-secondary)', opacity: 0 }}
         >
-          {/* Outer breathing ring */}
-          <div style={{
-            position: 'absolute', inset: -10, borderRadius: '50%',
-            border: '1px solid color-mix(in srgb, var(--accent) 25%, transparent)',
-            animation: 'borderGlow 2.4s ease-in-out 1.6s infinite',
-          }} />
+          LEVEL UP
+        </p>
 
+        <div ref={ringRef} style={{ opacity: 0 }}>
           <span
             ref={levelNumRef}
             style={{
-              fontSize: 88, fontWeight: 700,
-              fontFamily: 'var(--font-mono)',
-              color: 'var(--accent)',
-              lineHeight: 1,
-              opacity: 0,
-              animation: 'glowPulse 2.2s ease-in-out 1.2s infinite',
+              display: 'block', fontSize: 190, fontWeight: 700, lineHeight: 0.9,
+              letterSpacing: '-0.06em', color: 'var(--accent)', opacity: 0,
             }}
           >
             {levelUpPending}
           </span>
         </div>
 
-        {/* LEVEL UP label */}
-        <p
-          ref={labelRef}
-          style={{
-            fontSize: 11, fontWeight: 800, letterSpacing: '0.3em',
-            color: 'var(--accent)', textTransform: 'uppercase',
-            marginBottom: 10, opacity: 0,
-            textShadow: '0 0 20px color-mix(in srgb, var(--accent) 70%, transparent)',
-          }}
-        >
-          Level Up
-        </p>
-
-        {/* Level title */}
         <p
           ref={titleRef}
-          style={{
-            fontSize: 30, fontWeight: 700,
-            color: 'var(--text-primary)',
-            letterSpacing: '0.06em',
-            marginBottom: 36,
-            opacity: 0,
-            textShadow: '0 2px 30px color-mix(in srgb, var(--accent) 35%, transparent)',
-          }}
+          style={{ fontSize: 28, fontWeight: 700, color: 'var(--text-primary)', marginTop: 8, opacity: 0 }}
         >
           {title}
         </p>
 
-        {/* Hint */}
         <p
           ref={hintRef}
-          style={{
-            fontSize: 11, color: 'var(--text-tertiary)',
-            letterSpacing: '0.08em', opacity: 0,
-          }}
+          className="font-mono"
+          style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-secondary)', marginTop: 6, opacity: 0 }}
         >
-          Tap to continue
+          {hasNext ? `Next title at level ${nextLevel}, ${nextTitle}` : 'Tap to continue'}
         </p>
 
-        {/* "level up your life" tagline at bottom */}
-        <p style={{
-          position: 'absolute', bottom: 44,
-          fontSize: 11, letterSpacing: '0.22em', textTransform: 'uppercase',
-          color: 'var(--text-tertiary)',
-          animation: 'bossTextIn 0.5s ease 2.2s both',
-          opacity: 0,
-        }}>
-          level up your life
-        </p>
+        <div style={{ position: 'absolute', left: 24, right: 24, bottom: 'calc(48px + env(safe-area-inset-bottom))', maxWidth: 420, margin: '0 auto' }}>
+          <button
+            type="button"
+            onClick={handleDismiss}
+            style={{
+              width: '100%', height: 56, borderRadius: 28, border: 'none',
+              background: 'var(--accent)', color: 'var(--text-primary)',
+              fontSize: 15, fontWeight: 700, cursor: 'pointer',
+            }}
+          >
+            Keep going
+          </button>
+        </div>
       </div>
     </>
   )

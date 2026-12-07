@@ -87,16 +87,16 @@ export function Settings() {
     <>
       <header
         className="fixed top-0 left-0 right-0 flex items-center px-4 py-3 z-40"
-        style={{ background: 'var(--nav-bg)', borderBottom: '1px solid var(--border-faint)' }}
+        style={{ background: 'var(--surface-0)', borderBottom: '1px solid var(--border-default)' }}
       >
         <button onClick={() => navigate(-1)} aria-label="Back" className="mr-2" style={{ color: 'var(--accent)', minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', cursor: 'pointer' }}><ChevronLeftIcon size={22} /></button>
-        <span className="text-2xl font-bold" style={{ color: 'var(--accent)' }}>Settings</span>
+        <span className="font-bold" style={{ color: 'var(--text-primary)', fontSize: 26, lineHeight: 1.1, letterSpacing: '-0.02em' }}>Settings</span>
       </header>
 
       <PageWrapper>
 
         {/* ── Profile summary — identity edits (name, avatar) live on Profile ── */}
-        <Card className="mb-2">
+        <Card className="mb-3" style={{ borderRadius: 18, boxShadow: 'none' }}>
           <button
             onClick={() => navigate('/profile')}
             className="w-full flex items-center gap-4 text-left"
@@ -113,7 +113,7 @@ export function Settings() {
             </div>
             <div className="flex-1 min-w-0">
               <p style={{ color: "var(--text-primary)", fontWeight: 700, fontSize: "1.25rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{userName || '—'}</p>
-              <p className="mt-0.5" style={{ color: 'var(--accent)', fontSize: 13 }}>
+              <p className="mt-0.5 font-mono" style={{ color: 'var(--accent)', fontSize: 12, letterSpacing: '0.04em' }}>
                 Level {displayLevel} · {totalXP.toLocaleString()} XP
               </p>
               <p style={{ color: 'var(--text-muted)', fontSize: 12 }}>Edit name & avatar on your Profile</p>
@@ -130,7 +130,7 @@ export function Settings() {
               key={j.id}
               type="button"
               onClick={() => jumpTo(j.id)}
-              style={{ minHeight: 36, padding: '0 12px', borderRadius: 999, background: 'var(--input-bg)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
+              style={{ minHeight: 36, padding: '0 14px', borderRadius: 18, background: 'transparent', border: '1.5px solid var(--border-default)', color: 'var(--text-primary)', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}
             >
               {j.label}
             </button>
@@ -149,7 +149,7 @@ export function Settings() {
         <SoundCard open={soundOpen} onToggleOpen={() => setSoundOpen(o => !o)} />
 
         {/* ── Notifications (in-app + push, kept together) ─────────── */}
-        <p className="section-label" style={{ margin: '14px 0 6px' }}>Notifications</p>
+        <p className="section-label font-mono" style={{ margin: '14px 0 6px', letterSpacing: '0.12em', textTransform: 'uppercase' }}>Notifications</p>
         {notificationsSupported() && (
           <RemindersCard open={notifOpen} onToggleOpen={() => setNotifOpen(o => !o)} />
         )}
@@ -164,10 +164,10 @@ export function Settings() {
         <DataAccountCard open={dataOpen} onToggleOpen={() => setDataOpen(o => !o)} onNotice={setNotice} />
 
         {/* ── Advanced (rarely used) ───────────────────────────────── */}
-        <Card id="set-advanced" className="mb-2">
+        <Card id="set-advanced" className="mb-2" style={{ borderRadius: 18, boxShadow: 'none' }}>
           <button onClick={() => setAdvancedOpen(o => !o)} aria-expanded={advancedOpen} className="w-full flex items-center justify-between py-2" style={{ minHeight: 44 }}>
             <div className="text-left">
-              <p className="font-semibold text-sm" style={{ color: 'var(--text-primary)' }}>Advanced</p>
+              <p className="font-mono" style={{ color: 'var(--text-secondary)', fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase' }}>Advanced</p>
               <p style={{ color: 'var(--text-muted)', fontSize: 11 }}>Nutrition profile, XP rates, version history</p>
             </div>
             <Chevron open={advancedOpen} />
@@ -194,7 +194,7 @@ export function Settings() {
             <ShieldIcon size={13} color="var(--text-muted)" />
             Terms of Service
           </button>
-          <span style={{ color: 'var(--text-dim)', fontSize: 12 }}>·</span>
+          <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>·</span>
           <button
             onClick={() => navigate('/privacy')}
             style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0,
