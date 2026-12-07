@@ -691,9 +691,9 @@ export function QuickLogSheet({ open, onClose, initialActivity }: {
         className="quicklog-sheet"
         style={{
           position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 301,
-          background: 'var(--surface-1)',
-          borderTopLeftRadius: 20, borderTopRightRadius: 20,
-          borderTop: '1px solid var(--border-subtle)',
+          background: 'var(--surface-0)',
+          borderTopLeftRadius: 24, borderTopRightRadius: 24,
+          borderTop: '1px solid var(--border-default)',
           boxShadow: 'var(--shadow-lg)',
           paddingBottom: 'calc(16px + env(safe-area-inset-bottom))',
           maxHeight: '85dvh', overflowY: 'auto',
@@ -713,7 +713,7 @@ export function QuickLogSheet({ open, onClose, initialActivity }: {
         </div>
 
         <div style={{ padding: '4px 18px 8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <p style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)' }}>
+          <p style={{ fontSize: 22, fontWeight: 700, color: 'var(--text-primary)' }}>
             {activeAct ? activeAct.label : 'Quick Log'}
           </p>
           <button
@@ -747,13 +747,13 @@ export function QuickLogSheet({ open, onClose, initialActivity }: {
                   aria-label={a.kind === 'link' ? `Open ${a.label} page` : `Log ${a.label}`}
                   style={{
                     display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6,
-                    padding: '14px 4px', borderRadius: 12, cursor: 'pointer',
-                    background: 'var(--input-bg)', border: '1px solid var(--border-subtle)',
+                    padding: '14px 4px', borderRadius: 16, cursor: 'pointer', minHeight: 76, justifyContent: 'center',
+                    background: 'var(--surface-1)', border: '1px solid var(--border-default)',
                     position: 'relative',
                   }}
                 >
                   <a.Icon size={22} color={a.color} />
-                  <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)', textAlign: 'center', lineHeight: 1.1 }}>
+                  <span className="font-mono" style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-primary)', textAlign: 'center', lineHeight: 1.1, textTransform: 'uppercase' }}>
                     {a.label}
                   </span>
                   {a.kind === 'link' && (

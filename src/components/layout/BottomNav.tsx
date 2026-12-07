@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { SECTION_DEFS, loadSectionOrder, loadHiddenSections } from '../../lib/sections'
-import { SectionIcon, HomeIcon, DotsIcon, PlusIcon, DumbbellIcon, MoonIcon, TrendingIcon, PersonIcon } from '../ui/Icon'
+import { SectionIcon, HomeIcon, DotsIcon, PlusIcon } from '../ui/Icon'
 import { loadNavLayout, groupForPath } from '../../lib/navGroups'
 import { useNavStore } from '../../store/useNavStore'
 
@@ -30,11 +30,11 @@ export function BottomNav() {
   // stays reachable via the hamburger drawer (SideNav) and More.
   const CORE_TABS = 4
   const V2_TABS = [
-    { to: '/',      label: 'Home',  Icon: HomeIcon,     id: 'home' },
-    { to: '/train',  label: 'Train', Icon: DumbbellIcon, id: 'train' },
-    { to: '/life',   label: 'Life',  Icon: MoonIcon,     id: 'life' },
-    { to: '/stats',  label: 'Stats', Icon: TrendingIcon, id: 'stats' },
-    { to: '/you',    label: 'You',   Icon: PersonIcon,   id: 'you' },
+    { to: '/',      label: 'Home',  id: 'home' },
+    { to: '/train',  label: 'Train', id: 'train' },
+    { to: '/life',   label: 'Life',  id: 'life' },
+    { to: '/stats',  label: 'Stats', id: 'stats' },
+    { to: '/you',    label: 'You',   id: 'you' },
   ]
   const activeGroup = groupForPath(pathname)
   const tabs = [
@@ -82,18 +82,11 @@ export function BottomNav() {
             key={tab.to}
             to={tab.to}
             end={tab.to === '/'}
-            className="flex flex-col items-center gap-0.5 px-1"
-            style={{ color: isActive ? 'var(--accent)' : 'var(--text-tertiary)', minWidth: 48, textDecoration: 'none' }}
+            className="flex flex-col items-center px-1"
+            style={{ color: isActive ? 'var(--accent)' : 'var(--text-secondary)', minWidth: 56, textDecoration: 'none' }}
           >
-            <span style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              height: 30, width: 46, borderRadius: 10,
-              background: isActive ? 'var(--accent-subtle)' : 'transparent',
-              transition: 'background 0.15s ease',
-            }}>
-              <tab.Icon size={20} />
-            </span>
-            <span style={{ fontSize: 11, fontWeight: isActive ? 700 : 500, letterSpacing: '0.02em', lineHeight: 1, maxWidth: 64, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tab.label}</span>
+            <span className="font-mono" style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.04em', lineHeight: 1, paddingTop: 12 }}>{tab.label}</span>
+            <span aria-hidden="true" style={{ display: 'block', height: 3, borderRadius: 2, background: 'var(--accent)', width: isActive ? 18 : 0, marginTop: 5, transition: 'width 0.15s ease' }} />
           </NavLink>
         )
       }) : tabs.map((tab) => (

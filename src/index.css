@@ -6,19 +6,19 @@
 :root {
   /* Surfaces — warm Paper base (YouXP brand) */
   --surface-0: #f3efe6;   /* page background   */
-  --surface-1: #ffffff;   /* card              */
-  --surface-2: #ede8df;   /* raised / input bg */
-  --surface-3: #ffffff;   /* overlay / modal   */
+  --surface-1: #fffdf8;   /* card              */
+  --surface-2: #ece6d9;   /* raised / input bg */
+  --surface-3: #fffdf8;   /* overlay / modal   */
 
   /* Text */
-  --text-primary:   #1d1d1f;
+  --text-primary:   #1c1b19;
   --text-secondary: #55555a;
   --text-tertiary:  #66666b;   /* >=4.5:1 on page + surface-2 */
   --text-disabled:  #98989d;
 
   /* Border */
-  --border-subtle:  rgba(0,0,0,0.06);
-  --border-default: rgba(0,0,0,0.11);
+  --border-subtle:  #e6e0d2;
+  --border-default: #ddd6c6;
   --border-strong:  rgba(0,0,0,0.20);
 
   /* Radius */
@@ -62,7 +62,7 @@
   /* ── Legacy aliases — keep all existing components working ── */
   --base-bg:       var(--surface-0);
   --card-bg:       var(--surface-1);
-  --nav-bg:        var(--surface-1);
+  --nav-bg:        var(--surface-0);
   --input-bg:      var(--surface-2);
   --border:        var(--border-default);
   --border-faint:  var(--border-subtle);

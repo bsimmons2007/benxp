@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { playXPGain, playPR } from '../../lib/sounds'
 import { XPCoins } from './XPCoins'
+import { PlusIcon, TrophyIcon } from './Icon'
 
 interface ToastProps {
   message:   string
@@ -41,6 +42,7 @@ export function Toast({ message, onDone, onUndo, duration, kind }: ToastProps) {
 
   const xpMatch = message.match(/\+(\d+)\s*XP/i)
   const xpAmount = xpMatch ? parseInt(xpMatch[1]) : 0
+  const isPR = (kind ?? (message.includes('PR') ? 'pr' : 'xp')) === 'pr'
 
   return (
     <>
@@ -53,33 +55,38 @@ export function Toast({ message, onDone, onUndo, duration, kind }: ToastProps) {
         bottom: 'calc(140px + env(safe-area-inset-bottom))',
         transform: `translateX(-50%) translateY(${vis ? 0 : 12}px)`,
         opacity: vis ? 1 : 0,
-        background: 'var(--accent)',
-        color: 'var(--base-bg)',
-        minWidth: 220,
+        background: 'var(--text-primary)',
+        color: 'var(--surface-0)',
+        borderRadius: 16,
+        boxShadow: '0 8px 24px rgba(0,0,0,0.2)',
+        minWidth: 240,
         maxWidth: 'calc(100vw - 40px)',
       }}
     >
       {/* Message row */}
       <div className="flex items-center gap-3 px-4 py-3">
-        <span className="flex-1 font-semibold text-sm leading-tight">{message}</span>
+        <span style={{ width: 34, height: 34, borderRadius: 10, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: isPR ? 'var(--gold)' : 'var(--accent)', color: isPR ? 'var(--text-primary)' : 'var(--surface-0)' }}>
+          {isPR ? <TrophyIcon size={18} /> : <PlusIcon size={18} />}
+        </span>
+        <span className="flex-1 font-bold text-sm leading-tight">{message}</span>
 
         {onUndo && (
           <button
             onClick={handleUndo}
-            className="shrink-0 px-4 rounded-lg text-xs font-bold transition-opacity"
-            style={{ minHeight: 44, minWidth: 56, background: 'rgba(0,0,0,0.2)', color: 'inherit' }}
+            className="shrink-0 px-3 rounded-lg text-xs font-bold font-mono tracking-wide transition-opacity"
+            style={{ minHeight: 44, minWidth: 56, background: 'transparent', color: 'var(--gold)' }}
           >
-            Undo
+            UNDO
           </button>
         )}
       </div>
 
       {/* Countdown drain bar */}
-      <div style={{ height: 3, background: 'rgba(0,0,0,0.15)' }}>
+      <div style={{ height: 3, background: 'color-mix(in srgb, var(--surface-0) 15%, transparent)' }}>
         <div
           style={{
             height: '100%',
-            background: 'rgba(0,0,0,0.3)',
+            background: 'color-mix(in srgb, var(--surface-0) 40%, transparent)',
             animationName: 'toastDrain',
             animationDuration: `${msRef.current}ms`,
             animationTimingFunction: 'linear',
