@@ -1,4 +1,4 @@
-import { LockupVertical, Wordmark } from '../brand/Wordmark'
+import { LockupVertical, Wordmark, Mark } from '../brand/Wordmark'
 import type { CSSProperties, ReactNode } from 'react'
 import { DumbbellIcon, BookIcon, DropletIcon, MoonIcon } from '../ui/Icon'
 
@@ -30,9 +30,9 @@ export function authBlur(e: React.FocusEvent<HTMLInputElement>) {
   e.target.style.boxShadow   = 'none'
 }
 
-export function AuthPage({ children, justify = 'flex-start', aside }: { children: ReactNode; justify?: CSSProperties['justifyContent']; aside?: ReactNode }) {
+export function AuthPage({ children, justify = 'flex-start', aside, variant = 'signup' }: { children: ReactNode; justify?: CSSProperties['justifyContent']; aside?: ReactNode; variant?: 'signup' | 'login' }) {
   return (
-    <div className={aside ? 'auth-wide' : undefined} style={{ minHeight: '100dvh', background: 'var(--surface-0)', display: 'flex', justifyContent: 'center' }}>
+    <div className={aside ? `auth-wide auth-${variant}` : undefined} style={{ minHeight: '100dvh', background: 'var(--surface-0)', display: 'flex', justifyContent: 'center' }}>
       {aside && <style>{AUTH_WIDE_CSS}</style>}
       {aside && <div className="auth-aside">{aside}</div>}
       <div className="auth-col" style={{
@@ -58,8 +58,40 @@ const AUTH_WIDE_CSS = `
   }
   .auth-wide .auth-mobile-only { display: none !important; }
   .auth-wide .auth-desktop-only { display: block; }
+  .auth-login { position: relative; overflow: hidden; justify-content: flex-end !important; padding: 0 120px 0 0 !important; }
+  .auth-login .auth-aside { position: absolute; inset: 0; max-width: none; z-index: 0; }
+  .auth-login .auth-col {
+    position: relative; z-index: 1; flex: none; width: 470px; max-width: 470px !important;
+    background: var(--surface-0); box-shadow: 10px 10px 0 var(--text-primary); padding: 34px 40px !important;
+  }
+  .auth-ticker-track { display: inline-flex; white-space: nowrap; animation: auth-marquee 50s linear infinite; }
+  @keyframes auth-marquee { to { transform: translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce) { .auth-ticker-track { animation: none; } }
 }
 `
+
+const TICKER = ['+285 XP Legs', '+50 XP Water goal', '+200 XP New PR', '+20 XP Sleep', '+250 XP Book finished', '+60 XP Workout day', '+47 XP Run 3.1 mi', '+50 XP Water goal']
+
+export function LoginBackdrop() {
+  return (
+    <div aria-hidden="true">
+      <div style={{ position: 'absolute', left: -90, top: 70 }}>
+        <Mark size={900} />
+      </div>
+      <div style={{ position: 'absolute', left: 70, top: 46 }}>
+        <Wordmark size={40} showPulse={false} color="var(--text-primary)" accent="var(--text-primary)" />
+      </div>
+      <div className="font-mono" style={{
+        position: 'absolute', left: 0, right: 0, bottom: 0, height: 60, background: 'var(--text-primary)', color: 'var(--surface-0)',
+        display: 'flex', alignItems: 'center', overflow: 'hidden', fontSize: 21, fontWeight: 700,
+      }}>
+        <div className="auth-ticker-track" style={{ paddingLeft: 30 }}>
+          {[0, 1].flatMap(k => TICKER.map(t => <span key={`${k}-${t}`} style={{ marginRight: 46 }}>{t}</span>))}
+        </div>
+      </div>
+    </div>
+  )
+}
 
 export function SignupLedgerAside() {
   const rows = [

@@ -9,7 +9,7 @@ import { useIsDesktop } from '../hooks/useMediaQuery'
 import { Wordmark } from '../components/brand/Wordmark'
 import { CheckIcon } from '../components/ui/Icon'
 import {
-  AuthPage, SignupLedgerAside, AuthWordmark, AuthLabel, AuthError, HeroTiles, PrimaryPill, OutlinePill,
+  AuthPage, SignupLedgerAside, LoginBackdrop, AuthWordmark, AuthLabel, AuthError, HeroTiles, PrimaryPill, OutlinePill,
   AUTH_INPUT, authFocus, authBlur, INK_ON_ACCENT,
 } from '../components/auth/AuthKit'
 
@@ -204,8 +204,8 @@ export function Login() {
   const leftOff = !desktop && mode === 'login' && lastLevel > 1
 
   return (
-    <AuthPage aside={mode === 'signup' ? <SignupLedgerAside /> : undefined}>
-      <div className={mode === 'signup' ? 'auth-mobile-only' : undefined} style={{ padding: '0 0 0' }}>
+    <AuthPage variant={mode} aside={mode === 'signup' ? <SignupLedgerAside /> : <LoginBackdrop />}>
+      <div className="auth-mobile-only" style={{ padding: '0 0 0' }}>
         {leftOff ? (
           <div>
             <Wordmark size={24} showPulse={false} />
@@ -225,12 +225,10 @@ export function Login() {
         )}
       </div>
 
-      {mode === 'signup' && (
-        <div className="auth-desktop-only">
-          <h1 style={{ fontSize: 40, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-0.03em', margin: 0, color: 'var(--text-primary)' }}>Create your account</h1>
-          <p style={{ fontSize: 16, fontWeight: 500, color: 'var(--text-secondary)', margin: '8px 0 4px' }}>Free. Takes a minute.</p>
-        </div>
-      )}
+      <div className="auth-desktop-only">
+        <h1 style={{ fontSize: 40, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-0.03em', margin: 0, color: 'var(--text-primary)' }}>{mode === 'signup' ? 'Create your account' : 'Sign in'}</h1>
+        <p style={{ fontSize: 16, fontWeight: 500, color: 'var(--text-secondary)', margin: '8px 0 4px' }}>{mode === 'signup' ? 'Free. Takes a minute.' : 'Welcome back.'}</p>
+      </div>
 
       {resetMsg && (
         <div role="status" style={{
