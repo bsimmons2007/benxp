@@ -1,3 +1,4 @@
+import { clearUserLocalState } from '../../lib/session'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { TrashIcon, ChevronRightIcon } from '../ui/Icon'
@@ -80,6 +81,7 @@ async function handleDeleteAccount() {
   }
 
   await supabase.auth.signOut()
+  await clearUserLocalState()
   resetStore()
   navigate('/login')
 }

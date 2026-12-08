@@ -1,3 +1,4 @@
+import { clearUserLocalState } from '../lib/session'
 import { useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 import { PageWrapper } from '../components/layout/PageWrapper'
@@ -92,6 +93,7 @@ export function Settings() {
 
   async function logout() {
     await supabase.auth.signOut()
+    await clearUserLocalState()
     resetStore()
     navigate('/login')
   }

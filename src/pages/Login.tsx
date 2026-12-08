@@ -1,4 +1,5 @@
-﻿import { useState, useRef, useEffect } from 'react'
+﻿import { clearUserLocalState } from '../lib/session'
+import { useState, useRef, useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -118,6 +119,7 @@ export function Login() {
     }
 
     await supabase.auth.signOut()
+    await clearUserLocalState()
     resetStore()
 
     if (mode === 'signup') {
