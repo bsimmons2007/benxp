@@ -67,7 +67,7 @@ interface Settings {
 }
 
 const DEFAULT_SETTINGS: Settings = {
-  evening: true, streak: true, quest: true, weekly: true, meals: true, pr: false, ring: true,
+  evening: false, streak: true, quest: false, weekly: true, meals: false, pr: false, ring: false,
   quietStart: '22:00', quietEnd: '08:00', timezone: 'America/Chicago',
 }
 
@@ -98,7 +98,7 @@ function inQuietHours(hour: number, minute: number, start: string, end: string):
   return s <= e ? (cur >= s && cur < e) : (cur >= s || cur < e)   // handle overnight window
 }
 
-async function anyActivityOn(userId: string, date: string): Promise<boolean> {
+async function anyActivityOn(userId: string, date: string, forStreak = false): Promise<boolean> {
   // Full 22-table activity list from CLAUDE.md, minus books/goals/challenges
   // (checked separately — different date columns / no date column at all).
   const tables = [
@@ -108,7 +108,9 @@ async function anyActivityOn(userId: string, date: string): Promise<boolean> {
     'pool_games', 'volleyball_sessions', 'spikeball_games', 'water_log',
     'body_measurements', 'meals',
   ]
-  const checks = await Promise.all(tables.map((t) =>
+  // The streak walk ignores water, meals and body measurements, so the at-risk guard must too
+  const counted = forStreak ? tables.filter((t) => !['water_log', 'body_measurements', 'meals'].includes(t)) : tables
+  const checks = await Promise.all(counted.map((t) =>
     admin.from(t).select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('date', date)
       .then((r) => r.count ?? 0).catch(() => 0)
   ))
@@ -412,7 +414,7 @@ async function send(sub: Sub, title: string, body: string, url: string, tag: str
 
 async function markSent(sub: Sub, type: string, date: string): Promise<void> {
   try {
-    const last = { ...(sub.last_sent ?? {}), [type]: date }
+    const last = { ...(sub.last_sent ?? {}), [type]: date, ...(type === 'weekly' ? {} : { any: date }) }
     await admin.from('push_subscriptions').update({ last_sent: last }).eq('id', sub.id)
   } catch (err) {
     // The push already sent successfully; a dedup-write failure must not bubble
@@ -461,6 +463,7 @@ Deno.serve(async (req: Request) => {
     // Monday-morning weekly recap (07:00–10:00 local, Monday).
     if (settings.weekly && weekday === 1 && hour >= 7 && hour < 10 && lastSent.weekly !== date) {
       const xp = await weeklyXP(sub.user_id, tz)
+      if (xp <= 0) { await markSent(sub, 'weekly', date); continue }  // nothing to celebrate; do not send a 0 XP recap
       const lvl = await userLevel(sub.user_id, tz)
       await send(sub, 'Your week in XP', `You earned ${xp.toLocaleString()} XP last week and you're level ${lvl}. Tap for the full recap.`, '/weekly', 'weekly')
       await markSent(sub, 'weekly', date); sent++
@@ -468,8 +471,10 @@ Deno.serve(async (req: Request) => {
     }
 
     // Evening block (19:00–22:00 local): reminder / streak / quest / meals / PR.
-    if (hour >= 19 && hour < 22) {
+    // One evening push per day at most: the first one that fires wins ('any' marker)
+    if (hour >= 19 && hour < 22 && lastSent.any !== date) {
       const loggedToday = await anyActivityOn(sub.user_id, date)
+      const streakLoggedToday = await anyActivityOn(sub.user_id, date, true)
 
       if (settings.ring && lastSent.ring !== date) {
         const gap = await ringGap(sub.user_id, date)
@@ -480,7 +485,7 @@ Deno.serve(async (req: Request) => {
         }
       }
 
-      if (!loggedToday && settings.streak && lastSent.streak !== date) {
+      if (!streakLoggedToday && settings.streak && lastSent.streak !== date) {
         const streak = await overallStreak(sub.user_id, tz)
         if (streak >= 3) {
           await send(sub, 'Keep your streak', `Your ${streak}-day streak ends at midnight. Log anything to keep it (a freeze token may cover it).`, '/', 'streak')
