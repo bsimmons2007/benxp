@@ -143,12 +143,12 @@ A prioritized, grounded audit of the codebase (July 2026) — every item below t
 
 Done: paged fetches (fetchAll), canonical lift names, single-rep e1RM + no first-log PR bonus, pending-set fix + workout draft, sign-out cleanup, offline flush lock/idempotent upserts/owner tag, one evening push/day + quieter defaults, privacy policy corrections, toast above sheets, yesterday-sleep date.
 
-Done Dec 8 2026: phase16 applied via the SQL editor; `send-notifications` redeployed (v8). Waiting on Ben: paste `migrations/phase17-audit-purge-and-xp-guard.sql` in the SQL Editor (90-day audit-log purge cron + leaderboard XP plausibility trigger); the tool permission prompt blocked it.
+Done Dec 8 2026: phase16 applied via the SQL editor; `send-notifications` redeployed (v8). phase17 applied too (90-day audit-log purge cron + leaderboard XP plausibility trigger).
 
 Also done (second pass): inserts queue on network failure (client ids), keyboard-accessible body map with named tiles, 16px phone inputs, hubs honour hidden sections with a Show hidden link, starter freeze token, starter workout templates for brand-new lifters, health-information section in the privacy policy, RPC fallback judged fine now that rows are paged.
 
 Not done yet (Effort/Impact):
-- [x] phase16 SQL applied. Remaining: paste phase17 (audit purge + XP guard). S/High
+- [x] phase16 SQL applied. phase17 applied too.
 - Leaderboard XP is still client-written (any user can forge their own). Needs server-side XP or a plausibility cap. M/High
 - Pending-sync banner + failed-writes viewer for the offline queue (failed list is stored under youxp-offline-failed). S/Med
 - Ring rest-day tap, 2-of-3 default, multi-day freeze bridge, lapsed-user push track. Ring math is copied in dailyRing.ts, extension/lib.js and the edge function, so change all together. The edge function streak does not know about the starter token. M/High
