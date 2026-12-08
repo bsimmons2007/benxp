@@ -1,4 +1,5 @@
-import { useEffect } from 'react'
+import { useRef } from 'react'
+import { useModal } from '../../hooks/useModal'
 
 export function isIOS(): boolean {
   const ua = navigator.userAgent
@@ -15,14 +16,12 @@ export function InstallSheet({ onClose }: { onClose: () => void }) {
     ? ['Tap the Share button in Safari', 'Choose Add to Home Screen', 'Open YouXP from your Home Screen']
     : ['Open your browser menu', 'Choose Install app or Add to Home screen', 'Open YouXP from your Home Screen']
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  const ref = useRef<HTMLDivElement>(null)
+  useModal(true, ref, onClose)
 
   return (
     <div
+      ref={ref}
       role="dialog"
       aria-modal="true"
       aria-labelledby="install-title"

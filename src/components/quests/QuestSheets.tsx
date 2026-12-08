@@ -1,21 +1,19 @@
-import { useEffect, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ZapIcon, RefreshCwIcon } from '../ui/Icon'
 import { MONO_LABEL } from '../stats-pages/ledger'
 import type { Challenge } from '../../types'
+import { useModal } from '../../hooks/useModal'
 
 function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  const ref = useRef<HTMLDivElement>(null)
+  useModal(true, ref, onClose)
   return createPortal(
     <div style={{ position: 'fixed', inset: 0, zIndex: 'var(--z-modal)' as unknown as number, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
       <div onClick={onClose} style={{ position: 'absolute', inset: 0, background: 'var(--overlay)' }} />
       <div
-        role="dialog" aria-modal="true" aria-label={label}
+        ref={ref} role="dialog" aria-modal="true" aria-label={label}
         style={{
           position: 'relative', width: '100%', maxWidth: 480, boxSizing: 'border-box', maxHeight: '90dvh', overflowY: 'auto',
           background: 'var(--surface-0)', borderTop: '1px solid var(--border-default)', borderRadius: '24px 24px 0 0',

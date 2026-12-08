@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useRef, useState } from 'react'
+import { useModal } from '../../hooks/useModal'
 import { createPortal } from 'react-dom'
 import { SnowflakeIcon } from './Icon'
 
@@ -7,12 +8,8 @@ import { SnowflakeIcon } from './Icon'
 export function FreezeTokens({ count, saving = false }: { count: number; saving?: boolean }) {
   const [open, setOpen] = useState(false)
 
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open])
+  const ref = useRef<HTMLDivElement>(null)
+  useModal(open, ref, () => setOpen(false))
 
   if (count <= 0 && !saving) return null
   const color = saving ? 'var(--accent)' : 'var(--text-muted)'
@@ -32,7 +29,7 @@ export function FreezeTokens({ count, saving = false }: { count: number; saving?
         <div style={{ position: 'fixed', inset: 0, zIndex: 'var(--z-modal)' as unknown as number, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
           <div onClick={() => setOpen(false)} style={{ position: 'absolute', inset: 0, background: 'var(--overlay)' }} />
           <div
-            role="dialog" aria-modal="true" aria-label="Streak freeze"
+            ref={ref} role="dialog" aria-modal="true" aria-label="Streak freeze"
             style={{
               position: 'relative', width: '100%', maxWidth: 480, boxSizing: 'border-box', textAlign: 'center',
               background: 'var(--surface-0)', borderTop: '1px solid var(--border-default)', borderRadius: '24px 24px 0 0',

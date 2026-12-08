@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useModal } from '../../hooks/useModal'
 import { createPortal } from 'react-dom'
 import { SnowflakeIcon } from '../ui/Icon'
 import { getPref, setPref } from '../../lib/prefs'
@@ -41,20 +42,15 @@ export function FreezeUsedOverlay({ loading, current, freezeTokens, justSpent }:
     setDate(null)
   }
 
-  useEffect(() => {
-    if (!date) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') dismiss() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [date])
+  const ref = useRef<HTMLDivElement>(null)
+  useModal(!!date, ref, dismiss, { history: false })
 
   if (!date) return null
   const yesterday = date === shiftDay(today(), -1)
 
   return createPortal(
     <div
-      role="dialog" aria-modal="true" aria-label="Streak freeze used"
+      ref={ref} role="dialog" aria-modal="true" aria-label="Streak freeze used"
       style={{
         position: 'fixed', inset: 0, zIndex: 'var(--z-modal)' as unknown as number, background: ICE, color: 'var(--color-paper)',
         display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', textAlign: 'center',
