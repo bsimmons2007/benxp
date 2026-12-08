@@ -7,16 +7,24 @@ import { useStore } from '../store/useStore'
 import { Card } from './ui/Card'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
-import { BodyMap, MapLegend, type MapMode } from './BodyMap'
+import { BodyMap, MapLegend, tileFill, type MapMode } from './BodyMap'
 import { useIsDesktop } from '../hooks/useMediaQuery'
 import { playRankUp } from '../lib/sounds'
 import { loadStrengthData } from '../lib/strengthData'
 import { ChevronIcon } from './ui/Icon'
 import {
   computeMuscleScores, computeStrengthQuotient, overallRank, detectImbalances,
-  MUSCLES, RANKS, IMBALANCE_PAIRS,
+  MUSCLES, RANKS, IMBALANCE_PAIRS, OPTIONAL_MUSCLES,
   type MuscleScoreResult, type LiftRow, type ExerciseDef, type ActivationRow, type RankMeta,
 } from '../lib/muscleScore'
+
+const CHIP_ORDER = [
+  'chest_upper', 'chest_mid', 'chest_lower', 'serratus', 'delt_front', 'delt_side', 'delt_rear',
+  'biceps', 'triceps', 'forearms', 'traps', 'rhomboids', 'lats', 'lower_back',
+  'upper_abs', 'lower_abs', 'obliques', 'glutes', 'glute_med', 'quads', 'adductors',
+  'hamstrings', 'calves_gastro', 'calves_soleus', 'tibialis',
+]
+const CHIP_LABEL: Record<string, string> = { calves_gastro: 'Calves', calves_soleus: 'Soleus', glute_med: 'Glute med' }
 
 // ── Rank badge ────────────────────────────────────────────────────────────────
 
@@ -151,60 +159,6 @@ function MuscleDetail({ result }: { result: MuscleScoreResult }) {
           <span style={{ color: 'var(--text-secondary)' }}>Log a lift for {muscle?.name ?? 'this muscle'}.</span>
         </p>
       )}
-    </div>
-  )
-}
-
-// ── Muscle group pill row ─────────────────────────────────────────────────────
-
-function GroupRow({ group, results, selected, onSelect }: {
-  group:    string
-  results:  MuscleScoreResult[]
-  selected: string | null
-  onSelect: (key: string) => void
-}) {
-  const groupMuscles = MUSCLES.filter(m => m.group === group)
-  return (
-    <div style={{ marginBottom: 2 }}>
-      <p style={{ fontSize: 11, color: 'var(--text-tertiary)', textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.1em', marginBottom: 4 }}>
-        {group}
-      </p>
-      <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
-        {groupMuscles.map(muscle => {
-          const result     = results.find(r => r.muscleKey === muscle.key)
-          const isSelected = selected === muscle.key
-          const tier       = result?.rank.tier ?? 0
-          const glowColor  = tier > 0 && result!.rank.glow !== 'none' ? result!.rank.glow : null
-          const pillBg     = glowColor ? `${glowColor}1a` : 'var(--surface-2)'
-          const textColor  = tier > 0 ? (glowColor ?? 'var(--text-primary)') : 'var(--text-tertiary)'
-          const borderColor = isSelected
-            ? (glowColor ?? 'var(--accent)')
-            : tier > 0
-              ? (glowColor ? `${glowColor}44` : 'var(--border-default)')
-              : 'var(--border-subtle)'
-          return (
-            <button
-              key={muscle.key}
-              onClick={() => onSelect(muscle.key)}
-              style={{
-                padding: '4px 9px', borderRadius: 8,
-                background: pillBg,
-                border: `${isSelected ? '2px' : '1px'} solid ${borderColor}`,
-                color: textColor,
-                fontSize: 11, fontWeight: tier > 0 ? 600 : 400,
-                cursor: 'pointer', transition: 'all 0.12s',
-                whiteSpace: 'nowrap',
-                transform: isSelected ? 'scale(1.04)' : 'scale(1)',
-              }}
-            >
-              {muscle.name}
-              {tier > 0 && (
-                <span style={{ marginLeft: 3, fontSize: 11 }}>{result!.rank.icon}</span>
-              )}
-            </button>
-          )
-        })}
-      </div>
     </div>
   )
 }
@@ -406,7 +360,6 @@ export function StrengthTab({ triggerLoad }: StrengthTabProps) {
   }, [imbalances])
 
   const selectedResult = selected ? results.find(r => r.muscleKey === selected) : null
-  const GROUPS = ['chest', 'shoulders', 'arms', 'back', 'core', 'legs']
 
   function handleSelect(key: string) {
     setSelected(prev => prev === key ? null : key)
@@ -430,7 +383,8 @@ export function StrengthTab({ triggerLoad }: StrengthTabProps) {
 
   const ranked   = results.filter(r => r.rank.tier > 0).sort((x, y) => y.score - x.score)
   const strongest = ranked.slice(0, 5)
-  const needsWork = [...results].sort((x, y) => x.score - y.score).slice(0, 5)
+  const needsWork = results.filter(r => !(OPTIONAL_MUSCLES.has(r.muscleKey) && r.score <= 0)).sort((x, y) => x.score - y.score).slice(0, 5)
+  const goldPlus = results.filter(r => r.rank.tier >= 7).length
 
   const modeToggle = (
     <div style={{ display: 'flex', gap: 6 }}>
@@ -516,11 +470,34 @@ export function StrengthTab({ triggerLoad }: StrengthTabProps) {
   const lowerCards = (
     <>
       <Card style={{ marginBottom: 12 }}>
-        <p style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 12 }}>All Muscles</p>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {GROUPS.map(group => (
-            <GroupRow key={group} group={group} results={results} selected={selected} onSelect={handleSelect} />
-          ))}
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginBottom: 12 }}>
+          <p style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>All muscles</p>
+          <p className="font-mono" style={{ fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-tertiary)' }}>
+            {goldPlus} of {MUSCLES.length} muscles gold+
+          </p>
+        </div>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          {CHIP_ORDER.map(key => {
+            const m = MUSCLES.find(x => x.key === key)
+            if (!m) return null
+            const f = tileFill(results.find(r => r.muscleKey === key), mode)
+            const isSel = selected === key
+            return (
+              <button
+                key={key}
+                onClick={() => handleSelect(key)}
+                aria-pressed={isSel}
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 6, height: 30, padding: '0 11px', borderRadius: 15,
+                  background: 'var(--surface-2)', color: 'var(--text-primary)', fontSize: 12, fontWeight: 700, cursor: 'pointer',
+                  border: isSel ? '2px solid var(--text-primary)' : '1px solid var(--border-default)',
+                }}
+              >
+                <span style={{ width: 10, height: 10, borderRadius: 3, background: f.fill, opacity: f.opacity, flexShrink: 0 }} />
+                {CHIP_LABEL[key] ?? m.name}
+              </button>
+            )
+          })}
         </div>
       </Card>
       <Card><RankDropdown /></Card>

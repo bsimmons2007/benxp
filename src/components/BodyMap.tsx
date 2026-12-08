@@ -35,7 +35,7 @@ function daysSince(d: Date | null): number | null {
   return d ? Math.max(0, Math.floor((Date.now() - d.getTime()) / 86400000)) : null
 }
 
-function tileFill(result: MuscleScoreResult | undefined, mode: MapMode): { fill: string; opacity: number } {
+export function tileFill(result: MuscleScoreResult | undefined, mode: MapMode): { fill: string; opacity: number } {
   if (mode === 'fresh') {
     const d = daysSince(result?.lastActive ?? null)
     if (d === null) return { fill: UNRANKED, opacity: 0.7 }
