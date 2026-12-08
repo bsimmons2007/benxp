@@ -154,8 +154,8 @@ Not done yet (Effort/Impact):
 - Ring rest-day tap, 2-of-3 default, multi-day freeze bridge, lapsed-user push track. Ring math is copied in dailyRing.ts, extension/lib.js and the edge function, so change all together. The edge function streak does not know about the starter token. M/High
 - Baseline schema dump + exercise seed; commit sources of log-audit-event, upload-avatar, rate-limit-login; server-side auth rate limit/CAPTCHA. M/Med
 - Time boundaries: pass jan1 into get_xp_aggregates, route all "now" through today(), one week helper. M/Med
-- Units pref (lb/kg, mi/km). Everything is stored in lb/mi; needs a display+entry conversion layer. L/High
+- Units pref (lb/kg, mi/km): switchable display+entry, data stays stored in lb/mi. About 24 files / 330 mentions of lb/mi to route through one helper. L/High
 - Beginner path beyond templates: RPE/jargon explainers, a first-workout guide. M/Med
-- Accessibility still open: shared dialog focus hook audit, per-theme contrast test (default theme is tested). M/Med
+- [x] Accessibility: Quest/Install/FreezeTokens/FreezeUsed dialogs now use useModal (focus trap + return); per-theme accent contrast test added. Still plain: PushAskPopup, StrengthTab detail dialog.
 - OAuth age/terms gate stored; avatar objects removed on account delete (upload-avatar path unknown, source not in repo); re-auth for delete. M/High
 - Audit-log 90-day purge (commented out in security-hardening.sql). S/Low
