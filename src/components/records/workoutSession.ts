@@ -79,6 +79,7 @@ export interface SessionEntry {
   rpe:          string
   bodyweight:   string
   setLog?:      { weight: string; reps: string }[]   // UI-only live sets; grouped into rows on save
+  lastLogged?:  string   // 'weight|reps' of the last set tapped in; anything different in the boxes is a pending set
 }
 
 export function newEntry(): SessionEntry {
@@ -101,8 +102,11 @@ export const FIELD_STYLE: React.CSSProperties = {
 export function expandSetLog(entries: SessionEntry[]): SessionEntry[] {
   return entries.flatMap(e => {
     if (!e.setLog?.length) return [e]
+    const setLog = [...e.setLog]
+    const pw = parseFloat(e.weight) || 0, pr = parseInt(e.reps) || 0
+    if (pw && pr && `${e.weight}|${e.reps}` !== e.lastLogged) setLog.push({ weight: e.weight, reps: e.reps })
     const groups = new Map<string, { weight: string; reps: string; n: number }>()
-    for (const s of e.setLog) {
+    for (const s of setLog) {
       const k = `${s.weight}|${s.reps}`
       const g = groups.get(k)
       if (g) g.n++

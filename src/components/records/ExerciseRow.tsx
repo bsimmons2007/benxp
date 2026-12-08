@@ -47,7 +47,7 @@ export function ExerciseRow({
   const logSet = () => {
     if (!num(entry.weight) && !num(entry.reps)) return
     const next = [...setLog, { weight: entry.weight, reps: entry.reps }]
-    onChange({ setLog: next, sets: String(next.length) })
+    onChange({ setLog: next, sets: String(next.length), lastLogged: `${entry.weight}|${entry.reps}` })
   }
   const bigBox: React.CSSProperties = {
     flex: 1, minWidth: 0, height: 72, border: '2px solid var(--text-primary)', borderRadius: 16,

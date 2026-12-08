@@ -15,6 +15,9 @@ import type { ExerciseMeta } from './ExercisePicker'
 import { TIMED_EXERCISES, ASSISTED_EXERCISES, WEIGHTED_EXERCISES, assistedLoad, weightedLoad, FIELD_STYLE, parseDuration, newEntry, expandSetLog, getTemplates, addTemplate, deleteTemplate } from './workoutSession'
 import type { SessionEntry, WorkoutTemplate } from './workoutSession'
 
+const DRAFT_KEY = 'youxp-workout-draft'
+function clearDraft() { try { localStorage.removeItem(DRAFT_KEY) } catch { /* ignore */ } }
+
 // ── Session log panel ─────────────────────────────────────────────
 
 interface LogWorkoutPanelProps {
@@ -44,6 +47,19 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
   const [tmplName,     setTmplName]    = useState('')
   const [startedAt,    setStartedAt]   = useState<number | null>(null)
   const [nowTick,      setNowTick]     = useState(() => Date.now())
+  const [confirmCancel, setConfirmCancel] = useState(false)
+  const [draft, setDraft] = useState<{ date: string; entries: SessionEntry[] } | null>(() => {
+    try { const raw = localStorage.getItem(DRAFT_KEY); return raw ? JSON.parse(raw) : null } catch { return null }
+  })
+
+  useEffect(() => {
+    if (!open) return
+    const hasData = entries.some(e => e.liftName)
+    try {
+      if (hasData) localStorage.setItem(DRAFT_KEY, JSON.stringify({ date, entries }))
+      else localStorage.removeItem(DRAFT_KEY)
+    } catch { /* storage full or blocked: draft just won't persist */ }
+  }, [open, entries, date])
 
   useEffect(() => {
     if (!open) { setStartedAt(null); return }
@@ -91,6 +107,15 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
   }
 
   function cancelSession() {
+    const hasData = entries.some(e => e.liftName)
+    if (hasData && !confirmCancel) {
+      setConfirmCancel(true)
+      setTimeout(() => setConfirmCancel(false), 3000)
+      return
+    }
+    setConfirmCancel(false)
+    clearDraft()
+    setDraft(null)
     setOpen(false)
     setEntries([newEntry()])
     setDate(today())
@@ -269,6 +294,8 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
       }))
     ))
 
+    clearDraft()
+    setDraft(null)
     setEntries([newEntry()])
     setDate(today())
     setOpen(false)
@@ -293,6 +320,15 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
         >
           {open ? 'Cancel' : 'Log Workout'}
         </button>
+        {!open && draft && (
+          <button
+            type="button"
+            onClick={() => { setEntries(draft.entries); setDate(draft.date); setOpen(true) }}
+            style={{ height: 56, borderRadius: 28, padding: '0 16px', fontSize: 13, fontWeight: 700, cursor: 'pointer', background: 'var(--surface-2)', border: '1.5px solid var(--accent)', color: 'var(--text-primary)' }}
+          >
+            Resume workout ({draft.entries.filter(e => e.liftName).length})
+          </button>
+        )}
         {!open && lastWorkout && (
           <button
             onClick={() => {
@@ -517,7 +553,7 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
                   color: 'var(--text-muted)', cursor: 'pointer',
                 }}
               >
-                Cancel
+                {confirmCancel ? 'Discard workout?' : 'Cancel'}
               </button>
               <button
                 type="submit"
