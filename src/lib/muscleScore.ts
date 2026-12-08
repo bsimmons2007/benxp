@@ -64,6 +64,7 @@ export function getRankForScore(score: number): RankMeta {
 export function rankProgress(score: number, rank: RankMeta): number {
   const next = RANKS.find(r => r.tier === rank.tier + 1)
   if (!next) return 1
+  if (!Number.isFinite(rank.minScore)) return Math.max(0, Math.min(1, score / next.minScore))
   const range = next.minScore - rank.minScore
   if (range <= 0) return 1
   return Math.max(0, Math.min(1, (score - rank.minScore) / range))
