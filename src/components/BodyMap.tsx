@@ -17,6 +17,7 @@ interface Props {
 }
 
 const UNRANKED = '#e2dbc9'
+const SMALL_TILES = new Set(['adductors', 'glute_med', 'serratus', 'tibialis'])
 const TIER_COLORS: Record<string, string> = {
   bronze: '#d9692a', silver: '#8497b5', gold: '#f0b400', platinum: '#2fb3a8',
   diamond: '#3f84e0', elite: '#8b55dc', champion: '#e5443f', god: '#1c1b19',
@@ -62,15 +63,20 @@ function Body({ shapes, label, scores, sel, hov, mode, imb, onSel, onHov }: Body
   const draw = (k: string, overlay: 'sel' | 'imb' | null) =>
     shapes[k].map((d, i) => {
       if (overlay === 'sel') return <path key={k + i} d={d} fill="none" stroke="var(--text-primary)" strokeWidth={3} strokeLinejoin="round" style={{ pointerEvents: 'none' }} />
-      if (overlay === 'imb') return <path key={k + i} d={d} fill="none" stroke="var(--accent)" strokeWidth={2.2} strokeDasharray="4 3" strokeLinejoin="round" style={{ pointerEvents: 'none' }} />
+      const small = SMALL_TILES.has(k)
+      if (overlay === 'imb') return <path key={k + i} d={d} fill="none" stroke="var(--accent)" strokeWidth={2.2} strokeDasharray={small ? '3 2' : '4 3'} strokeLinejoin="round" style={{ pointerEvents: 'none' }} />
       const f = tileFill(scores.find(r => r.muscleKey === k), mode)
+      const handlers = { onClick: () => onSel(k), onMouseEnter: () => onHov(k), onMouseLeave: () => onHov(null) }
       return (
-        <path
-          key={k + i} d={d} fill={f.fill} fillOpacity={hov === k ? Math.min(1, f.opacity + 0.15) : f.opacity}
-          stroke="var(--card-bg)" strokeWidth={2.2} strokeLinejoin="round"
-          style={{ cursor: 'pointer', transition: 'fill-opacity 0.12s' }}
-          onClick={() => onSel(k)} onMouseEnter={() => onHov(k)} onMouseLeave={() => onHov(null)}
-        />
+        <g key={k + i}>
+          <path
+            d={d} fill={f.fill} fillOpacity={hov === k ? Math.min(1, f.opacity + 0.15) : f.opacity}
+            stroke="var(--card-bg)" strokeWidth={small ? 1.8 : 2.2} strokeLinejoin="round"
+            style={{ cursor: 'pointer', transition: 'fill-opacity 0.12s' }}
+            {...handlers}
+          />
+          {small && <path d={d} fill="none" stroke="transparent" strokeWidth={11} strokeLinejoin="round" style={{ pointerEvents: 'stroke', cursor: 'pointer' }} {...handlers} />}
+        </g>
       )
     })
   return (

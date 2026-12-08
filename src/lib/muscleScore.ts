@@ -101,7 +101,15 @@ export const MUSCLES: MuscleInfo[] = [
   { key:'hamstrings',   name:'Hamstrings',     group:'legs',      side:'back',  sizeWeight:0.85 },
   { key:'calves_gastro',name:'Gastrocnemius',  group:'legs',      side:'back',  sizeWeight:0.45 },
   { key:'calves_soleus',name:'Soleus',         group:'legs',      side:'back',  sizeWeight:0.35 },
+  { key:'adductors',    name:'Adductors',      group:'legs',      side:'front', sizeWeight:0.45 },
+  { key:'glute_med',    name:'Glute Medius',   group:'legs',      side:'back',  sizeWeight:0.45 },
+  { key:'tibialis',     name:'Tibialis',       group:'legs',      side:'front', sizeWeight:0.25 },
+  { key:'serratus',     name:'Serratus',       group:'chest',     side:'front', sizeWeight:0.30 },
 ]
+
+/** Smaller muscles few programs hit directly: they only count toward overall rank once trained. */
+export const OPTIONAL_MUSCLES = new Set(['adductors', 'glute_med', 'tibialis', 'serratus'])
+const countsOverall = (key: string, score: number) => !(OPTIONAL_MUSCLES.has(key) && score <= 0)
 
 export function getMuscle(key: string): MuscleInfo | undefined {
   return MUSCLES.find(m => m.key === key)
@@ -289,7 +297,7 @@ export function computeMuscleScores(
     }
   }
 
-  // Build results for all 21 muscles
+  // Build results for every muscle
   return MUSCLES.map(muscle => {
     const contribs = muscleContribs.get(muscle.key) ?? []
 
@@ -329,8 +337,9 @@ export function computeMuscleScores(
 
 /** Overall physique rank: size-weighted mean muscle score (unlogged muscles count as 0). */
 export function overallRank(results: MuscleScoreResult[]): RankMeta | null {
-  const total = MUSCLES.reduce((s, m) => s + m.sizeWeight, 0)
-  const sum = results.reduce((s, r) => s + r.score * (MUSCLES.find(m => m.key === r.muscleKey)?.sizeWeight ?? 0.5), 0)
+  const scoreOf = new Map(results.map(r => [r.muscleKey, r.score]))
+  const total = MUSCLES.reduce((s, m) => s + (countsOverall(m.key, scoreOf.get(m.key) ?? 0) ? m.sizeWeight : 0), 0)
+  const sum = results.reduce((s, r) => countsOverall(r.muscleKey, r.score) ? s + r.score * (MUSCLES.find(m => m.key === r.muscleKey)?.sizeWeight ?? 0.5) : s, 0)
   const rank = getRankForScore(sum / total)
   return rank.tier > 0 ? rank : null
 }
@@ -338,8 +347,10 @@ export function overallRank(results: MuscleScoreResult[]): RankMeta | null {
 // ── Overall Strength Quotient ─────────────────────────────────────────────────
 /** Weighted average of all muscle rank tiers, 0–18 scale, normalised to 0–100 */
 export function computeStrengthQuotient(results: MuscleScoreResult[]): number {
-  const totalWeight = MUSCLES.reduce((s, m) => s + m.sizeWeight, 0)
+  const scoreOf = new Map(results.map(r => [r.muscleKey, r.score]))
+  const totalWeight = MUSCLES.reduce((s, m) => s + (countsOverall(m.key, scoreOf.get(m.key) ?? 0) ? m.sizeWeight : 0), 0)
   const weightedSum = results.reduce((s, r) => {
+    if (!countsOverall(r.muscleKey, r.score)) return s
     const muscle = MUSCLES.find(m => m.key === r.muscleKey)
     return s + r.rank.tier * (muscle?.sizeWeight ?? 0.5)
   }, 0)
