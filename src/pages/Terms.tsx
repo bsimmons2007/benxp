@@ -261,19 +261,10 @@ export function Terms() {
         <Section num="12" title="Governing Law & Disputes">
           <p>
             These terms are governed by the laws of the United States, without regard to conflict of
-            law principles. Any dispute arising from or relating to these terms or the service that
-            cannot be resolved informally shall be submitted to binding individual arbitration under the
-            rules of the American Arbitration Association.
-          </p>
-          <p style={{ marginTop: 8 }}>
-            <strong style={{ color: 'var(--text-primary)' }}>Class action waiver:</strong> You agree
-            to resolve any disputes individually. You waive any right to participate in a class action
-            lawsuit or class-wide arbitration.
-          </p>
-          <p style={{ marginTop: 8 }}>
-            Before initiating arbitration, you agree to first contact us at{' '}
+            law principles. If you have a problem, please contact us first at{' '}
             <a href={`mailto:${CONTACT_EMAIL}`} style={{ color: 'var(--accent)' }}>{CONTACT_EMAIL}</a>{' '}
-            and make a good-faith effort to resolve the dispute informally within 30 days.
+            and we will make a good-faith effort to resolve it informally. Nothing in these terms limits
+            rights you have under the law where you live.
           </p>
         </Section>
 

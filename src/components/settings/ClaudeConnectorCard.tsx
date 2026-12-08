@@ -31,7 +31,7 @@ export function ClaudeConnectorCard() {
 
   async function load() {
     const { data, error } = await supabase.from('api_tokens').select('id,label,created_at,last_used_at').order('created_at', { ascending: false })
-    if (error) { setErr('Connector not set up yet (database migration missing).'); setRows([]); return }
+    if (error) { setErr('The connector is not available right now.'); setRows([]); return }
     setErr(null)
     setRows((data ?? []) as TokenRow[])
   }

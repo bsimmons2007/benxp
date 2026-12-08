@@ -280,7 +280,7 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
     }
     if (hrs == null || !isFinite(hrs) || hrs <= 0 || hrs > 24) return
     await withUser(async uid => {
-      const sleepDate = (() => { const d = new Date(); if (sleepDay === 'yesterday') d.setDate(d.getDate() - 1); return sleepDay === 'yesterday' ? localDateStr(d) : today() })()
+      const sleepDate = (() => { if (sleepDay !== 'yesterday') return today(); const d = new Date(today() + 'T12:00:00'); d.setDate(d.getDate() - 1); return localDateStr(d) })()
       const payload = { user_id: uid, date: sleepDate, hours_slept: hrs, bedtime: bedtime || null, wake_time: wake || null }
       const { data, error } = await supabase.from('sleep_log')
         .insert(payload).select('id').single()

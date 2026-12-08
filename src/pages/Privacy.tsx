@@ -102,27 +102,32 @@ export function Privacy() {
               settings, and display name stored locally on your device or in your account
             </li>
             <li>
-              <strong style={{ color: 'var(--text-primary)' }}>Push notifications</strong> — if you turn
+              <strong style={{ color: 'var(--text-primary)' }}>Security log</strong> - when you sign in or
+              change account security settings we record the event with your IP address and device type
+              to detect abuse. It is stored with your account and deleted when you delete your account
+            </li>
+            <li>
+              <strong style={{ color: 'var(--text-primary)' }}>Push notifications</strong> - if you turn
               them on: your browser's push subscription and your time zone, used only to send you
               reminders at sensible local times. You can turn them off at any time
             </li>
             <li>
-              <strong style={{ color: 'var(--text-primary)' }}>Social features</strong> — if you use
+              <strong style={{ color: 'var(--text-primary)' }}>Social features</strong> - if you use
               them: who you follow and who you block
             </li>
             <li>
-              <strong style={{ color: 'var(--text-primary)' }}>Connector link</strong> — if you create
+              <strong style={{ color: 'var(--text-primary)' }}>Connector link</strong> - if you create
               one: a hashed access token that lets an AI assistant you choose read your logs. You can
               revoke it in Settings at any time
             </li>
             <li>
               <strong style={{ color: 'var(--text-primary)' }}>Leaderboard profile</strong> â€” if you opt
-              in: your chosen display name and total XP only. Never your activity details.
+              in: your chosen display name, total XP and level. A public profile page may also show your streak and the month you joined. Never your activity details.
             </li>
           </ul>
           <p style={{ marginTop: 8 }}>
             We do <strong style={{ color: 'var(--text-primary)' }}>not</strong> collect: location data,
-            contacts, camera or microphone access, device identifiers, IP addresses for tracking, or
+            contacts, camera or microphone access, device identifiers, IP addresses for advertising or tracking, or
             any biometric data beyond what you manually log.
           </p>
         </Section>
@@ -156,7 +161,6 @@ export function Privacy() {
             <li>Sync your data across your devices via your authenticated account</li>
             <li>Generate your shareable progress card (only when you explicitly choose to share)</li>
             <li>Power the opt-in global leaderboard (display name and XP only)</li>
-            <li>Monitor application errors to improve stability (Sentry â€” PII stripped before sending)</li>
           </ul>
           <p style={{ marginTop: 8 }}>
             We do <strong style={{ color: 'var(--text-primary)' }}>not</strong> use your data for
@@ -242,10 +246,6 @@ export function Privacy() {
                 style={{ color: 'var(--accent)' }}>Vercel's Privacy Policy</a>
             </li>
             <li>
-              <strong style={{ color: 'var(--text-primary)' }}>Sentry</strong> â€” error monitoring.
-              PII is stripped before crash reports are sent. Used only to identify and fix bugs.
-            </li>
-            <li>
               <strong style={{ color: 'var(--text-primary)' }}>Google Fonts</strong> â€” Space Grotesk
               and JetBrains Mono typefaces are loaded from fonts.googleapis.com. Google may log your
               IP address when fonts are fetched. See{' '}
@@ -254,7 +254,7 @@ export function Privacy() {
               for details. No font request data is accessible to {APP_NAME}.
             </li>
             <li>
-              <strong style={{ color: 'var(--text-primary)' }}>Google and Apple sign-in</strong> — optional
+              <strong style={{ color: 'var(--text-primary)' }}>Google and Apple sign-in</strong> - optional
               ways to log in. Subject to each provider's own privacy policy
             </li>
           </ul>
@@ -281,7 +281,7 @@ export function Privacy() {
           <p style={{ marginTop: 8 }}>
             <strong style={{ color: 'var(--text-primary)' }}>Data breach notification:</strong> In the
             event of a breach affecting your personal data, we will notify you via the email address on
-            your account within 72 hours of becoming aware of the incident, and will cooperate with
+            your account as soon as reasonably possible after becoming aware of the incident, and will cooperate with
             relevant supervisory authorities as required by law.
           </p>
         </Section>
@@ -335,7 +335,7 @@ export function Privacy() {
           <p style={{ marginTop: 8 }}>
             To exercise any right, email{' '}
             <a href={`mailto:${CONTACT_EMAIL}`} style={{ color: 'var(--accent)' }}>{CONTACT_EMAIL}</a>.
-            We will respond within 30 days (or sooner if required by law).
+            We will respond as quickly as we can, and within the time the law requires.
           </p>
         </Section>
 

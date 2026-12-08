@@ -539,7 +539,7 @@ export function Nutrition() {
             <EmptyState
               icon={<UtensilsIcon size={40} color="var(--text-muted)" />}
               title="Nutrition not set up yet"
-              sub="Run the phase7 migration in Supabase to create the meals table, then start logging."
+              sub="Meal logging is not available right now. Try again later."
             />
           )}
 

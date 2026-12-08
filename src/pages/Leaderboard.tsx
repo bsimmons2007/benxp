@@ -189,7 +189,7 @@ export function Leaderboard() {
             <TrophyIcon size={48} color="var(--text-muted)" />
             <p className="font-bold mt-3" style={{ color: 'var(--text-primary)', fontSize: 16 }}>Leaderboard Coming Soon</p>
             <p className="mt-1" style={{ color: 'var(--text-muted)', fontSize: 13 }}>
-              The leaderboard requires a database migration. Ask the admin to run the SQL setup.
+              The leaderboard is not available right now. Try again later.
             </p>
           </Card>
         ) : (
