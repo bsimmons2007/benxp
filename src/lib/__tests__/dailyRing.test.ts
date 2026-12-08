@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { computeRing } from '../dailyRing'
+import { computeRing, validRestDates } from '../dailyRing'
 import type { RawActivityData } from '../xp'
 
 const empty = {
@@ -37,5 +37,30 @@ describe('computeRing', () => {
   it('respects a reduced segment set', () => {
     const r = { ...empty, waterRows: [{ date: '2026-12-05', oz: 64 }] } as unknown as RawActivityData
     expect(computeRing(r, '2026-12-05', ['water']).today.closed).toBe(true)
+  })
+
+  const four = ['sleep', 'water', 'mood', 'move'] as const
+  const base = (d: string) => ({ ...empty,
+    sleepRows: [{ date: d, hours_slept: 8 }], waterRows: [{ date: d, oz: 64 }], moodRows: [{ date: d }],
+  }) as unknown as RawActivityData
+
+  it('requires mood from the mood start date', () => {
+    const noMood = { ...base('2026-12-09'), moodRows: [] } as unknown as RawActivityData
+    const r = { ...noMood, cardioRows: [{ date: '2026-12-09' }] } as unknown as RawActivityData
+    expect(computeRing(r, '2026-12-09', [...four], []).today.closed).toBe(false)
+    const withMood = { ...base('2026-12-09'), cardioRows: [{ date: '2026-12-09' }] } as unknown as RawActivityData
+    expect(computeRing(withMood, '2026-12-09', [...four], []).today.closed).toBe(true)
+  })
+
+  it('a rest day waives move but still needs sleep, water and mood', () => {
+    expect(computeRing(base('2026-12-09'), '2026-12-09', [...four], ['2026-12-09']).today.closed).toBe(true)
+    expect(computeRing(base('2026-12-09'), '2026-12-09', [...four], []).today.closed).toBe(false)
+  })
+
+  it('caps rest days at two per Mon-Sun week', () => {
+    const ok = validRestDates(['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-14'])
+    expect([...ok].sort()).toEqual(['2026-12-07', '2026-12-08', '2026-12-14'])
+    const res = computeRing(base('2026-12-09'), '2026-12-09', [...four], ['2026-12-07', '2026-12-08', '2026-12-09'])
+    expect(res.today.closed).toBe(false)
   })
 })

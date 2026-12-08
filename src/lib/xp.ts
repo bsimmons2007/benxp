@@ -77,7 +77,7 @@ export const XP_RATES = {
   fortnite_blitz_win:   30,   // blitz wins (~5 min game, ~3x less XP)
   fortnite_kill:         3,   // kills contribute to global XP
   sleep_log:            20,   // consistency tracking matters
-  ring_day:             40,   // closing the daily ring (sleep + water + move); counted from RING_START
+  ring_day:             40,   // closing the daily ring (sleep + water + mood + move; a rest day waives move, 2 per week); counted from RING_START
   sleep_quality_bonus:  35,   // reward disciplined sleep
   challenge:             0,   // fallback — each challenge carries its own xp_reward
   cardio_per_mile:      12,   // fallback

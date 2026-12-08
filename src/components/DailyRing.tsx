@@ -4,12 +4,12 @@ import { supabase } from '../lib/supabase'
 import { useStore } from '../store/useStore'
 import { useNavStore } from '../store/useNavStore'
 import { today } from '../lib/utils'
-import { computeRing, loadRingSegments, getWaterGoal, type RingSegment } from '../lib/dailyRing'
+import { computeRing, loadRingSegments, getWaterGoal, markRestDay, unmarkRestDay, REST_DAYS_PER_WEEK, type RingSegment } from '../lib/dailyRing'
 import { XP_RATES } from '../lib/xp'
 import { Toast } from './ui/Toast'
 import { Confetti } from './ui/Confetti'
 import { playGoalComplete } from '../lib/sounds'
-import { CheckIcon, MoonIcon, DropletIcon, DumbbellIcon, FlameIcon, type IconComponent } from './ui/Icon'
+import { CheckIcon, MoonIcon, DropletIcon, DumbbellIcon, FlameIcon, BrainIcon, type IconComponent } from './ui/Icon'
 
 const R = 46
 const CIRC = 2 * Math.PI * R
@@ -17,6 +17,7 @@ const CIRC = 2 * Math.PI * R
 const SEG_META: Record<RingSegment, { label: string; Icon: IconComponent; color: string }> = {
   sleep: { label: 'Sleep', Icon: MoonIcon,     color: 'var(--cat-sleep)' },
   water: { label: 'Water', Icon: DropletIcon,  color: 'var(--cat-wellness)' },
+  mood:  { label: 'Mood',  Icon: BrainIcon,    color: 'var(--cat-mood)' },
   move:  { label: 'Move',  Icon: DumbbellIcon, color: 'var(--accent)' },
 }
 
@@ -33,12 +34,14 @@ export function DailyRing() {
   const [busy, setBusy]   = useState(false)
   const [toast, setToast] = useState<{ id?: number; msg: string; undo?: () => void; kind?: 'xp' | 'pr' | 'silent' } | null>(null)
   const [celebrate, setCelebrate] = useState(false)
+  const [restTick, setRestTick] = useState(0)
   const wasClosed = useRef<boolean | null>(null)
 
   const todayStr = today()
   const ring = useMemo(
     () => rawRows ? computeRing(rawRows, todayStr, loadRingSegments()) : null,
-    [rawRows, todayStr],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [rawRows, todayStr, restTick],
   )
   const closedNow = ring?.today.closed ?? null
   useEffect(() => {
@@ -89,6 +92,15 @@ export function DailyRing() {
     const m = Number(lastCardio.distance_miles)
     const xp = Math.round(m * (CARDIO_RATE[lastCardio.activity] ?? XP_RATES.cardio_per_mile))
     insert('cardio_sessions', { activity: lastCardio.activity, distance_miles: m }, `+${xp} XP · ${m} mi ${lastCardio.activity}`)
+  }
+  const logMood = (score: number) => insert('mood_log', { mood: score }, `+${XP_RATES.mood_log} XP · Mood ${score}/10`)
+  const toggleRest = () => {
+    if (ring?.today.rest) { unmarkRestDay(todayStr); setRestTick(x => x + 1); return }
+    if (markRestDay(todayStr) === 'capped') {
+      setToast({ id: Date.now(), msg: `Rest days are limited to ${REST_DAYS_PER_WEEK} per week`, kind: 'silent' })
+      return
+    }
+    setRestTick(x => x + 1)
   }
   const logWater = (oz: number) => insert('water_log', { oz }, `+${oz}oz · ${Math.round(t.waterOz + oz)}/${getWaterGoal()}oz`, 'silent')
 
@@ -150,7 +162,8 @@ export function DailyRing() {
                 <div className="font-mono" style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)' }}>
                   {s === 'sleep' && (t.sleepHours != null ? `Logged, ${t.sleepHours}h` : 'Not logged')}
                   {s === 'water' && `${Math.round(t.waterOz)} of ${getWaterGoal()} oz`}
-                  {s === 'move' && (done ? 'Done' : 'Any workout or sport')}
+                  {s === 'mood' && (done ? 'Logged' : 'Not logged')}
+                  {s === 'move' && (t.rest ? 'Rest day' : done ? 'Done' : 'Any workout or sport')}
                 </div>
               </div>
               {done && (
@@ -172,6 +185,16 @@ export function DailyRing() {
                   ))}
                 </div>
               )}
+              {!done && s === 'mood' && (
+                <div className="flex gap-1.5" style={{ marginLeft: 'auto' }}>
+                  {[3, 5, 7, 9].map(v => (
+                    <button key={v} type="button" disabled={busy} onClick={() => logMood(v)} className="font-mono" style={chip} aria-label={`Log mood ${v} out of 10`}>{v}</button>
+                  ))}
+                </div>
+              )}
+              {s === 'move' && t.rest && (
+                <button type="button" onClick={toggleRest} className="font-mono" style={{ ...chip, marginLeft: 'auto' }}>Undo rest</button>
+              )}
               {!done && s === 'move' && (
                 <div className="flex gap-1.5" style={{ marginLeft: 'auto' }}>
                   <Link to="/lifting" className="font-mono" style={{ ...chip, textDecoration: 'none' }}>Lift</Link>
@@ -182,6 +205,8 @@ export function DailyRing() {
                     </button>
                   )}
                   <button type="button" onClick={() => openQuickLog('cardio')} className="font-mono" style={chip}>Cardio</button>
+                  <button type="button" onClick={toggleRest} className="font-mono" style={chip}
+                    aria-label={`Take a rest day, ${ring.restLeft} left this week`}>Rest ({ring.restLeft})</button>
                 </div>
               )}
             </div>

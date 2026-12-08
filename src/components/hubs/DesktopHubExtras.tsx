@@ -69,7 +69,7 @@ export function TrainExtras() {
   )
 }
 
-const RING_COLOR: Record<RingSegment, string> = { sleep: 'var(--cat-sleep)', water: 'var(--cat-wellness)', move: 'var(--accent)' }
+const RING_COLOR: Record<RingSegment, string> = { sleep: 'var(--cat-sleep)', water: 'var(--cat-wellness)', mood: 'var(--cat-mood)', move: 'var(--accent)' }
 
 function DailyRingPanel() {
   const raw = useStore(s => s.rawRows)

@@ -162,50 +162,73 @@ const RING_MOVE_TABLES = [
   'pickleball_games', 'golf_rounds', 'disc_golf_rounds', 'table_tennis_games', 'pool_games',
   'volleyball_sessions', 'spikeball_games',
 ]
-type RingSeg = 'sleep' | 'water' | 'move'
+const RING_MOOD_START = '2026-12-08'
+const REST_DAYS_PER_WEEK = 2
+type RingSeg = 'sleep' | 'water' | 'mood' | 'move'
+
+function weekStartOf(d: string): string {
+  const x = new Date(d + 'T12:00:00Z')
+  x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7))
+  return x.toISOString().slice(0, 10)
+}
+// first REST_DAYS_PER_WEEK marked days per Mon-Sun week count (mirrors validRestDates in dailyRing.ts)
+function validRestDates(dates: string[]): Set<string> {
+  const perWeek = new Map<string, number>()
+  const ok = new Set<string>()
+  for (const d of [...new Set(dates)].sort()) {
+    const wk = weekStartOf(d)
+    const n = perWeek.get(wk) ?? 0
+    if (n < REST_DAYS_PER_WEEK) { ok.add(d); perWeek.set(wk, n + 1) }
+  }
+  return ok
+}
 
 interface RingData {
   segments: RingSeg[]
   goal: number
   sleep: Set<string>
   water: Map<string, number>
+  mood: Set<string>
+  rest: Set<string>
   move: Set<string>
 }
 
 async function ringData(userId: string, from: string, to: string): Promise<RingData> {
   const { data: pref } = await admin.from('user_preferences').select('prefs').eq('user_id', userId).maybeSingle()
-  const prefs = pref?.prefs as { ringSegments?: string[]; waterGoalOz?: number } | null
+  const prefs = pref?.prefs as { ringSegments?: string[]; waterGoalOz?: number; ringRestDates?: string[] } | null
   const saved = prefs?.ringSegments
   const goalPref = Number(prefs?.waterGoalOz)
   const goal = goalPref > 0 ? goalPref : 64
-  const valid = (saved ?? []).filter((s): s is RingSeg => s === 'sleep' || s === 'water' || s === 'move')
-  const segments: RingSeg[] = valid.length ? valid : ['sleep', 'water', 'move']
+  const valid = (saved ?? []).filter((s): s is RingSeg => s === 'sleep' || s === 'water' || s === 'mood' || s === 'move')
+  const segments: RingSeg[] = valid.length ? valid : ['sleep', 'water', 'mood', 'move']
 
   const dates = async (table: string, napsOut = false): Promise<string[]> => {
     const base = admin.from(table).select('date').eq('user_id', userId).gte('date', from).lte('date', to)
     const { data } = await (napsOut ? base.eq('is_nap', false) : base)
     return (data ?? []).map((r: { date: string }) => r.date)
   }
-  const [sleepD, waterRows, ...moves] = await Promise.all([
+  const [sleepD, moodD, waterRows, ...moves] = await Promise.all([
     dates('sleep_log', true),
+    dates('mood_log'),
     admin.from('water_log').select('date, oz').eq('user_id', userId).gte('date', from).lte('date', to).then((r) => r.data ?? []),
     ...RING_MOVE_TABLES.map((t) => dates(t).catch(() => [] as string[])),
   ])
   const water = new Map<string, number>()
   for (const w of waterRows as { date: string; oz: number }[]) water.set(w.date, (water.get(w.date) ?? 0) + Number(w.oz))
-  return { segments, goal, sleep: new Set(sleepD), water, move: new Set((moves as string[][]).flat()) }
+  const rest = validRestDates(Array.isArray(prefs?.ringRestDates) ? prefs!.ringRestDates!.filter((d) => typeof d === 'string') : [])
+  return { segments, goal, sleep: new Set(sleepD), water, mood: new Set(moodD), rest, move: new Set((moves as string[][]).flat()) }
 }
 
 function ringDayDone(d: RingData, date: string): Record<RingSeg, boolean> {
-  return { sleep: d.sleep.has(date), water: (d.water.get(date) ?? 0) >= d.goal, move: d.move.has(date) }
+  return { sleep: d.sleep.has(date), water: (d.water.get(date) ?? 0) >= d.goal, mood: d.mood.has(date), move: d.move.has(date) || d.rest.has(date) }
 }
 
 async function ringClosedDays(userId: string, from: string, to: string): Promise<string[]> {
   const d = await ringData(userId, from, to)
-  const all = new Set<string>([...d.sleep, ...d.water.keys(), ...d.move])
+  const all = new Set<string>([...d.sleep, ...d.water.keys(), ...d.mood, ...d.move])
   return [...all].filter((date) => {
     const done = ringDayDone(d, date)
-    return d.segments.every((s) => done[s])
+    return d.segments.filter((s) => s !== 'mood' || date >= RING_MOOD_START).every((s) => done[s])
   })
 }
 
@@ -215,6 +238,7 @@ async function ringGap(userId: string, date: string): Promise<string | null> {
   const missing: string[] = []
   if (d.segments.includes('sleep') && !done.sleep) missing.push('sleep not logged')
   if (d.segments.includes('water') && !done.water) missing.push(`water ${Math.round(d.water.get(date) ?? 0)}/${d.goal}oz`)
+  if (d.segments.includes('mood') && date >= RING_MOOD_START && !done.mood) missing.push('mood not logged')
   if (d.segments.includes('move') && !done.move) missing.push('no movement yet')
   return missing.length ? missing.join(', ') : null
 }

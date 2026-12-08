@@ -12,6 +12,7 @@ let toastTimer = null
 const SEG = {
   sleep: { label: 'Sleep', color: 'var(--sleep)' },
   water: { label: 'Water', color: 'var(--water)' },
+  mood:  { label: 'Mood',  color: 'var(--mood)' },
   move:  { label: 'Move',  color: 'var(--accent)' },
 }
 const ICON = {
@@ -64,7 +65,7 @@ function render() {
   const rowDefs = [
     { k: 'sleep', label: 'Sleep', sub: t.sleepHours != null ? `${t.sleepHours}h logged` : '', btn: 'Log', attr: 'data-open="sleep"', done: ring.segments.includes('sleep') && t.sleep >= 1 },
     { k: 'water', label: 'Water', sub: `${t.waterOz}/${ring.goal}oz`, btn: '+8 oz', attr: 'data-water="8"', done: ring.segments.includes('water') && t.water >= 1 },
-    { k: 'mood', label: 'Mood', sub: '', btn: 'Log', attr: 'data-open="mood"', done: false },
+    { k: 'mood', label: 'Mood', sub: '', btn: 'Log', attr: 'data-open="mood"', done: ring.segments.includes('mood') && t.mood >= 1 },
   ]
   const pickerFor = k => k === 'sleep' && open === 'sleep'
     ? `<div class="picker">${chips([6, 7, 8, 9].map(h => ({ v: h, t: `${h}h` })), 'data-sleep')}</div>`

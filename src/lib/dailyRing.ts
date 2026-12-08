@@ -1,9 +1,9 @@
 import type { RawActivityData } from './xp'
 import { getPref, setPref } from './prefs'
 
-export type RingSegment = 'sleep' | 'water' | 'move'
+export type RingSegment = 'sleep' | 'water' | 'mood' | 'move'
 
-export const RING_SEGMENTS: RingSegment[] = ['sleep', 'water', 'move']
+export const RING_SEGMENTS: RingSegment[] = ['sleep', 'water', 'mood', 'move']
 export const RING_WATER_GOAL = 64
 
 // One goal for the Water page, ring and quick-log. Pref first, then the legacy
@@ -23,6 +23,10 @@ export function getWaterGoal(): number {
 export const RING_SLEEP_TARGET = 7
 // Bonus XP only counts from this date forward so a deploy never rewrites past levels.
 export const RING_START = '2026-12-05'
+// Mood became a ring segment on this date; earlier days keep the old sleep+water+move rule.
+export const RING_MOOD_START = '2026-12-08'
+// A rest day waives the Move segment. Capped per Mon-Sun week so it cannot be claimed every day.
+export const REST_DAYS_PER_WEEK = 2
 
 export function loadRingSegments(): RingSegment[] {
   const saved = getPref<RingSegment[] | null>('ringSegments', null)
@@ -33,7 +37,9 @@ export function loadRingSegments(): RingSegment[] {
 export interface RingToday {
   sleep: number      // 0..1
   water: number      // 0..1
-  move: number       // 0..1
+  mood: number       // 0..1
+  move: number       // 0..1 (1 on a rest day)
+  rest: boolean
   sleepHours: number | null
   waterOz: number
   closed: boolean
@@ -45,6 +51,7 @@ export interface RingResult {
   closedDates: string[]
   current: number
   best: number
+  restLeft: number   // rest days still available this week
 }
 
 function shiftDay(d: string, delta: number): string {
@@ -54,7 +61,50 @@ function shiftDay(d: string, delta: number): string {
 }
 const prevDay = (d: string) => shiftDay(d, -1)
 
-export function computeRing(r: RawActivityData, todayStr: string, segments: RingSegment[]): RingResult {
+export function weekStartOf(d: string): string {
+  const x = new Date(d + 'T12:00:00')
+  return shiftDay(d, -((x.getDay() + 6) % 7))
+}
+
+/** Only the first REST_DAYS_PER_WEEK marked days in each Mon-Sun week count, whatever the stored list says. */
+export function validRestDates(dates: string[]): Set<string> {
+  const perWeek = new Map<string, number>()
+  const ok = new Set<string>()
+  for (const d of [...new Set(dates)].sort()) {
+    const wk = weekStartOf(d)
+    const n = perWeek.get(wk) ?? 0
+    if (n < REST_DAYS_PER_WEEK) { ok.add(d); perWeek.set(wk, n + 1) }
+  }
+  return ok
+}
+
+export function getRestDates(): string[] {
+  const v = getPref<string[] | null>('ringRestDates', null)
+  return Array.isArray(v) ? v.filter(d => typeof d === 'string') : []
+}
+
+export function restLeftThisWeek(todayStr: string, dates: string[] = getRestDates()): number {
+  const wk = weekStartOf(todayStr)
+  const used = [...validRestDates(dates)].filter(d => weekStartOf(d) === wk).length
+  return Math.max(0, REST_DAYS_PER_WEEK - used)
+}
+
+/** Marks today as a rest day. Refuses past the weekly cap. */
+export function markRestDay(todayStr: string): 'ok' | 'capped' {
+  const cur = getRestDates()
+  if (cur.includes(todayStr)) return 'ok'
+  if (restLeftThisWeek(todayStr, cur) <= 0) return 'capped'
+  const keep = cur.filter(d => d >= shiftDay(todayStr, -120))
+  setPref('ringRestDates', [...keep, todayStr])
+  return 'ok'
+}
+
+export function unmarkRestDay(todayStr: string): void {
+  setPref('ringRestDates', getRestDates().filter(d => d !== todayStr))
+}
+
+export function computeRing(r: RawActivityData, todayStr: string, segments: RingSegment[], restDates: string[] = getRestDates()): RingResult {
+  const rest = validRestDates(restDates)
   const sleepByDate = new Map<string, number>()
   for (const s of r.sleepRows) {
     sleepByDate.set(s.date, Math.max(sleepByDate.get(s.date) ?? 0, s.hours_slept ?? 0.01))
@@ -69,16 +119,20 @@ export function computeRing(r: RawActivityData, todayStr: string, segments: Ring
     ...r.poolRows.map(x => x.date), ...r.vbRows.map(x => x.date), ...r.sbRows.map(x => x.date),
   ])
 
+  const moodDates = new Set<string>((r.moodRows ?? []).map(x => x.date))
+
   const frac = (date: string) => ({
     sleep: sleepByDate.has(date) ? 1 : 0,
     water: Math.min(1, (waterByDate.get(date) ?? 0) / getWaterGoal()),
-    move:  moveDates.has(date) ? 1 : 0,
+    mood:  moodDates.has(date) ? 1 : 0,
+    move:  moveDates.has(date) || rest.has(date) ? 1 : 0,
   })
-  const isClosed = (f: { sleep: number; water: number; move: number }) => segments.every(s => f[s] >= 1)
+  const needed = (date: string) => segments.filter(s => s !== 'mood' || date >= RING_MOOD_START)
+  const isClosed = (f: { sleep: number; water: number; mood: number; move: number }, date: string) => needed(date).every(s => f[s] >= 1)
 
-  const dates = new Set<string>([...sleepByDate.keys(), ...waterByDate.keys(), ...moveDates])
+  const dates = new Set<string>([...sleepByDate.keys(), ...waterByDate.keys(), ...moodDates, ...moveDates])
   const closed = new Set<string>()
-  for (const d of dates) if (isClosed(frac(d))) closed.add(d)
+  for (const d of dates) if (isClosed(frac(d), d)) closed.add(d)
 
   let current = 0
   let d = closed.has(todayStr) ? todayStr : prevDay(todayStr)
@@ -96,13 +150,15 @@ export function computeRing(r: RawActivityData, todayStr: string, segments: Ring
   return {
     today: {
       ...f,
+      rest: rest.has(todayStr),
       sleepHours: sleepByDate.get(todayStr) && sleepByDate.get(todayStr)! > 0.05 ? sleepByDate.get(todayStr)! : null,
       waterOz: waterByDate.get(todayStr) ?? 0,
-      closed: isClosed(f),
+      closed: isClosed(f, todayStr),
     },
     segments,
     closedDates: [...closed].sort(),
     current,
     best,
+    restLeft: restLeftThisWeek(todayStr, restDates),
   }
 }
