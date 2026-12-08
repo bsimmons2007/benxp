@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useRef, useState, lazy, Suspense 
 import type { ReactNode } from 'react'
 import { BottomNav } from './components/layout/BottomNav'
 import { SideNav } from './components/layout/SideNav'
+import { DesktopRail } from './components/layout/DesktopRail'
 // Critical routes — always in the main bundle
 import { Home } from './pages/Home'
 import { Login } from './pages/Login'
@@ -424,6 +425,7 @@ function AppInner() {
       </Suspense>
       {showNav && <BottomNav />}
       {showNav && <SideNav />}
+      {showNav && <DesktopRail />}
       {showNav && <QuickLogHost />}
 
     </>

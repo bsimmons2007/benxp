@@ -447,6 +447,17 @@ input:focus, select:focus, textarea:focus {
   box-shadow: var(--shadow-sm);
 }
 
+.desktop-rail { display: none; }
+@media (min-width: 1280px) {
+  .desktop-rail {
+    display: flex; flex-direction: column; gap: 12px;
+    position: fixed; top: 0; right: 0; width: 300px; height: 100dvh;
+    padding: 24px 20px; overflow-y: auto; z-index: 10;
+    background: var(--base-bg); border-left: 1px solid var(--border-default);
+  }
+  html[data-rail] .page-main { padding-right: calc(300px + 24px) !important; }
+}
+
 /* ─────────────────────────────────────────────────────────────
    DESKTOP SIDEBAR LAYOUT
 ───────────────────────────────────────────────────────────── */
