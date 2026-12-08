@@ -138,3 +138,23 @@ A prioritized, grounded audit of the codebase (July 2026) — every item below t
 - [x] **(Dec 6) Push function dates** now use each user's timezone (`dayIn(tz)`), not UTC. `aggregatesDrift.test.ts` guards XPAggregates / SQL / edge keys.
 - [x] **(FIXED Dec 6: cron job sent the public anon key with no Bearer prefix; replaced by a random secret in `public.cron_auth` via `migrations/phase9-cron-secret.sql`, function v7 accepts it; manual call returned 200 `{sent:0}`) send-notifications cron still returns 401 on every hourly call (checked Dec 6 21:00Z).** JWT is off (v5), so the function's own `Bearer ${SERVICE_ROLE}` check is failing: the cron job's stored bearer key does not equal the project's service role key. Fix: re-run `migrations/phase5-cron.sql` with the real service role key (Supabase SQL Editor). Until then no push notification has ever been sent. Effort: S, Impact: 4.
 - [ ] **Eyeball after the Dec 6 refactor batch (nothing rendered):** Chess/DiscGolf/Volleyball (now GameLogPage configs: rating hero, par auto-fill, Indoor/Sand tabs, 4 older consumers), Records/lifting page, Settings cards + jump list, theme boot with a non-default theme (first boot after deploy may flash Coral once), XPHistory/Profile/Goals via hooks, extension popup XP block (reload extension), offline logging round-trip. Known: hooks routing covered XPHistory/Profile/Goals only (~50 of ~180 call sites; Hobbies had none). Effort: S, Impact: 4.
+
+## From the Dec 2026 20-agent review (full report: REVIEW-2026-12.md)
+
+Done: paged fetches (fetchAll), canonical lift names, single-rep e1RM + no first-log PR bonus, pending-set fix + workout draft, sign-out cleanup, offline flush lock/idempotent upserts/owner tag, one evening push/day + quieter defaults, privacy policy corrections, toast above sheets, yesterday-sleep date.
+
+Waiting on Ben: paste `migrations/phase16-leaderboard-hardening.sql` in the Supabase SQL Editor (drops the permissive public_profiles read policy, bigint XP, case-insensitive unique name). Redeploy `send-notifications` from the dashboard (push cap + defaults). Both were blocked from running automatically.
+
+Not done yet (Effort/Impact):
+- Leaderboard XP is still client-written (any user can forge their own). Needs server-side XP or a plausibility cap. M/High
+- Queue writes on network errors / timeouts, not just `!navigator.onLine`; pending-sync banner. M/High
+- Ring rest-day tap, 2-of-3 default, starter freeze tokens, multi-day bridge, lapsed-user push track. M/High (touches extension/edge copies of ring math)
+- Baseline schema dump + exercise seed; commit sources of log-audit-event, upload-avatar, rate-limit-login; server-side auth rate limit/CAPTCHA. M/Med
+- Time boundaries: pass jan1 into get_xp_aggregates, route all "now" through today(), one week helper. M/Med
+- Units pref (lb/kg, mi/km). L/High for lifters/runners
+- Beginner path: starter templates, RPE/jargon explainers. M/High
+- Accessibility: body map keyboard support + non-colour rank cue, shared dialog focus hook, per-theme contrast test. M/Med
+- Health-data consent step, OAuth age/terms gate stored, avatar deletion on account delete, re-auth for delete. M/High
+- Global 16px mobile inputs (iOS zoom), hubs honour hidden sections, "Show hidden" link. S/Med
+- RPC fallback should trigger only on missing-function error, not any error. S/Med
+- Audit-log 90-day purge (commented out in security-hardening.sql). S/Low
