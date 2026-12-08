@@ -1,9 +1,11 @@
--- Assisted Pull-Up: bodyweight pull-up with band/machine help.
--- Earns the same per-set XP as any lift; counts toward lats/biceps strength scores
--- at a reduced multiplier (0.60) since part of bodyweight is offset.
+-- Assisted Pull-Up: logged by assistance (lbs); scored on bodyweight minus assistance.
+alter table public.lifting_log add column if not exists assist_lbs numeric;
+
 insert into public.exercises (name, muscle_group, equipment, type, weight_multiplier)
-select 'Assisted Pull-Up', 'back', 'bodyweight', 'compound', 0.60
+select 'Assisted Pull-Up', 'back', 'assisted', 'compound', 1.00
 where not exists (select 1 from public.exercises where name = 'Assisted Pull-Up');
+
+update public.exercises set equipment = 'assisted', weight_multiplier = 1.00 where name = 'Assisted Pull-Up';
 
 insert into public.exercise_muscle_activations (exercise_id, muscle_key, activation)
 select e.id, v.muscle_key, v.activation

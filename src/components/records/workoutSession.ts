@@ -35,6 +35,14 @@ export const TIMED_EXERCISES = new Set([
   'Isometric Hold', 'Bar Hang', 'Ring Support Hold',
 ])
 
+// Bodyweight lifts where the logged number is help (band/machine), not added load
+export const ASSISTED_EXERCISES = new Set(['Assisted Pull-Up'])
+
+/** Load actually lifted: bodyweight minus assistance, floored at 10% of bodyweight. */
+export function assistedLoad(bodyweight: number, assist: number): number {
+  return Math.max(bodyweight * 0.1, bodyweight - Math.max(0, assist))
+}
+
 // Parse "1:30" → 90, "45" → 45, "1:50" → 110
 export function parseDuration(val: string): number {
   if (!val) return 0

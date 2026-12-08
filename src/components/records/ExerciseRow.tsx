@@ -3,7 +3,7 @@ import { useStore } from '../../store/useStore'
 import { ExercisePicker } from './ExercisePicker'
 import type { ExerciseMeta } from './ExercisePicker'
 import { Chip } from '../logs/LogHero'
-import { TIMED_EXERCISES, FIELD_STYLE, parseDuration, fmtDuration } from './workoutSession'
+import { TIMED_EXERCISES, ASSISTED_EXERCISES, FIELD_STYLE, parseDuration, fmtDuration } from './workoutSession'
 import type { SessionEntry } from './workoutSession'
 
 export function ExerciseRow({
@@ -31,6 +31,7 @@ export function ExerciseRow({
     return patch
   }
 
+  const assisted = ASSISTED_EXERCISES.has(entry.liftName)
   const live = !!entry.liftName && !isTimed && !entry.isBodyweight
   const setLog = entry.setLog ?? []
   const lastSet = setLog[setLog.length - 1]
@@ -109,9 +110,9 @@ export function ExerciseRow({
           </div>
           <div style={{ display: 'flex', gap: 10, marginTop: 6 }}>
             <label style={bigBox}>
-              <input type="number" inputMode="decimal" step="2.5" aria-label="Weight in pounds" placeholder="0" value={entry.weight}
+              <input type="number" inputMode="decimal" step="2.5" aria-label={assisted ? 'Assistance in pounds' : 'Weight in pounds'} placeholder="0" value={entry.weight}
                 onChange={e => onChange({ weight: e.target.value })} style={bigInput} />
-              <span className="font-mono" style={{ fontSize: 13, color: 'var(--text-secondary)', marginLeft: 4 }}>lb</span>
+              <span className="font-mono" style={{ fontSize: 13, color: 'var(--text-secondary)', marginLeft: 4 }}>{assisted ? 'lb assist' : 'lb'}</span>
             </label>
             <label style={bigBox}>
               <input type="number" inputMode="numeric" aria-label="Reps" placeholder="0" value={entry.reps}
@@ -138,7 +139,7 @@ export function ExerciseRow({
                 <div key={i} className="font-mono" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, borderBottom: i < setLog.length - 1 ? '1px solid var(--border-default)' : 0, fontWeight: 700, fontSize: 14 }}>
                   <span>Set {i + 1}</span>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    {st.weight || 0} x {st.reps || 0}
+                    {assisted ? `-${st.weight || 0}` : (st.weight || 0)} x {st.reps || 0}
                     <button type="button" aria-label={`Remove set ${i + 1}`}
                       onClick={() => { const next = setLog.filter((_, j) => j !== i); onChange({ setLog: next, sets: next.length ? String(next.length) : '' }) }}
                       style={{ width: 44, height: 44, background: 'none', border: 0, color: 'var(--text-secondary)', cursor: 'pointer' }}>

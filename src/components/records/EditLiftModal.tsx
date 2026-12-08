@@ -3,26 +3,34 @@ import { EditModal } from '../ui/EditModal'
 import { supabase } from '../../lib/supabase'
 import { deleteWithUndo } from '../../lib/deleteWithUndo'
 import { formatDate } from '../../lib/utils'
+import { epleyEst1RM } from '../../lib/xp'
+import { assistedLoad } from './workoutSession'
 import type { LiftingLog } from '../../types'
 
 // ── Edit modal ────────────────────────────────────────────────────
 
 export function EditLiftModal({ row, onClose, onSaved }: { row: LiftingLog; onClose: () => void; onSaved: () => void }) {
   const [weight, setWeight] = useState(String(row.weight ?? ''))
+  const [assist, setAssist] = useState(String(row.assist_lbs ?? ''))
   const [sets, setSets] = useState(String(row.sets ?? ''))
   const [reps, setReps] = useState(String(row.reps ?? ''))
   const [saving, setSaving] = useState(false)
 
   async function save() {
     setSaving(true)
-    const newWeight = weight ? parseFloat(weight) : null
+    const isAssisted = row.assist_lbs != null
+    const newWeight = isAssisted ? null : (weight ? parseFloat(weight) : null)
     const newReps   = reps   ? parseInt(reps)     : null
+    const newAssist = isAssisted ? (parseFloat(assist) || 0) : null
     // Recompute est_1rm so PR comparisons stay accurate after an edit
-    const newEst1rm = newWeight && newReps
-      ? Math.round(newWeight * (1 + Math.min(newReps, 12) / 30))
-      : null
+    const newEst1rm = isAssisted
+      ? (newReps && row.bodyweight ? epleyEst1RM(assistedLoad(row.bodyweight, newAssist ?? 0), newReps) : null)
+      : newWeight && newReps
+        ? Math.round(newWeight * (1 + Math.min(newReps, 12) / 30))
+        : null
     const { error } = await supabase.from('lifting_log').update({
       weight: newWeight,
+      ...(isAssisted ? { assist_lbs: newAssist } : {}),
       sets:   sets ? parseInt(sets) : null,
       reps:   newReps,
       est_1rm: newEst1rm,
@@ -47,6 +55,12 @@ export function EditLiftModal({ row, onClose, onSaved }: { row: LiftingLog; onCl
   return (
     <EditModal title={`${row.lift} — ${formatDate(row.date)}`} onClose={onClose} onDelete={del} onSave={save} saving={saving}>
       <div className="flex flex-col gap-4">
+        {row.assist_lbs != null && (
+          <div className="flex flex-col gap-1">
+            <label className="section-label">Assistance (lbs)</label>
+            <input type="number" step="2.5" value={assist} onChange={e => setAssist(e.target.value)} className="px-3 py-2.5 rounded-xl outline-none w-full text-sm" style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text-primary)' }} />
+          </div>
+        )}
         {row.weight !== null && (
           <div className="flex flex-col gap-1">
             <label className="section-label">Weight (lbs)</label>

@@ -5,6 +5,7 @@ export interface LiftingLog {
   bodyweight: number | null
   lift: 'Bench' | 'Squat' | 'Deadlift' | 'PullUps' | 'PushUps'
   weight: number | null
+  assist_lbs?: number | null
   sets: number | null
   reps: number | null
   volume: number | null
