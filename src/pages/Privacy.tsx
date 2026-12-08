@@ -144,7 +144,7 @@ export function Privacy() {
             </li>
             <li>
               <strong style={{ color: 'var(--text-primary)' }}>Legitimate interests</strong> — basic service
-              security, error monitoring (Sentry), and aggregate analytics (Vercel Analytics — no personal
+              security and aggregate analytics (Vercel Analytics — no personal
               data)
             </li>
             <li>
