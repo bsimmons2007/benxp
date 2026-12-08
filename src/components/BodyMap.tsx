@@ -18,7 +18,7 @@ interface Props {
 
 const UNRANKED = '#e2dbc9'
 const TIER_COLORS: Record<string, string> = {
-  bronze: '#c0793f', silver: '#a3a8b0', gold: '#f0b400', platinum: '#2fb3a8',
+  bronze: '#d9692a', silver: '#8497b5', gold: '#f0b400', platinum: '#2fb3a8',
   diamond: '#3f84e0', elite: '#8b55dc', champion: '#e5443f', god: '#1c1b19',
 }
 
@@ -42,8 +42,7 @@ function tileFill(result: MuscleScoreResult | undefined, mode: MapMode): { fill:
     return { fill: `color-mix(in srgb, var(--accent) ${pct}%, ${UNRANKED})`, opacity: 1 }
   }
   if (!result || result.rank.tier === 0) return { fill: UNRANKED, opacity: 0.7 }
-  const fam = tierFamily(result.rank.id)
-  return { fill: tierColor(result.rank.id), opacity: fam === 'bronze' || fam === 'silver' ? 0.3 : 1 }
+  return { fill: tierColor(result.rank.id), opacity: 1 }
 }
 
 interface BodyProps {
@@ -76,7 +75,7 @@ function Body({ shapes, label, scores, sel, hov, mode, imb, onSel, onHov }: Body
     })
   return (
     <div style={{ flex: 1, minWidth: 0 }}>
-      <svg viewBox="20 46 160 370" style={{ width: '100%', display: 'block', userSelect: 'none' }} role="group" aria-label={label}>
+      <svg viewBox="12 40 176 382" overflow="visible" style={{ width: '100%', display: 'block', userSelect: 'none' }} role="group" aria-label={label}>
         {keys.map(k => draw(k, null))}
         {imb && keys.filter(k => imb.has(k)).map(k => draw(k, 'imb'))}
         {sel && shapes[sel] && draw(sel, 'sel')}

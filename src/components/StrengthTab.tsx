@@ -13,7 +13,7 @@ import { playRankUp } from '../lib/sounds'
 import { loadStrengthData } from '../lib/strengthData'
 import { ChevronIcon } from './ui/Icon'
 import {
-  computeMuscleScores, computeStrengthQuotient, detectImbalances,
+  computeMuscleScores, computeStrengthQuotient, overallRank, detectImbalances,
   MUSCLES, RANKS, IMBALANCE_PAIRS,
   type MuscleScoreResult, type LiftRow, type ExerciseDef, type ActivationRow, type RankMeta,
 } from '../lib/muscleScore'
@@ -390,10 +390,7 @@ export function StrengthTab({ triggerLoad }: StrengthTabProps) {
 
   const sq          = useMemo(() => computeStrengthQuotient(results), [results])
   const imbalances  = useMemo(() => detectImbalances(results), [results])
-  const topRank     = useMemo(() => {
-    const ranked = results.filter(r => r.rank.tier > 0).sort((a, b) => b.rank.tier - a.rank.tier)
-    return ranked[0]?.rank ?? null
-  }, [results])
+  const topRank     = useMemo(() => overallRank(results), [results])
   const rankedCount = useMemo(() => results.filter(r => r.rank.tier > 0).length, [results])
 
   const lagKeys = useMemo(() => {
@@ -623,8 +620,7 @@ export function useStrengthSnapshot() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) return
       const d      = await loadStrengthData(user.id)
-      const ranked = d.results.filter(x => x.rank.tier > 0).sort((a, b) => b.rank.tier - a.rank.tier)
-      const best   = ranked[0]?.rank ?? null
+      const best   = overallRank(d.results)
       snapshotCache = { sq: d.sq, topRank: best, ts: Date.now() }
       setSq(d.sq)
       setTopRank(best)

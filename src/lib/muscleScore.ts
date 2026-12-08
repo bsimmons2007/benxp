@@ -29,12 +29,12 @@ export interface RankMeta {
 // Each gap is ~15-20% wider than the previous, creating an exponential curve.
 export const RANKS: RankMeta[] = [
   { id:'unranked',  label:'—',            icon:'○',  tier:0,  color:'#12122a', glow:'none',    border:'#1e1e38', minScore:-Infinity, maxScore:0.005 },
-  { id:'bronze1',   label:'Bronze I',     icon:'Rk', tier:1,  color:'#3d1a06', glow:'#c0793f', border:'#5c2b08', minScore:0.005,  maxScore:0.08  },
-  { id:'bronze2',   label:'Bronze II',    icon:'Br', tier:2,  color:'#5c2b08', glow:'#c0793f', border:'#7a3c10', minScore:0.08,   maxScore:0.18  },
-  { id:'bronze3',   label:'Bronze III',   icon:'Rk', tier:3,  color:'#7a3c10', glow:'#c0793f', border:'#9a5218', minScore:0.18,   maxScore:0.30  },
-  { id:'silver1',   label:'Silver I',     icon:'Sv', tier:4,  color:'#28283c', glow:'#a3a8b0', border:'#3c3c50', minScore:0.30,   maxScore:0.45  },
-  { id:'silver2',   label:'Silver II',    icon:'Sv', tier:5,  color:'#3c3c52', glow:'#a3a8b0', border:'#505068', minScore:0.45,   maxScore:0.62  },
-  { id:'silver3',   label:'Silver III',   icon:'Sv', tier:6,  color:'#50506a', glow:'#a3a8b0', border:'#68687e', minScore:0.62,   maxScore:0.82  },
+  { id:'bronze1',   label:'Bronze I',     icon:'Rk', tier:1,  color:'#3d1a06', glow:'#d9692a', border:'#5c2b08', minScore:0.005,  maxScore:0.08  },
+  { id:'bronze2',   label:'Bronze II',    icon:'Br', tier:2,  color:'#5c2b08', glow:'#d9692a', border:'#7a3c10', minScore:0.08,   maxScore:0.18  },
+  { id:'bronze3',   label:'Bronze III',   icon:'Rk', tier:3,  color:'#7a3c10', glow:'#d9692a', border:'#9a5218', minScore:0.18,   maxScore:0.30  },
+  { id:'silver1',   label:'Silver I',     icon:'Sv', tier:4,  color:'#28283c', glow:'#8497b5', border:'#3c3c50', minScore:0.30,   maxScore:0.45  },
+  { id:'silver2',   label:'Silver II',    icon:'Sv', tier:5,  color:'#3c3c52', glow:'#8497b5', border:'#505068', minScore:0.45,   maxScore:0.62  },
+  { id:'silver3',   label:'Silver III',   icon:'Sv', tier:6,  color:'#50506a', glow:'#8497b5', border:'#68687e', minScore:0.62,   maxScore:0.82  },
   { id:'gold1',     label:'Gold I',       icon:'Au', tier:7,  color:'#3a2e00', glow:'#f0b400', border:'#5a4800', minScore:0.82,   maxScore:1.05  },
   { id:'gold2',     label:'Gold II',      icon:'Au', tier:8,  color:'#5a4800', glow:'#f0b400', border:'#7a6200', minScore:1.05,   maxScore:1.32  },
   { id:'gold3',     label:'Gold III',     icon:'Au', tier:9,  color:'#7a6200', glow:'#f0b400', border:'#a08400', minScore:1.32,   maxScore:1.65  },
@@ -294,8 +294,14 @@ export function computeMuscleScores(
     const contribs = muscleContribs.get(muscle.key) ?? []
 
     // Sort by contribution descending
-    const sorted = [...contribs].sort((a, b) => b.weightedContrib - a.weightedContrib)
+    const sortedRaw = [...contribs].sort((a, b) => b.weightedContrib - a.weightedContrib)
 
+    // Diminishing returns: the best lift counts fully, each next one half as much,
+    // so stacking near-duplicate exercises can't inflate a rank. Old lifts fade.
+    const sorted = sortedRaw.map((c, i) => ({
+      ...c,
+      weightedContrib: c.weightedContrib * Math.pow(0.5, i) * (c.daysAgo > 90 ? Math.max(0.7, 1 - (c.daysAgo - 90) / 500) : 1),
+    }))
     const score = sorted.reduce((s, c) => s + c.weightedContrib, 0)
     const rank  = getRankForScore(score)
 
@@ -319,6 +325,14 @@ export function computeMuscleScores(
       isStale,
     }
   })
+}
+
+/** Overall physique rank: size-weighted mean muscle score (unlogged muscles count as 0). */
+export function overallRank(results: MuscleScoreResult[]): RankMeta | null {
+  const total = MUSCLES.reduce((s, m) => s + m.sizeWeight, 0)
+  const sum = results.reduce((s, r) => s + r.score * (MUSCLES.find(m => m.key === r.muscleKey)?.sizeWeight ?? 0.5), 0)
+  const rank = getRankForScore(sum / total)
+  return rank.tier > 0 ? rank : null
 }
 
 // ── Overall Strength Quotient ─────────────────────────────────────────────────
