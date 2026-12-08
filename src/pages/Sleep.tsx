@@ -14,6 +14,7 @@ import { Toast } from '../components/ui/Toast'
 import { EditModal } from '../components/ui/EditModal'
 import { EmptyState, FirstUseTip } from '../components/ui/EmptyState'
 import { ErrorState } from '../components/ui/ErrorState'
+import { fetchAll } from '../lib/fetchAll'
 import { supabase } from '../lib/supabase'
 import { enqueueWrite } from '../lib/offlineQueue'
 import { deleteWithUndo } from '../lib/deleteWithUndo'
@@ -743,9 +744,9 @@ export function Sleep() {
     setLoadError(false)
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) { setChartLoading(false); return }
-    const { data, error } = await supabase.from('sleep_log').select('*').eq('user_id', user.id).order('date', { ascending: false }).limit(500)
+    const { data, error } = await fetchAll(() => supabase.from('sleep_log').select('*').eq('user_id', user.id))
     if (error) { setLoadError(true); setChartLoading(false); return }
-    setLogs(data ?? [])
+    setLogs((data ?? []).sort((a: { date: string }, b: { date: string }) => (a.date < b.date ? 1 : -1)))
     setDreamsMap(getDreamsMap())
     setChartLoading(false)
   }

@@ -13,6 +13,7 @@ import { Input } from '../components/ui/Input'
 import { Button } from '../components/ui/Button'
 import { Toast } from '../components/ui/Toast'
 import { EditModal } from '../components/ui/EditModal'
+import { fetchAll } from '../lib/fetchAll'
 import { supabase } from '../lib/supabase'
 import { enqueueWrite } from '../lib/offlineQueue'
 import { deleteWithUndo } from '../lib/deleteWithUndo'
@@ -345,8 +346,8 @@ export function Cardio() {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) { setChartLoading(false); return }
     const [cardio, skate] = await Promise.all([
-      supabase.from('cardio_sessions').select('*').eq('user_id', user.id).order('date', { ascending: false }).limit(500),
-      supabase.from('skate_sessions').select('*').eq('user_id', user.id).order('date', { ascending: false }).limit(500),
+      fetchAll(() => supabase.from('cardio_sessions').select('*').eq('user_id', user.id)),
+      fetchAll(() => supabase.from('skate_sessions').select('*').eq('user_id', user.id)),
     ])
 
     const cardioSessions: Session[] = (cardio.data ?? []).map((r: {

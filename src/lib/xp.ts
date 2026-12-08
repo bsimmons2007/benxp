@@ -1,3 +1,4 @@
+import { fetchAll } from './fetchAll'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { localDateStr } from './utils'
 import { computeRing, loadRingSegments, RING_START } from './dailyRing'
@@ -449,30 +450,30 @@ export async function fetchXPAndStats(supabase: SupabaseClient, userId: string):
   const aggPromise = supabase.rpc('get_xp_aggregates', { uid: userId })
 
   const [lifting, skate, prs, books, games, challenges, sleepLogs, cardio, goals, moodLogs, measurements, waterLog, basketball, pickleball, golf, discGolf, hiking, tableTennis, chess, volleyball, spikeball, pool, mealLog] = await Promise.all([
-    supabase.from('lifting_log').select('date, lift, est_1rm, weight, sets, reps').eq('user_id', userId),
-    supabase.from('skate_sessions').select('miles, date').eq('user_id', userId),
-    supabase.from('pr_history').select('lift, est_1rm, date').eq('user_id', userId),
-    supabase.from('books').select('date_finished, title').eq('user_id', userId).not('date_finished', 'is', null),
-    supabase.from('fortnite_games').select('win, kills, mode, date, accuracy').eq('user_id', userId),
-    supabase.from('challenges').select('status, xp_reward').eq('user_id', userId),
-    supabase.from('sleep_log').select('hours_slept, date').eq('user_id', userId).eq('is_nap', false),
-    supabase.from('cardio_sessions').select('distance_miles, activity, date').eq('user_id', userId),
-    supabase.from('goals').select('xp_reward').eq('user_id', userId).eq('status', 'completed'),
-    supabase.from('mood_log').select('date, mood').eq('user_id', userId),
-    supabase.from('body_measurements').select('date, weight_lbs, body_fat_pct').eq('user_id', userId).order('date', { ascending: false }),
-    supabase.from('water_log').select('date, oz').eq('user_id', userId),
-    supabase.from('basketball_sessions').select('points, date, fg_made, fg_attempted').eq('user_id', userId),
-    supabase.from('pickleball_games').select('win, date, my_score, opp_score').eq('user_id', userId),
-    supabase.from('golf_rounds').select('score, par, date, holes, course').eq('user_id', userId),
-    supabase.from('disc_golf_rounds').select('score, par, date, holes, course').eq('user_id', userId),
-    supabase.from('hiking_sessions').select('distance_miles, elevation_gain_ft, date, difficulty, trail').eq('user_id', userId),
-    supabase.from('table_tennis_games').select('win, date, my_score, opp_score').eq('user_id', userId),
-    supabase.from('chess_games').select('result, date, rating_after, opening').eq('user_id', userId),
-    supabase.from('volleyball_sessions').select('win, date, format, kills').eq('user_id', userId),
-    supabase.from('spikeball_games').select('win, date').eq('user_id', userId),
-    supabase.from('pool_games').select('win, break_and_run, date, game_type').eq('user_id', userId),
+    fetchAll(() => supabase.from('lifting_log').select('date, lift, est_1rm, weight, sets, reps').eq('user_id', userId)),
+    fetchAll(() => supabase.from('skate_sessions').select('miles, date').eq('user_id', userId)),
+    fetchAll(() => supabase.from('pr_history').select('lift, est_1rm, date').eq('user_id', userId)),
+    fetchAll(() => supabase.from('books').select('date_finished, title').eq('user_id', userId).not('date_finished', 'is', null)),
+    fetchAll(() => supabase.from('fortnite_games').select('win, kills, mode, date, accuracy').eq('user_id', userId)),
+    fetchAll(() => supabase.from('challenges').select('status, xp_reward').eq('user_id', userId)),
+    fetchAll(() => supabase.from('sleep_log').select('hours_slept, date').eq('user_id', userId).eq('is_nap', false)),
+    fetchAll(() => supabase.from('cardio_sessions').select('distance_miles, activity, date').eq('user_id', userId)),
+    fetchAll(() => supabase.from('goals').select('xp_reward').eq('user_id', userId).eq('status', 'completed')),
+    fetchAll(() => supabase.from('mood_log').select('date, mood').eq('user_id', userId)),
+    fetchAll(() => supabase.from('body_measurements').select('date, weight_lbs, body_fat_pct').eq('user_id', userId).order('date', { ascending: false })),
+    fetchAll(() => supabase.from('water_log').select('date, oz').eq('user_id', userId)),
+    fetchAll(() => supabase.from('basketball_sessions').select('points, date, fg_made, fg_attempted').eq('user_id', userId)),
+    fetchAll(() => supabase.from('pickleball_games').select('win, date, my_score, opp_score').eq('user_id', userId)),
+    fetchAll(() => supabase.from('golf_rounds').select('score, par, date, holes, course').eq('user_id', userId)),
+    fetchAll(() => supabase.from('disc_golf_rounds').select('score, par, date, holes, course').eq('user_id', userId)),
+    fetchAll(() => supabase.from('hiking_sessions').select('distance_miles, elevation_gain_ft, date, difficulty, trail').eq('user_id', userId)),
+    fetchAll(() => supabase.from('table_tennis_games').select('win, date, my_score, opp_score').eq('user_id', userId)),
+    fetchAll(() => supabase.from('chess_games').select('result, date, rating_after, opening').eq('user_id', userId)),
+    fetchAll(() => supabase.from('volleyball_sessions').select('win, date, format, kills').eq('user_id', userId)),
+    fetchAll(() => supabase.from('spikeball_games').select('win, date').eq('user_id', userId)),
+    fetchAll(() => supabase.from('pool_games').select('win, break_and_run, date, game_type').eq('user_id', userId)),
     // meals table may not exist yet (phase7 migration) — error → empty rows below
-    supabase.from('meals').select('date, meal_type, name, calories, protein_g, carbs_g, fat_g').eq('user_id', userId),
+    fetchAll(() => supabase.from('meals').select('date, meal_type, name, calories, protein_g, carbs_g, fat_g').eq('user_id', userId)),
   ])
 
   // Rows reused by the Stats section below

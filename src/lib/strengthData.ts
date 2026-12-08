@@ -2,6 +2,7 @@
 // to avoid duplicating the same 4 Supabase queries.
 
 import { supabase } from './supabase'
+import { fetchAll } from './fetchAll'
 import { getLatestBodyweight } from './bodyweight'
 import { computeMuscleScores, computeStrengthQuotient } from './muscleScore'
 import type { LiftRow, ExerciseDef, ActivationRow, MuscleScoreResult } from './muscleScore'
@@ -18,7 +19,7 @@ export interface StrengthLoadResult {
 
 export async function loadStrengthData(userId: string): Promise<StrengthLoadResult> {
   const [logRes, latestBW, exRes, actRes] = await Promise.all([
-    supabase.from('lifting_log').select('lift,weight,reps,sets,est_1rm,bodyweight,duration_secs,date').eq('user_id', userId),
+    fetchAll(() => supabase.from('lifting_log').select('lift,weight,reps,sets,est_1rm,bodyweight,duration_secs,date').eq('user_id', userId)),
     getLatestBodyweight(userId),
     supabase.from('exercises').select('name,type,weight_multiplier,equipment'),
     supabase.from('exercise_muscle_activations').select('muscle_key, activation, exercises(name)').order('activation', { ascending: false }),

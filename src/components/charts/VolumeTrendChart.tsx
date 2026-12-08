@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, ReferenceLine } from 'recharts'
+import { fetchAll } from '../../lib/fetchAll'
 import { supabase } from '../../lib/supabase'
 import { CHART_TOOLTIP_STYLE, CHART_AXIS_TICK_COLOR } from '../../lib/utils'
 
@@ -44,11 +45,10 @@ export function VolumeTrendChart() {
   const [data, setData] = useState<WeekPoint[]>([])
 
   useEffect(() => {
-    supabase
+    fetchAll(() => supabase
       .from('lifting_log')
       .select('date, weight, sets, reps')
-      .not('weight', 'is', null)
-      .order('date', { ascending: true })
+      .not('weight', 'is', null))
       .then(({ data: rows }) => {
         if (!rows?.length) { setData([]); return }
 

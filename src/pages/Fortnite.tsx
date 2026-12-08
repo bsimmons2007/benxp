@@ -13,6 +13,7 @@ import { Button } from '../components/ui/Button'
 import { Toast } from '../components/ui/Toast'
 import { EmptyState } from '../components/ui/EmptyState'
 import { ErrorState } from '../components/ui/ErrorState'
+import { fetchAll } from '../lib/fetchAll'
 import { supabase } from '../lib/supabase'
 import { deleteWithUndo } from '../lib/deleteWithUndo'
 import { CHART_TOOLTIP_STYLE, today, formatDate, formatDateTooltip } from '../lib/utils'
@@ -667,9 +668,9 @@ export function Fortnite() {
     setLoadError(false)
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return
-    const { data, error } = await supabase.from('fortnite_games').select('*').eq('user_id', user.id).order('date', { ascending: false }).limit(1000)
+    const { data, error } = await fetchAll(() => supabase.from('fortnite_games').select('*').eq('user_id', user.id))
     if (error) { setLoadError(true); return }
-    setGames(data ?? [])
+    setGames((data ?? []).sort((a: { date: string }, b: { date: string }) => (a.date < b.date ? 1 : -1)))
   }
   useEffect(() => { load() }, [])
 

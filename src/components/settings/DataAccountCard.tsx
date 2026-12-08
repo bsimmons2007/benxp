@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { TrashIcon, ChevronRightIcon } from '../ui/Icon'
 import { useStore } from '../../store/useStore'
 import { supabase } from '../../lib/supabase'
+import { fetchAll } from '../../lib/fetchAll'
 import { resetTutorial } from '../../lib/tutorial'
 import { LedgerCard, CardHead, Row, MONO_LABEL, FIELD_STYLE } from './ledgerParts'
 
@@ -54,7 +55,7 @@ async function handleExportCSV() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) { setExporting(false); return }
   for (const table of ALL_TABLES) {
-    const { data } = await supabase.from(table).select('*').eq('user_id', user.id)
+    const { data } = await fetchAll(() => supabase.from(table).select('*').eq('user_id', user.id))
     if (data?.length) {
       triggerDownload(`youxp_${table}.csv`, toCSV(data as Record<string, unknown>[]))
       await new Promise(r => setTimeout(r, 250))
