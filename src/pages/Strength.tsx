@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { PageWrapper } from '../components/layout/PageWrapper'
 import { StrengthTab } from '../components/StrengthTab'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { ChevronLeftIcon } from '../components/ui/Icon'
 
 export function Strength() {
   usePageTitle('Strength')
@@ -12,11 +13,11 @@ export function Strength() {
   return (
     <>
       <header
-        className="fixed top-0 left-0 right-0 flex items-center px-4 py-3 z-40"
-        style={{ background: 'rgba(10,12,28,0.88)', borderBottom: '1px solid var(--border)' }}
+        className="fixed top-0 left-0 right-0 flex items-center px-4 py-3 z-40 lg:hidden"
+        style={{ background: 'var(--surface-0)', borderBottom: '1px solid var(--border-default)' }}
       >
-        <button onClick={() => navigate(-1)} className="mr-3 text-xl" style={{ color: 'var(--accent)' }}>←</button>
-        <span className="text-2xl font-bold" style={{ color: 'var(--accent)' }}>Strength Map</span>
+        <button onClick={() => navigate(-1)} aria-label="Back" className="mr-2" style={{ color: 'var(--accent)', minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', cursor: 'pointer' }}><ChevronLeftIcon size={22} /></button>
+        <span className="font-bold" style={{ color: 'var(--text-primary)', fontSize: 26, lineHeight: 1.1, letterSpacing: '-0.02em' }}>Strength Map</span>
       </header>
       <PageWrapper>
         <StrengthTab triggerLoad={true} />
