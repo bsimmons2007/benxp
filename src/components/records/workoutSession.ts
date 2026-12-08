@@ -38,6 +38,14 @@ export const TIMED_EXERCISES = new Set([
 // Bodyweight lifts where the logged number is help (band/machine), not added load
 export const ASSISTED_EXERCISES = new Set(['Assisted Pull-Up', 'Assisted Chin-Up', 'Assisted Dip'])
 
+// Bodyweight lifts where the logged number is added load (belt/vest/dumbbell)
+export const WEIGHTED_EXERCISES = new Set(['Weighted Pull-Up', 'Weighted Dip', 'Weighted Chin-Up'])
+
+/** Load actually lifted: bodyweight plus the added weight. */
+export function weightedLoad(bodyweight: number, added: number): number {
+  return bodyweight + Math.max(0, added)
+}
+
 /** Load actually lifted: bodyweight minus assistance, floored at 10% of bodyweight. */
 export function assistedLoad(bodyweight: number, assist: number): number {
   return Math.max(bodyweight * 0.1, bodyweight - Math.max(0, assist))

@@ -4,7 +4,7 @@ import { supabase } from '../../lib/supabase'
 import { deleteWithUndo } from '../../lib/deleteWithUndo'
 import { formatDate } from '../../lib/utils'
 import { epleyEst1RM } from '../../lib/xp'
-import { assistedLoad } from './workoutSession'
+import { assistedLoad, weightedLoad, WEIGHTED_EXERCISES } from './workoutSession'
 import type { LiftingLog } from '../../types'
 
 // ── Edit modal ────────────────────────────────────────────────────
@@ -23,8 +23,11 @@ export function EditLiftModal({ row, onClose, onSaved }: { row: LiftingLog; onCl
     const newReps   = reps   ? parseInt(reps)     : null
     const newAssist = isAssisted ? (parseFloat(assist) || 0) : null
     // Recompute est_1rm so PR comparisons stay accurate after an edit
+    const isWeightedBW = WEIGHTED_EXERCISES.has(row.lift) && !!row.bodyweight
     const newEst1rm = isAssisted
       ? (newReps && row.bodyweight ? epleyEst1RM(assistedLoad(row.bodyweight, newAssist ?? 0), newReps) : null)
+      : isWeightedBW
+      ? (newReps ? epleyEst1RM(weightedLoad(row.bodyweight as number, newWeight ?? 0), newReps) : null)
       : newWeight && newReps
         ? Math.round(newWeight * (1 + Math.min(newReps, 12) / 30))
         : null

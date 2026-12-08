@@ -10,7 +10,7 @@ import type { PrHistory } from '../../types'
 import { useStore } from '../../store/useStore'
 import { ExerciseRow } from './ExerciseRow'
 import type { ExerciseMeta } from './ExercisePicker'
-import { TIMED_EXERCISES, ASSISTED_EXERCISES, assistedLoad, FIELD_STYLE, parseDuration, newEntry, expandSetLog, getTemplates, addTemplate, deleteTemplate } from './workoutSession'
+import { TIMED_EXERCISES, ASSISTED_EXERCISES, WEIGHTED_EXERCISES, assistedLoad, weightedLoad, FIELD_STYLE, parseDuration, newEntry, expandSetLog, getTemplates, addTemplate, deleteTemplate } from './workoutSession'
 import type { SessionEntry, WorkoutTemplate } from './workoutSession'
 
 // ── Session log panel ─────────────────────────────────────────────
@@ -59,7 +59,7 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
     for (let i = entries.length - 1; i >= 0; i--) {
       const e = entries[i]
       const log = e.setLog
-      if (!e.liftName || !log?.length || ASSISTED_EXERCISES.has(e.liftName)) continue
+      if (!e.liftName || !log?.length || ASSISTED_EXERCISES.has(e.liftName) || WEIGHTED_EXERCISES.has(e.liftName)) continue
       const st = log[log.length - 1]
       const w = parseFloat(st.weight) || 0
       const r = parseInt(st.reps) || 0
@@ -123,13 +123,13 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
         })
     )
 
-    // Assisted lifts score on bodyweight minus assistance, so we need a current bodyweight
+    // Assisted/weighted lifts score on bodyweight -/+ the logged amount, so we need a current bodyweight
     let userBW = 0
-    if (valid.some(e => ASSISTED_EXERCISES.has(e.liftName))) {
+    if (valid.some(e => ASSISTED_EXERCISES.has(e.liftName) || WEIGHTED_EXERCISES.has(e.liftName))) {
       const { data: bwRow } = await supabase.from('bodyweight_log').select('weight_lbs').eq('user_id', user.id).order('date', { ascending: false }).limit(1)
       userBW = Number(bwRow?.[0]?.weight_lbs) || 0
       if (!userBW) {
-        const { data: lr } = await supabase.from('lifting_log').select('bodyweight').eq('user_id', user.id).not('bodyweight', 'is', null).order('date', { ascending: false }).limit(1)
+        const { data: lr } = await supabase.from('lifting_log').select('bodyweight').eq('user_id', user.id).gt('bodyweight', 50).order('date', { ascending: false }).limit(1)
         userBW = Number(lr?.[0]?.bodyweight) || 160
       }
     }
@@ -145,6 +145,21 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
           sets: parseInt(entry.sets) || 1,
           reps: aReps || null,
           est_1rm: aReps > 0 ? epleyEst1RM(assistedLoad(userBW, assist), aReps) : null,
+          bodyweight: userBW,
+          is_pr: false,
+          rpe: entry.rpe ? parseFloat(entry.rpe) : null,
+          duration_secs: null,
+        }
+      }
+      if (WEIGHTED_EXERCISES.has(entry.liftName)) {
+        const added = parseFloat(entry.weight) || 0
+        const wReps = parseInt(entry.reps) || 0
+        return {
+          user_id: user.id, date, lift: entry.liftName,
+          weight: added || null,
+          sets: parseInt(entry.sets) || 1,
+          reps: wReps || null,
+          est_1rm: wReps > 0 ? epleyEst1RM(weightedLoad(userBW, added), wReps) : null,
           bodyweight: userBW,
           is_pr: false,
           rpe: entry.rpe ? parseFloat(entry.rpe) : null,
