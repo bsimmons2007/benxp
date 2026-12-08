@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { usePanelForced } from './panelContext'
 import { XP_RATES } from '../../lib/xp'
 import { LedgerCard, CardHead, MONO_LABEL } from './ledgerParts'
 
@@ -19,7 +20,9 @@ const XP_BREAKDOWN: { label: string; xp: string }[] = [
 ]
 
 export function XpRatesCard() {
-  const [xpOpen, setXpOpen] = useState(false)
+  const forced = usePanelForced()
+  const [xpOpenLocal, setXpOpen] = useState(false)
+  const xpOpen = forced || xpOpenLocal
 
   return (
     <LedgerCard>

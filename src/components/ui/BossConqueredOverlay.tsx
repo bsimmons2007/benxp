@@ -58,6 +58,7 @@ export function BossConqueredOverlay({
         role="dialog"
         aria-modal="true"
         aria-label={step === 1 ? 'Boss defeated' : 'Next boss'}
+        className="dx-ovl"
         style={{
           outline: 'none',
           position: 'fixed', inset: 0, zIndex: 9998,
@@ -69,6 +70,7 @@ export function BossConqueredOverlay({
           padding: '0 24px',
         }}
       >
+        <div className="dx-ovl-card dx-wide">
         <div key={step} style={{ width: '100%', maxWidth: 420, textAlign: step === 1 ? 'center' : 'left', animation: 'bossTextIn 0.45s ease both' }}>
           {step === 1 ? (
             <>
@@ -112,12 +114,13 @@ export function BossConqueredOverlay({
           )}
         </div>
 
-        <div style={{ position: 'absolute', left: 24, right: 24, bottom: 'calc(48px + env(safe-area-inset-bottom))', maxWidth: 420, margin: '0 auto' }}>
+        <div className="dx-cta" style={{ position: 'absolute', left: 24, right: 24, bottom: 'calc(48px + env(safe-area-inset-bottom))', maxWidth: 420, margin: '0 auto' }}>
           {step === 1 ? (
             <button type="button" onClick={() => setStep(2)} style={{ ...pill, background: 'var(--gold)' }}>Claim it</button>
           ) : (
             <button type="button" onClick={handleDismiss} style={{ ...pill, background: 'var(--accent)' }}>Take it on</button>
           )}
+        </div>
         </div>
       </div>
     </>

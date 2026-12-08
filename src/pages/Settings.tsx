@@ -26,6 +26,8 @@ import { NutritionCard } from '../components/settings/NutritionCard'
 import { XpRatesCard } from '../components/settings/XpRatesCard'
 import { VersionHistoryCard } from '../components/settings/VersionHistoryCard'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { useIsDesktop } from '../hooks/useMediaQuery'
+import { PanelContext } from '../components/settings/panelContext'
 
 const JUMPS = [
   { id: 'set-appearance', label: 'Appearance' },
@@ -37,8 +39,22 @@ const JUMPS = [
   { id: 'set-advanced', label: 'Advanced' },
 ]
 
+const PANELS = [
+  { id: 'appearance', label: 'Appearance' },
+  { id: 'sections', label: 'Sections' },
+  { id: 'sound', label: 'Sound' },
+  { id: 'notifications', label: 'Notifications' },
+  { id: 'xp', label: 'XP rates' },
+  { id: 'privacy', label: 'Privacy' },
+  { id: 'data', label: 'Data and account' },
+  { id: 'advanced', label: 'Advanced' },
+] as const
+type PanelId = typeof PANELS[number]['id']
+
 export function Settings() {
   usePageTitle('Settings')
+  const desktop = useIsDesktop()
+  const [panel, setPanel] = useState<PanelId>('appearance')
   const navigate = useNavigate()
   const { totalXP, level } = useXP()
   const userName      = useUserName()
@@ -78,6 +94,72 @@ export function Settings() {
     await supabase.auth.signOut()
     resetStore()
     navigate('/login')
+  }
+
+  const noop = () => {}
+  const legal = (
+    <div className="flex justify-center gap-6 mt-4 mb-2">
+      <button onClick={() => navigate('/terms')} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: 'var(--text-muted)', fontSize: 12 }}>Terms</button>
+      <button onClick={() => navigate('/privacy')} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: 'var(--text-muted)', fontSize: 12 }}>Privacy Policy</button>
+    </div>
+  )
+
+  if (desktop) {
+    return (
+      <PageWrapper>
+        <h1 style={{ fontSize: 34, fontWeight: 700, lineHeight: 1, letterSpacing: '-0.03em', color: 'var(--text-primary)' }}>Settings</h1>
+        <div style={{ display: 'flex', gap: 24, marginTop: 20, alignItems: 'flex-start' }}>
+          <nav aria-label="Settings sections" style={{ width: 210, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 4, position: 'sticky', top: 24 }}>
+            {PANELS.map(p => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setPanel(p.id)}
+                aria-current={panel === p.id ? 'page' : undefined}
+                style={{
+                  textAlign: 'left', padding: '10px 14px', borderRadius: 12, border: 'none', cursor: 'pointer',
+                  fontSize: 14, fontWeight: 700, color: 'var(--text-primary)',
+                  background: panel === p.id ? 'var(--surface-1)' : 'transparent',
+                }}
+              >
+                {p.label}
+              </button>
+            ))}
+            <button onClick={logout} style={{ marginTop: 14, textAlign: 'left', padding: '10px 14px', borderRadius: 12, border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 14, fontWeight: 700, color: 'var(--red)' }}>Sign out</button>
+            {legal}
+          </nav>
+          <PanelContext.Provider value>
+            <div style={{ flex: 1, minWidth: 0, maxWidth: 760 }}>
+              {panel === 'appearance' && <AppearanceCard level={level} levelStyle={levelStyle} onLevelStyle={handleLevelStyle} />}
+              {panel === 'sections' && <SectionsCard open onToggleOpen={noop} />}
+              {panel === 'sound' && <SoundCard open onToggleOpen={noop} />}
+              {panel === 'notifications' && (
+                <>
+                  {notificationsSupported() && <RemindersCard open onToggleOpen={noop} />}
+                  <PushNotificationsSection />
+                </>
+              )}
+              {panel === 'xp' && <XpRatesCard />}
+              {panel === 'privacy' && <PrivacyCard />}
+              {panel === 'data' && (
+                <>
+                  <DataAccountCard open onToggleOpen={noop} onNotice={setNotice} />
+                  <ClaudeConnectorCard />
+                </>
+              )}
+              {panel === 'advanced' && (
+                <>
+                  <AdvancedCard onNotice={setNotice} />
+                  <NutritionCard />
+                  <VersionHistoryCard />
+                </>
+              )}
+            </div>
+          </PanelContext.Provider>
+        </div>
+        {notice && <Toast message={notice} kind="silent" onDone={() => setNotice(null)} />}
+      </PageWrapper>
+    )
   }
 
   const displayLevel = levelStyle === 'roman' ? toRoman(level) : String(level)

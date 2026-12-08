@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import '../overlays/desktopOverlays.css'
 import { useId, useRef, useState } from 'react'
 import { CloseIcon } from './Icon'
 import { useModal } from '../../hooks/useModal'
@@ -27,7 +28,7 @@ export function EditModal({ title, onClose, onDelete, onSave, saving, children }
 
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center px-4"
+      className="dx-scrim fixed inset-0 z-50 flex flex-col items-center justify-center px-4"
       style={{ background: 'var(--overlay)', backdropFilter: 'blur(4px)' }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
     >
@@ -36,7 +37,7 @@ export function EditModal({ title, onClose, onDelete, onSave, saving, children }
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="w-full pop-in"
+        className="dx-modal w-full pop-in"
         style={{
           background:   'var(--surface-0)',
           border:       '1px solid var(--border-default)',

@@ -1,6 +1,7 @@
 ﻿import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { TopBar } from '../components/layout/TopBar'
+import { DesktopLogHeader, LogColumns } from '../components/logs/desktopLog'
 import { PageWrapper } from '../components/layout/PageWrapper'
 import { Card } from '../components/ui/Card'
 import { LedgerCard, BigStat, LedgerList, LedgerRow, MONO_LABEL } from '../components/sports/ledgerKit'
@@ -254,6 +255,19 @@ export function Measurements() {
       <TopBar title="Measurements" />
       <PageWrapper>
 
+        <DesktopLogHeader
+          title="Measurements"
+          sub={latest?.weight_lbs != null ? `Weight ${latest.weight_lbs.toFixed(0)} lb` : undefined}
+          stats={[
+            { label: 'Weight', value: latest?.weight_lbs != null ? latest.weight_lbs.toFixed(0) : '—', unit: latest?.weight_lbs != null ? 'lb' : undefined },
+            { label: 'Body fat', value: latest?.body_fat_pct != null ? latest.body_fat_pct.toFixed(0) : '—', unit: latest?.body_fat_pct != null ? '%' : undefined },
+            { label: 'Waist', value: latest?.waist_in != null ? latest.waist_in.toFixed(0) : '—', unit: latest?.waist_in != null ? 'in' : undefined },
+            { label: 'Chest', value: latest?.chest_in != null ? latest.chest_in.toFixed(0) : '—', unit: latest?.chest_in != null ? 'in' : undefined },
+          ]}
+        />
+
+        <LogColumns
+          side={<>
         {/* Add button */}
         <button
           type="button"
@@ -303,6 +317,8 @@ export function Measurements() {
           </Card>
         )}
 
+          </>}
+          main={<>
         {loading ? null : loadError && rows.length === 0 ? (
           <ErrorState
             icon={<RulerIcon size={64} color="var(--text-muted)" />}
@@ -386,6 +402,9 @@ export function Measurements() {
             </LedgerList>
           </>
         )}
+
+          </>}
+        />
 
         {toast && <Toast message={toast} onUndo={toastUndo} onDone={() => { setToast(''); setToastUndo(undefined) }} />}
       </PageWrapper>

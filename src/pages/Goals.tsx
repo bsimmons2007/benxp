@@ -1,11 +1,10 @@
 ﻿import { useState } from 'react'
-import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { TopBar } from '../components/layout/TopBar'
 import { PageWrapper } from '../components/layout/PageWrapper'
-import { Card } from '../components/ui/Card'
-import { Button } from '../components/ui/Button'
-import { Input } from '../components/ui/Input'
+import { NewGoalFlow } from '../components/goals/NewGoalFlow'
+import type { NewGoalDraft } from '../components/goals/NewGoalFlow'
+import '../components/overlays/desktopPages.css'
 import { Toast } from '../components/ui/Toast'
 import { useMetricValues, useGoalsList, insertGoal, removeGoal, markGoalComplete } from '../hooks/useGoals'
 import type { MetricValues } from '../hooks/useGoals'
@@ -38,12 +37,6 @@ const GOAL_PRESETS = [
   { key: 'manual',             label: 'Custom Goal',     unit: '',      defaultTarget: 1   },
 ] as const
 
-type MetricKey = typeof GOAL_PRESETS[number]['key']
-
-function presetFor(key: string) {
-  return GOAL_PRESETS.find(p => p.key === key) ?? GOAL_PRESETS[GOAL_PRESETS.length - 1]
-}
-
 function GoalIcon({ metricKey, size = 18, color = 'var(--text-muted)' }: { metricKey: string; size?: number; color?: string }) {
   if (metricKey === 'squat_1rm' || metricKey === 'bench_1rm' || metricKey === 'deadlift_1rm') return <DumbbellIcon size={size} color={color} />
   if (metricKey === 'total_skate_miles') return <SkateIcon size={size} color={color} />
@@ -65,101 +58,17 @@ function currentFor(key: string, vals: MetricValues | null): number {
   return (vals as unknown as Record<string, number>)[key] ?? 0
 }
 
-// ── Add Goal form ────────────────────────────────────────────
-interface GoalForm { metric_key: MetricKey; target_value: string; title: string; xp_reward: string }
-
-function AddGoalPanel({ onAdded, onToast }: { onAdded: () => void; onToast: (message: string, undo?: () => void) => void }) {
-  const [open, setOpen] = useState(false)
-  const { register, handleSubmit, watch, setValue, reset, formState: { isSubmitting } } = useForm<GoalForm>({
-    defaultValues: { metric_key: 'squat_1rm', target_value: '315', title: '', xp_reward: '500' },
-  })
-  const metricKey = watch('metric_key')
-  const preset = presetFor(metricKey)
-
-  // Auto-fill title and target when preset changes
-  const handleMetricChange = (key: MetricKey) => {
-    const p = presetFor(key)
-    setValue('metric_key', key)
-    setValue('target_value', String(p.defaultTarget))
-    setValue('title', key === 'manual' ? '' : `${p.label} ${p.defaultTarget}${p.unit ? ' ' + p.unit : ''}`)
-  }
-
-  const onSubmit = async (data: GoalForm) => {
-    const p = presetFor(data.metric_key)
-    const res = await insertGoal({
-      title: data.title || `${p.label} goal`,
-      metric_key: data.metric_key,
-      target_value: parseFloat(data.target_value),
-      target_unit: p.unit,
-      xp_reward: parseInt(data.xp_reward) || 500,
-    })
-    if (res.kind === 'no-user') return
-    if (res.kind === 'error') { onToast('Failed to save — try again'); return }
-    const insertedId = res.id
-    reset()
-    setOpen(false)
-    onAdded()
-    onToast('Goal added', () => {
-      removeGoal(insertedId).then(() => onAdded())
-    })
-  }
-
+// ── New goal entry ───────────────────────────────────────────
+function NewGoalButton({ onClick }: { onClick: () => void }) {
   return (
-    <div className="mb-5">
-      <button
-        onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center justify-center gap-2 font-bold transition-all"
-        style={{ height: 52, borderRadius: 26, background: open ? 'var(--text-primary)' : 'transparent', color: open ? 'var(--surface-0)' : 'var(--text-primary)', border: '1.5px solid var(--text-primary)', fontSize: 15 }}
-      >
-        {open ? 'Cancel' : 'New Goal'}
-      </button>
-      {open && (
-        <Card className="mt-3 pop-in">
-          <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1">
-              <label className="text-sm font-medium" style={{ color: 'var(--text-muted)' }}>Type</label>
-              <select
-                {...register('metric_key')}
-                onChange={e => handleMetricChange(e.target.value as MetricKey)}
-                className="px-3 py-2 rounded-lg outline-none"
-                style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}
-              >
-                {GOAL_PRESETS.map(p => (
-                  <option key={p.key} value={p.key}>{p.label}</option>
-                ))}
-              </select>
-            </div>
-            <Input
-              label="Goal Title"
-              type="text"
-              placeholder={`e.g. ${preset.label} ${preset.defaultTarget}`}
-              maxLength={120}
-              {...register('title', { maxLength: 120 })}
-            />
-            <div className="flex gap-3">
-              <Input
-                label={`Target${preset.unit ? ` (${preset.unit})` : ''}`}
-                type="number"
-                step="any"
-                placeholder={String(preset.defaultTarget)}
-                className="flex-1"
-                {...register('target_value', { required: true })}
-              />
-              <Input
-                label="XP Reward"
-                type="number"
-                placeholder="500"
-                className="flex-1"
-                {...register('xp_reward')}
-              />
-            </div>
-            <Button type="submit" fullWidth loading={isSubmitting} disabled={isSubmitting}>
-              {isSubmitting ? 'Saving…' : 'Add Goal'}
-            </Button>
-          </form>
-        </Card>
-      )}
-    </div>
+    <button
+      type="button"
+      onClick={onClick}
+      className="w-full flex items-center justify-center gap-2 font-bold mb-5"
+      style={{ height: 52, borderRadius: 26, background: 'transparent', color: 'var(--text-primary)', border: '1.5px solid var(--text-primary)', fontSize: 15, cursor: 'pointer' }}
+    >
+      New goal
+    </button>
   )
 }
 
@@ -277,6 +186,7 @@ export function Goals() {
   usePageTitle('Goals')
   const navigate = useNavigate()
   const { goals, load } = useGoalsList()
+  const [creating, setCreating] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const [undo,  setUndo]  = useState<(() => void) | null>(null)
   const vals = useMetricValues()
@@ -299,8 +209,22 @@ export function Goals() {
     if (await deleteWithUndo('goals', id, load)) await load()
   }
 
+  async function createGoal(g: NewGoalDraft) {
+    const res = await insertGoal(g)
+    if (res.kind === 'no-user') return
+    if (res.kind === 'error') { showToast('Failed to save. Try again.'); return }
+    const insertedId = res.id
+    setCreating(false)
+    await load()
+    showToast('Goal added', () => { removeGoal(insertedId).then(() => load()) })
+  }
+
   const active    = goals.filter(g => g.status === 'active')
   const completed = goals.filter(g => g.status === 'completed')
+
+  if (creating) {
+    return <NewGoalFlow presets={GOAL_PRESETS} onCancel={() => setCreating(false)} onCreate={createGoal} />
+  }
 
   return (
     <>
@@ -321,7 +245,7 @@ export function Goals() {
           ))}
         </div>
 
-        <AddGoalPanel onAdded={load} onToast={showToast} />
+        <NewGoalButton onClick={() => setCreating(true)} />
 
         {/* Active goals */}
         {active.length === 0 ? (
@@ -370,7 +294,7 @@ export function Goals() {
             </div>
           </div>
         ) : (
-          active.map((g, gi) => (
+          <div className="dp-goals">{active.map((g, gi) => (
             <GoalCard
               key={g.id}
               goal={g}
@@ -380,7 +304,7 @@ export function Goals() {
               onDelete={() => deleteGoal(g.id)}
               onNavigate={navigate}
             />
-          ))
+          ))}</div>
         )}
 
         {/* Completed goals */}

@@ -2,6 +2,7 @@
 import { useForm } from 'react-hook-form'
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine, CartesianGrid } from 'recharts'
 import { TopBar } from '../components/layout/TopBar'
+import { DesktopLogHeader, PhoneOnly, LogColumns } from '../components/logs/desktopLog'
 import { PageWrapper } from '../components/layout/PageWrapper'
 import { Input } from '../components/ui/Input'
 import { Button } from '../components/ui/Button'
@@ -183,11 +184,28 @@ export function Skate() {
     .filter((s) => s.fastest_mile != null)
     .map((s) => ({ date: s.date, fastest_mile: s.fastest_mile }))
 
+  const monthPrefix = localDateStr(now).slice(0, 7)
+  const monthMiles = sessions.filter(s => s.date.startsWith(monthPrefix)).reduce((sum, s) => sum + s.miles, 0)
+  const monthSessions = sessions.filter(s => s.date.startsWith(monthPrefix)).length
+  const longest = sessions.length ? Math.max(...sessions.map(s => s.miles)) : null
+
   return (
     <>
       <TopBar title="Skate" />
       <PageWrapper>
 
+        <DesktopLogHeader
+          title="Skate"
+          sub={`${Math.round(seasonMiles).toLocaleString()} miles this year`}
+          stats={[
+            { label: 'This month', value: monthMiles.toFixed(0), unit: 'mi', color: 'var(--green)' },
+            { label: 'Sessions', value: monthSessions },
+            { label: 'Longest', value: longest !== null ? longest.toFixed(1) : '—', unit: longest !== null ? 'mi' : undefined },
+            { label: 'Fastest', value: fastestMile ? fastestMile.toFixed(2) : '—', unit: fastestMile ? 'min' : undefined },
+          ]}
+        />
+
+        <PhoneOnly>
         {/* This-week hero */}
         <LedgerCard style={{ marginBottom: 16 }}>
           <div className="flex items-start justify-between gap-3">
@@ -200,10 +218,11 @@ export function Skate() {
             <BigStat label="Fastest" value={fastestMile ? fastestMile.toFixed(2) : '—'} unit={fastestMile ? 'min' : ''} size={22} />
           </div>
         </LedgerCard>
+        </PhoneOnly>
 
-        {/* Log form */}
-        <LogSkatePanel onLogged={load} />
-
+        <LogColumns
+          side={<LogSkatePanel onLogged={load} />}
+          main={<>
         {/* Miles trend */}
         {milesTrend.length > 0 && milesTrend.length < 3 && (
           <div style={{ textAlign: 'center', padding: '14px 0 8px', color: 'var(--text-muted)', fontSize: 12 }}>
@@ -313,6 +332,9 @@ export function Skate() {
             {sessions.length > visible && <ShowMore left={sessions.length - visible} onClick={() => setVisible(v => v + LOAD_MORE)} />}
           </>
         )}
+
+          </>}
+        />
 
         {editing && (
           <EditSkateModal row={editing} onClose={() => setEditing(null)} onSaved={load} />

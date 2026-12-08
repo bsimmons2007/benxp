@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import '../overlays/desktopOverlays.css'
 import { useStore } from '../../store/useStore'
 import { getLevelTitle } from '../../lib/xp'
 import { playLevelUp } from '../../lib/sounds'
@@ -67,7 +68,7 @@ export function LevelUpOverlay() {
         aria-modal="true"
         aria-label={`Level ${levelUpPending} reached`}
         onClick={handleDismiss}
-        className="level-up-bg"
+        className="level-up-bg dx-ovl"
         style={{
           position: 'fixed', inset: 0, zIndex: 9999,
           background: 'var(--surface-0)',
@@ -79,6 +80,7 @@ export function LevelUpOverlay() {
           transition: 'opacity 0.26s ease, transform 0.26s ease',
         }}
       >
+        <div className="dx-ovl-card">
         <p
           ref={labelRef}
           className="font-mono"
@@ -114,7 +116,7 @@ export function LevelUpOverlay() {
           {hasNext ? `Next title at level ${nextLevel}, ${nextTitle}` : 'Tap to continue'}
         </p>
 
-        <div style={{ position: 'absolute', left: 24, right: 24, bottom: 'calc(48px + env(safe-area-inset-bottom))', maxWidth: 420, margin: '0 auto' }}>
+        <div className="dx-cta" style={{ position: 'absolute', left: 24, right: 24, bottom: 'calc(48px + env(safe-area-inset-bottom))', maxWidth: 420, margin: '0 auto' }}>
           <button
             type="button"
             onClick={handleDismiss}
@@ -126,6 +128,7 @@ export function LevelUpOverlay() {
           >
             Keep going
           </button>
+        </div>
         </div>
       </div>
     </>

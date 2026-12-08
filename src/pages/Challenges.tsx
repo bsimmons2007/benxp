@@ -1,3 +1,4 @@
+import '../components/overlays/desktopPages.css'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { TopBar } from '../components/layout/TopBar'
@@ -725,6 +726,7 @@ export function Challenges() {
               </div>
             )}
 
+            <div className="dp-cols dp-quests">
             <ChallengesSection
               label="Weekly"
               accentColor={WEEKLY_COLOR}
@@ -791,6 +793,7 @@ export function Challenges() {
                 )}
               </section>
             )}
+            </div>
           </>
         )}
       </PageWrapper>

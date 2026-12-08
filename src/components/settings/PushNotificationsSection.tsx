@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Card } from '../ui/Card'
 import { PushAskPopup } from './PushAskPopup'
+import { usePanelForced } from './panelContext'
 import { BellIcon, ChevronIcon, CloseIcon } from '../ui/Icon'
 import {
   pushSupported, pushConfigured, subscribeToPush, unsubscribeFromPush,
@@ -41,7 +42,9 @@ const TYPES: { key: keyof NotificationSettings; label: string; desc: string }[] 
 /** Self-contained push-notifications settings section. Additive: render once in
  *  Settings. Honest states for unsupported / not-configured / denied. */
 export function PushNotificationsSection() {
-  const [open, setOpen] = useState(false)
+  const forced = usePanelForced()
+  const [openLocal, setOpen] = useState(false)
+  const open = forced || openLocal
   const [subscribed, setSubscribed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -84,7 +87,7 @@ export function PushNotificationsSection() {
 
   return (
     <Card className="mb-2">
-      <button onClick={() => setOpen(o => !o)} className="w-full flex items-center justify-between py-2">
+      {!forced && <button onClick={() => setOpen(o => !o)} className="w-full flex items-center justify-between py-2">
         <div className="flex items-center gap-3">
           <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28 }}><BellIcon size={18} color="var(--text-secondary)" /></span>
           <div className="text-left">
@@ -93,7 +96,7 @@ export function PushNotificationsSection() {
           </div>
         </div>
         <ChevronIcon size={16} color="var(--text-muted)" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
-      </button>
+      </button>}
 
       {open && (
         <div className="pb-1 pop-in">

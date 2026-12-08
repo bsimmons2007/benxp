@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { TUTORIAL_STEPS, markTutorialDone } from '../../lib/tutorial'
 import type { TutorialStep } from '../../lib/tutorial'
 import { prefersReducedMotion } from '../../lib/motion'
+import { useIsDesktop } from '../../hooks/useMediaQuery'
 
 interface Rect {
   top: number
@@ -92,6 +93,7 @@ export function TutorialOverlay({ onDone }: TutorialOverlayProps) {
 
   const step       = TUTORIAL_STEPS[stepIndex]
   const totalSteps = TUTORIAL_STEPS.length
+  const isDesktop  = useIsDesktop()
   const isFirst    = stepIndex === 0
   const isLast     = stepIndex === totalSteps - 1
   const vw         = window.innerWidth
@@ -220,7 +222,7 @@ export function TutorialOverlay({ onDone }: TutorialOverlayProps) {
           }}
         >
           <div className="font-mono" style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)', letterSpacing: '0.12em', textTransform: 'uppercase' }}>
-            {stepIndex + 1} of {totalSteps}
+            {isDesktop ? `Step ${stepIndex + 1} of ${totalSteps}` : `${stepIndex + 1} of ${totalSteps}`}
           </div>
 
           <p style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-primary)', margin: '6px 0', lineHeight: 1.15, letterSpacing: '-0.02em' }}>
@@ -253,18 +255,20 @@ export function TutorialOverlay({ onDone }: TutorialOverlayProps) {
             ))}
           </div>
 
-          <div style={{ display: 'flex', gap: 10 }}>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center', justifyContent: isDesktop ? 'space-between' : undefined }}>
             <button
               type="button"
               onClick={isFirst ? finish : () => goTo(stepIndex - 1)}
-              style={{ flex: 1, minHeight: 48, borderRadius: 24, border: '1.5px solid var(--text-primary)', background: 'transparent', color: 'var(--text-primary)', fontSize: 15, cursor: 'pointer', fontWeight: 700 }}
+              style={isDesktop
+                ? { minHeight: 44, background: 'none', border: 'none', color: 'var(--text-secondary)', fontSize: 13, cursor: 'pointer', fontWeight: 700, fontFamily: 'var(--font-mono)' }
+                : { flex: 1, minHeight: 48, borderRadius: 24, border: '1.5px solid var(--text-primary)', background: 'transparent', color: 'var(--text-primary)', fontSize: 15, cursor: 'pointer', fontWeight: 700 }}
             >
               {isFirst ? 'Skip' : 'Back'}
             </button>
             <button
               type="button"
               onClick={() => isLast ? finish() : goTo(stepIndex + 1)}
-              style={{ flex: 1, minHeight: 48, borderRadius: 24, border: 'none', background: 'var(--accent)', color: 'var(--text-primary)', fontSize: 15, cursor: 'pointer', fontWeight: 700 }}
+              style={{ flex: isDesktop ? undefined : 1, width: isDesktop ? 110 : undefined, minHeight: isDesktop ? 42 : 48, borderRadius: 24, border: 'none', background: 'var(--accent)', color: 'var(--text-primary)', fontSize: 15, cursor: 'pointer', fontWeight: 700 }}
             >
               {isLast ? "Let's go" : 'Next'}
             </button>

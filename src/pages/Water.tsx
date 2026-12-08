@@ -7,6 +7,7 @@ import { Toast } from '../components/ui/Toast'
 import { EditModal } from '../components/ui/EditModal'
 import { ErrorState } from '../components/ui/ErrorState'
 import { HistoryControls, useHistoryFilter } from '../components/ui/HistoryControls'
+import { DesktopLogHeader, LogColumns } from '../components/logs/desktopLog'
 import { EditIcon, DropletIcon } from '../components/ui/Icon'
 import { supabase } from '../lib/supabase'
 import { enqueueWrite } from '../lib/offlineQueue'
@@ -294,6 +295,11 @@ export function Water() {
       <TopBar title="Water" />
       <PageWrapper>
 
+        <DesktopLogHeader title="Water" sub={`Goal ${goalOz} oz`} />
+
+        <LogColumns
+          mainFirst
+          main={<>
         <Card className="mb-3">
           <p className="font-mono" style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Today</p>
           <p style={{ fontSize: 44, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-0.02em', color: 'var(--cat-cardio)' }}>
@@ -328,6 +334,8 @@ export function Water() {
           </div>
         )}
 
+          </>}
+          side={<>
         {/* Quick add buttons */}
         <Card className="mb-4">
           <p className="card-title mb-3">Quick Add</p>
@@ -426,6 +434,9 @@ export function Water() {
             <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>Tap a quick add button to get started</p>
           </div>
         )}
+
+          </>}
+        />
 
         {/* History */}
         <div className="mt-5">

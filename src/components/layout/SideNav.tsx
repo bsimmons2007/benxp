@@ -114,7 +114,7 @@ export function SideNav() {
     <>
       {/* ── DESKTOP: persistent 64px icon strip ─────────────── */}
       <aside
-        className="hidden md:flex"
+        className="hidden md:flex desktop-side"
         style={{
           position: 'fixed', top: 0, left: 0, height: '100%', width: 64,
           zIndex: 49, flexDirection: 'column', alignItems: 'center',

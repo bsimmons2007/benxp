@@ -1,4 +1,4 @@
-import { LockupVertical } from '../brand/Wordmark'
+import { LockupVertical, Wordmark } from '../brand/Wordmark'
 import type { CSSProperties, ReactNode } from 'react'
 import { DumbbellIcon, BookIcon, DropletIcon, MoonIcon } from '../ui/Icon'
 
@@ -30,15 +30,66 @@ export function authBlur(e: React.FocusEvent<HTMLInputElement>) {
   e.target.style.boxShadow   = 'none'
 }
 
-export function AuthPage({ children, justify = 'flex-start' }: { children: ReactNode; justify?: CSSProperties['justifyContent'] }) {
+export function AuthPage({ children, justify = 'flex-start', aside }: { children: ReactNode; justify?: CSSProperties['justifyContent']; aside?: ReactNode }) {
   return (
-    <div style={{ minHeight: '100dvh', background: 'var(--surface-0)', display: 'flex', justifyContent: 'center' }}>
-      <div style={{
+    <div className={aside ? 'auth-wide' : undefined} style={{ minHeight: '100dvh', background: 'var(--surface-0)', display: 'flex', justifyContent: 'center' }}>
+      {aside && <style>{AUTH_WIDE_CSS}</style>}
+      {aside && <div className="auth-aside">{aside}</div>}
+      <div className="auth-col" style={{
         width: '100%', maxWidth: 420, boxSizing: 'border-box',
         padding: 'calc(40px + env(safe-area-inset-top)) 26px calc(32px + env(safe-area-inset-bottom))',
         display: 'flex', flexDirection: 'column', justifyContent: justify,
       }}>
         {children}
+      </div>
+    </div>
+  )
+}
+
+const AUTH_WIDE_CSS = `
+.auth-aside, .auth-desktop-only { display: none; }
+@media (min-width: 1280px) {
+  .auth-wide { align-items: center; gap: 72px; padding: 56px 70px; box-sizing: border-box; justify-content: space-between !important; }
+  .auth-wide .auth-aside { display: block; flex: 1; max-width: 720px; }
+  .auth-wide .auth-col {
+    max-width: 640px !important; flex: 1; padding: 34px 44px !important;
+    background: var(--surface-1); border: 3px solid var(--text-primary); border-radius: 28px;
+    box-shadow: 10px 10px 0 var(--accent);
+  }
+  .auth-wide .auth-mobile-only { display: none !important; }
+  .auth-wide .auth-desktop-only { display: block; }
+}
+`
+
+export function SignupLedgerAside() {
+  const rows = [
+    { t: 'Account created', n: 'Today', xp: 20, op: 1 },
+    { t: 'Log a glass of water', n: 'Next', xp: 15, op: 0.6 },
+    { t: "Log last night's sleep", n: 'Then', xp: 20, op: 0.45 },
+    { t: 'Log your first set', n: 'Whenever', xp: 15, op: 0.3 },
+  ]
+  return (
+    <div>
+      <Wordmark size={40} showPulse={false} />
+      <div className="font-mono" style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.14em', color: 'var(--text-secondary)', marginTop: 40 }}>DAY ONE</div>
+      <h2 style={{ fontSize: 80, fontWeight: 700, lineHeight: 0.92, letterSpacing: '-0.05em', margin: '6px 0 20px', color: 'var(--text-primary)' }}>
+        Your ledger<br />starts here<span style={{ color: 'var(--accent)' }}>.</span>
+      </h2>
+      <div style={{ borderTop: '3px solid var(--text-primary)' }}>
+        {rows.map(r => (
+          <div key={r.t} style={{ display: 'flex', alignItems: 'center', gap: 16, height: 74, borderBottom: '1.5px solid var(--border-default)', opacity: r.op }}>
+            <span style={{ width: 46, height: 46, borderRadius: 14, background: 'var(--accent)', flexShrink: 0 }} />
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)' }}>{r.t}</div>
+              <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)' }}>{r.n}</div>
+            </div>
+            <div style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--accent)' }}>+{r.xp}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{ marginTop: 18, display: 'flex', gap: 10 }}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', height: 36, padding: '0 14px', borderRadius: 18, background: 'color-mix(in srgb, var(--accent) 18%, var(--surface-1))', fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>Starter bonus: +50 XP</span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', height: 36, padding: '0 14px', borderRadius: 18, background: 'var(--surface-2)', fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>5 quick logs to finish</span>
       </div>
     </div>
   )

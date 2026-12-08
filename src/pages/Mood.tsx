@@ -22,6 +22,7 @@ import { HeartIcon, ZapIcon, ActivityIcon, EditIcon } from '../components/ui/Ico
 import { Chip } from '../components/logs/LogHero'
 import { MoodFaceGauge } from '../components/ui/MoodFace'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { DesktopLogHeader, LogColumns } from '../components/logs/desktopLog'
 import { EditModal } from '../components/ui/EditModal'
 import { ErrorState } from '../components/ui/ErrorState'
 import { ChartSkeleton, ChartEmptyState } from '../components/ui/Skeleton'
@@ -210,11 +211,29 @@ export function Mood() {
     stress: r.stress ?? 5,
   }))
 
+  const latestMood = recent[0] && recent[0].date === today() ? recent[0].mood : null
+  const week = recent.slice(0, 7).filter(r => r.mood != null)
+  const weekAvg = week.length ? week.reduce((sum, r) => sum + (r.mood ?? 0), 0) / week.length : null
+  const bestMood = recent.length ? Math.max(...recent.map(r => r.mood ?? 0)) : null
+
   return (
     <>
       <TopBar title="Mood" />
       <PageWrapper>
 
+        <DesktopLogHeader
+          title="Mood"
+          sub={avgMood != null ? `Avg ${avgMood.toFixed(1)} last 30 logs` : undefined}
+          stats={[
+            { label: 'Today', value: latestMood ?? '—', unit: latestMood != null ? '/10' : undefined, color: 'var(--accent)' },
+            { label: '7 day avg', value: weekAvg != null ? weekAvg.toFixed(1) : '—' },
+            { label: 'Best', value: bestMood || '—', color: 'var(--green)' },
+            { label: 'Logs', value: recent.length },
+          ]}
+        />
+
+        <LogColumns
+          side={<>
         {/* Log form */}
         <div className="mb-5">
           <div style={{ textAlign: 'center', padding: '8px 18px 0' }}>
@@ -278,6 +297,8 @@ export function Mood() {
           </div>
         </div>
 
+          </>}
+          main={<>
         {/* Stat summary */}
         {recent.length > 0 && (
           <div className="grid grid-cols-3 gap-2 mb-5">
@@ -425,6 +446,9 @@ export function Mood() {
             </div>
           </Card>
         )}
+
+          </>}
+        />
 
         {toast && <Toast message={toast} onUndo={toastUndo} onDone={() => { setToast(null); setToastUndo(undefined) }} />}
       </PageWrapper>

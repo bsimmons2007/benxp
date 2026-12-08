@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { usePanelForced } from './panelContext'
 import { ShieldIcon, ChevronRightIcon } from '../ui/Icon'
 import { supabase } from '../../lib/supabase'
 import { Toggle } from './SettingsParts'
@@ -6,7 +7,9 @@ import { FollowLists } from './FollowLists'
 import { LedgerCard, CardHead, Row, MONO_LABEL } from './ledgerParts'
 
 export function PrivacyCard() {
-  const [privacyOpen, setPrivacyOpen]  = useState(false)
+  const forced = usePanelForced()
+  const [privacyLocal, setPrivacyOpen]  = useState(false)
+  const privacyOpen = forced || privacyLocal
   const [isOnLeaderboard, setIsOnLeaderboard] = useState<boolean | null>(null)
 
   async function toggleLeaderboard() {
@@ -20,8 +23,8 @@ export function PrivacyCard() {
     setIsOnLeaderboard(next)
   }
 
-  async function handleOpen() {
-    if (!privacyOpen && isOnLeaderboard === null) {
+  async function loadPublic() {
+    if (isOnLeaderboard === null) {
       const { data: { user } } = await supabase.auth.getUser()
       if (user) {
         const { data } = await supabase
@@ -32,8 +35,14 @@ export function PrivacyCard() {
         setIsOnLeaderboard(data?.is_public ?? false)
       }
     }
+  }
+
+  async function handleOpen() {
+    if (!privacyOpen) await loadPublic()
     setPrivacyOpen(o => !o)
   }
+
+  useEffect(() => { if (forced) void loadPublic() }, [forced]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <LedgerCard id="set-privacy">

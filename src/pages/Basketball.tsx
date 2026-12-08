@@ -413,8 +413,12 @@ export function Basketball() {
     <>
       <TopBar title="Basketball" back backTo="/hobbies" />
       <PageWrapper>
+        <div className="xl:grid xl:items-start xl:gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div className="xl:col-start-2 xl:row-start-1 xl:sticky xl:top-6 min-w-0">
         <LogBasketballPanel onLogged={load} />
 
+        </div>
+        <div className="xl:col-start-1 xl:row-start-1 min-w-0">
         {loading && (
           <p style={{ textAlign: 'center', color: 'var(--text-muted)', padding: 40 }}>Loading…</p>
         )}
@@ -582,6 +586,8 @@ export function Basketball() {
             {editing && <EditBbModal session={editing} onClose={() => setEditing(null)} onSaved={load} />}
           </>
         )}
+        </div>
+        </div>
       </PageWrapper>
     </>
   )

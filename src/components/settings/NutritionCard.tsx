@@ -1,9 +1,12 @@
 import { useState } from 'react'
+import { usePanelForced } from './panelContext'
 import { getNutritionProfile, setNutritionProfile, ACTIVITY_LABELS, type ActivityLevel } from '../../lib/nutrition'
 import { LedgerCard, CardHead, Row, SegButton, MONO_LABEL, FIELD_STYLE } from './ledgerParts'
 
 export function NutritionCard() {
-  const [nutritionOpen, setNutritionOpen] = useState(false)
+  const forced = usePanelForced()
+  const [nutritionOpenLocal, setNutritionOpen] = useState(false)
+  const nutritionOpen = forced || nutritionOpenLocal
   const [nutrition, setNutritionState] = useState(getNutritionProfile)
 
 function patchNutrition(patch: Partial<ReturnType<typeof getNutritionProfile>>) {

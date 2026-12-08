@@ -17,6 +17,7 @@ const SEG = {
 const ICON = {
   sleep: '<path d="M20 14.5A8 8 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/>',
   water: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+  move: '<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>',
   mood: '<circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9.5h.01M15 9.5h.01"/>',
 }
 let open = null
@@ -39,13 +40,9 @@ function chips(items, attr) {
   return items.map(v => `<button class="chip" ${attr}="${v.v}">${v.t}</button>`).join('')
 }
 
-function tile(kind, label, attr) {
-  return `<button class="tile ${kind}" ${attr}><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">${ICON[kind]}</svg><span>${label}</span></button>`
-}
-
 function render() {
   if (!session) {
-    app.innerHTML = `<h1 class="wordmark">You<span>XP</span></h1><p class="muted">Sign in with your YouXP email and password. Signed up with Google or Apple? Set a password in YouXP Settings first.</p>
+    app.innerHTML = `<h1 class="wordmark">you<span>xp</span></h1><p class="muted">Sign in with your YouXP email and password. Signed up with Google or Apple? Set a password in YouXP Settings first.</p>
       <form id="login"><input id="email" type="email" placeholder="Email" autocomplete="username" required />
       <input id="pw" type="password" placeholder="Password" autocomplete="current-password" required />
       <button class="primary" type="submit">Sign in</button><div class="err" id="err"></div></form>`
@@ -63,34 +60,32 @@ function render() {
   if (!ring) { app.innerHTML = '<p class="muted">Loading...</p>'; return }
 
   const t = ring.today
-  const rows = ring.segments.map(s => {
-    const done = t[s] >= 1
-    const detail = s === 'sleep' ? (t.sleepHours != null ? `${t.sleepHours}h` : '') : s === 'water' ? `${t.waterOz}/${ring.goal}oz` : ''
-    const right = done ? '<span class="ok">DONE</span>' : s === 'move'
-      ? `<a href="${APP_URL}/lifting" target="_blank">Log a workout</a>` : `<span class="val">${detail || 'not yet'}</span>`
-    return `<div class="seg"><b>${SEG[s].label}</b>${right}</div>`
-  }).join('')
+  const BADGE = { sleep: 'var(--sleep)', water: 'var(--water)', mood: 'var(--mood)', move: 'var(--accent)' }
+  const rowDefs = [
+    { k: 'sleep', label: 'Sleep', sub: t.sleepHours != null ? `${t.sleepHours}h logged` : '', btn: 'Log', attr: 'data-open="sleep"', done: ring.segments.includes('sleep') && t.sleep >= 1 },
+    { k: 'water', label: 'Water', sub: `${t.waterOz}/${ring.goal}oz`, btn: '+8 oz', attr: 'data-water="8"', done: ring.segments.includes('water') && t.water >= 1 },
+    { k: 'mood', label: 'Mood', sub: '', btn: 'Log', attr: 'data-open="mood"', done: false },
+  ]
+  const pickerFor = k => k === 'sleep' && open === 'sleep'
+    ? `<div class="picker">${chips([6, 7, 8, 9].map(h => ({ v: h, t: `${h}h` })), 'data-sleep')}</div>`
+    : k === 'mood' && open === 'mood'
+    ? `<div class="picker mood">${chips(Array.from({ length: 10 }, (_, i) => ({ v: i + 1, t: i + 1 })), 'data-mood')}</div>`
+    : ''
+  const rows = rowDefs.map(r => `<div class="row"><div class="row-main"><span class="badge" style="background:${BADGE[r.k]}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">${ICON[r.k]}</svg></span>
+      <div class="row-text"><b>${r.label}</b>${r.sub ? `<span class="muted">${r.sub}</span>` : ''}</div>
+      <button class="pill" ${r.attr}>${r.done && r.k !== 'water' ? 'Done' : r.btn}</button></div>${pickerFor(r.k)}</div>`).join('')
+  const moveRow = ring.segments.includes('move')
+    ? `<div class="row"><div class="row-main"><span class="badge" style="background:${BADGE.move}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">${ICON.move}</svg></span><div class="row-text"><b>Move</b></div>${t.move >= 1 ? '<span class="ok">DONE</span>' : `<a class="pill" href="${APP_URL}/lifting" target="_blank">Workout</a>`}</div></div>` : ''
 
   const xpBlock = xp ? `<div class="xp-top"><b>Lv ${xp.level} <span class="xp-title">${xp.title}</span></b><span class="muted">${xp.total.toLocaleString()} XP</span></div>
       <div class="xp-bar"><div style="width:${Math.max(0, Math.min(100, xp.progress * 100))}%"></div></div>
       <div class="muted xp-next">${xp.into.toLocaleString()} / ${xp.span.toLocaleString()} to Lv ${xp.level + 1}</div>` : ''
 
-  const picker = open === 'sleep'
-    ? `<div class="picker">${chips([6, 7, 8, 9].map(h => ({ v: h, t: `${h}h` })), 'data-sleep')}</div>`
-    : open === 'mood'
-    ? `<div class="picker mood">${chips(Array.from({ length: 10 }, (_, i) => ({ v: i + 1, t: i + 1 })), 'data-mood')}</div>`
-    : open === 'water'
-    ? `<div class="picker">${chips([8, 16, 24].map(o => ({ v: o, t: `+${o}oz` })), 'data-water')}</div>`
-    : ''
-
   app.innerHTML = `
-    <h1 class="wordmark">You<span>XP</span></h1>
-    <div class="ring">${ringSvg()}
-      <div><div class="big">${ring.closed ? 'Day closed' : `${ring.done} of ${ring.segments.length}`}</div>
-      <div class="muted">Ring streak ${ring.streak} ${ring.streak === 1 ? 'day' : 'days'}</div></div></div>
-    <div class="tiles">${tile('sleep', 'Sleep', 'data-open="sleep"')}${tile('water', '+8 oz', 'data-water="8"')}${tile('mood', 'Mood', 'data-open="mood"')}</div>
-    ${picker}
-    <div class="card"><div class="eyebrow">TODAY</div>${rows}</div>
+    <h1 class="wordmark">you<span>xp</span></h1>
+    <div class="card"><div class="today"><div><b class="today-t">Today</b>
+      <div class="muted">${ring.closed ? 'Day closed' : `${ring.done} of ${ring.segments.length} closed`}${ring.streak ? ` / Ring streak ${ring.streak}` : ''}</div></div>${ringSvg()}</div></div>
+    <div class="card rows">${rows}${moveRow}</div>
     ${xpBlock}
     <div class="bar"><a href="${APP_URL}" target="_blank">Open YouXP</a><button class="link" id="out">Sign out</button></div>`
 

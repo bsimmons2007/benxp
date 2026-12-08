@@ -20,6 +20,7 @@ import { playGoalComplete } from '../lib/sounds'
 import type { Book, ToRead } from '../types'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { FirstUseTip } from '../components/ui/EmptyState'
+import { DesktopLogHeader, PhoneOnly, LogColumns } from '../components/logs/desktopLog'
 import { HistoryControls, useHistoryFilter } from '../components/ui/HistoryControls'
 
 // ── Types ────────────────────────────────────────────────────
@@ -784,6 +785,18 @@ export function Books() {
       <TopBar title="Books" />
       <PageWrapper>
 
+        <DesktopLogHeader
+          title="Books"
+          sub={`${finished.length} finished`}
+          stats={[
+            { label: 'Finished', value: finished.length, color: 'var(--chart-alt)' },
+            { label: 'Reading', value: reading.length },
+            { label: 'Avg rating', value: avgRating ? avgRating.toFixed(1) : '—' },
+            { label: 'Pages', value: totalPages.toLocaleString() },
+          ]}
+        />
+
+        <PhoneOnly>
         <div className="mb-5">
           <p style={{ fontSize: 56, fontWeight: 700, lineHeight: 0.95, letterSpacing: '-0.04em' }}>
             {finished.length}<span style={{ color: 'var(--chart-alt)' }}> {finished.length === 1 ? 'book' : 'books'}</span>
@@ -795,7 +808,10 @@ export function Books() {
             {avgRating ? `${avgRating.toFixed(1)} avg rating / ` : ''}{totalPages.toLocaleString()} pages
           </p>
         </div>
+        </PhoneOnly>
 
+        <LogColumns
+          side={<>
         {/* Genre breakdown */}
         {genreBreakdown.length > 1 && (
           <Card className="mb-5">
@@ -861,6 +877,8 @@ export function Books() {
           </div>
         )}
 
+          </>}
+          main={<>
         {/* Error / empty state */}
         {loadError && allBooks.length === 0 && (
           <ErrorState
@@ -972,6 +990,8 @@ export function Books() {
         )}
 
         <ToReadSection />
+          </>}
+        />
       </PageWrapper>
     </>
   )

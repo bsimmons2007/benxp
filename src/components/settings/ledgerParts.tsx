@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { Chevron } from './SettingsParts'
+import { usePanelForced } from './panelContext'
 
 export const MONO_LABEL: CSSProperties = {
   fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--text-secondary)',
@@ -12,12 +13,13 @@ export const FIELD_STYLE: CSSProperties = {
 }
 
 export function LedgerCard({ id, children }: { id?: string; children: ReactNode }) {
+  const forced = usePanelForced()
   return (
     <div
       id={id}
       style={{
         background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18,
-        padding: '0 16px', marginBottom: 8, boxSizing: 'border-box',
+        padding: forced ? '4px 20px' : '0 16px', marginBottom: forced ? 14 : 8, boxSizing: 'border-box',
         ...(id ? { scrollMarginTop: 84 } : null),
       }}
     >
@@ -29,6 +31,8 @@ export function LedgerCard({ id, children }: { id?: string; children: ReactNode 
 export function CardHead({ title, sub, open, onClick, last = true }: {
   title: string; sub?: string; open?: boolean; onClick?: () => void; last?: boolean
 }) {
+  const forced = usePanelForced()
+  if (forced) return null
   const body = (
     <>
       <span style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>

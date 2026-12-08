@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import './overlays/desktopOverlays.css'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useStore } from '../store/useStore'
@@ -681,6 +682,7 @@ export function QuickLogSheet({ open, onClose, initialActivity }: {
       <div
         ref={scrimRef}
         onClick={handleScrim}
+        className="dx-scrim"
         style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'var(--overlay)' }}
       />
       <div
@@ -688,7 +690,7 @@ export function QuickLogSheet({ open, onClose, initialActivity }: {
         role="dialog"
         aria-modal="true"
         aria-label="Quick log"
-        className="quicklog-sheet"
+        className="quicklog-sheet dx-sheet"
         style={{
           position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 301,
           background: 'var(--surface-0)',
@@ -702,6 +704,7 @@ export function QuickLogSheet({ open, onClose, initialActivity }: {
       >
         {/* Drag handle */}
         <div
+          className="dx-handle"
           onTouchStart={e => { dragStartY.current = e.touches[0].clientY }}
           onTouchEnd={e => {
             if (dragStartY.current != null && e.changedTouches[0].clientY - dragStartY.current > 60) onClose()
@@ -745,7 +748,8 @@ export function QuickLogSheet({ open, onClose, initialActivity }: {
                   type="button"
                   onClick={() => handleTile(a)}
                   aria-label={a.kind === 'link' ? `Open ${a.label} page` : `Log ${a.label}`}
-                  style={{
+                  className="dx-tile"
+                  style={{ ['--tile' as string]: a.color,
                     display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6,
                     padding: '14px 4px', borderRadius: 16, cursor: 'pointer', minHeight: 76, justifyContent: 'center',
                     background: 'var(--surface-1)', border: '1px solid var(--border-default)',

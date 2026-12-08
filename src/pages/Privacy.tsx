@@ -1,3 +1,7 @@
+import { useNavigate } from 'react-router-dom'
+import { LegalSummary, LEGAL_TINTS } from '../components/legal/LegalSummary'
+import '../components/overlays/desktopPages.css'
+import { ShieldIcon, TrophyIcon, BellIcon, TargetIcon, SearchIcon, CheckIcon } from '../components/ui/Icon'
 import { PageWrapper } from '../components/layout/PageWrapper'
 import { TopBar } from '../components/layout/TopBar'
 import { usePageTitle } from '../hooks/usePageTitle'
@@ -29,12 +33,31 @@ function Section({ title, children, accent }: { title: string; children: React.R
 }
 
 export function Privacy() {
+  const navigate = useNavigate()
   usePageTitle('Privacy Policy')
 
   return (
     <>
       <TopBar title="Privacy Policy" back />
       <PageWrapper>
+
+        <LegalSummary
+          word="Privacy"
+          bg="var(--gold)"
+          updated="Updated Dec 2026"
+          closing="The short version: private by default, you control the rest."
+          onContact={() => navigate('/settings')}
+          cards={[
+            { icon: <SearchIcon size={22} />, title: 'What we collect', body: 'Your email, the activity you choose to log, your preferences, and the device details needed to send push notifications if you turn them on.', tint: LEGAL_TINTS[1] },
+            { icon: <TargetIcon size={22} />, title: 'How we use it', body: 'To show your stats, levels and streaks, to sync across your devices, and to send the reminders you enable. Nothing is shown to other people unless you opt in.', tint: LEGAL_TINTS[0] },
+            { icon: <TrophyIcon size={22} />, title: 'What others can see', body: 'Only if you join the leaderboard: your name, level, XP and rank. Your logs are never shown to anyone else. You can hide yourself in Settings, Privacy.', tint: LEGAL_TINTS[2] },
+            { icon: <ShieldIcon size={22} />, title: 'Where it lives', body: 'Your data is stored with our database provider and protected by per-account access rules. Sign in sessions can be revoked by signing out or deleting the account.', tint: LEGAL_TINTS[3] },
+            { icon: <CheckIcon size={22} />, title: 'Your controls', body: 'Export everything as CSV, turn notifications off, block people, hide from the leaderboard, or delete your account and all logs.', tint: LEGAL_TINTS[4] },
+            { icon: <BellIcon size={22} />, title: 'Contact', body: 'Questions about privacy can be sent from the Settings page.', tint: LEGAL_TINTS[5] },
+          ]}
+        />
+
+        <p style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)', marginBottom: 6 }}>Full text</p>
 
         {/* Hero */}
         <div style={{ padding: '6px 2px 14px' }}>

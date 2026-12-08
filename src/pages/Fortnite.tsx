@@ -24,6 +24,7 @@ import { TrophyIcon, StarIcon, ZapIcon, GamepadIcon } from '../components/ui/Ico
 import { usePageTitle } from '../hooks/usePageTitle'
 import { Stepper, StatBand, LedgerList, LedgerRow, ShowMore } from '../components/sports/ledgerKit'
 import { Chip } from '../components/logs/LogHero'
+import { DesktopLogHeader, LogColumns } from '../components/logs/desktopLog'
 
 // ── Shared constants ───────────────────────────────────────────────
 
@@ -81,7 +82,7 @@ function buildCumulativeWins(games: FortniteGame[]) {
 // ── Stat mini-cards ────────────────────────────────────────────────
 
 function StatCards({ items, accent }: { items: { label: string; value: string | number }[]; accent: string }) {
-  return <StatBand stats={items.map((it, i) => ({ ...it, color: i === 0 ? accent : undefined }))} size={32} />
+  return <div className="xl:hidden"><StatBand stats={items.map((it, i) => ({ ...it, color: i === 0 ? accent : undefined }))} size={32} /></div>
 }
 
 // ── Charts block ───────────────────────────────────────────────────
@@ -548,7 +549,9 @@ function NormalTab({ games, onLogged, onEdit }: { games: FortniteGame[]; onLogge
         </div>
       )}
 
-      <LogNormalPanel onLogged={onLogged} />
+      <LogColumns
+        side={<LogNormalPanel onLogged={onLogged} />}
+        main={<>
       <FnCharts games={games} accent={ACCENT_NORMAL} gradId="fn-normal" />
 
       {/* History */}
@@ -576,6 +579,8 @@ function NormalTab({ games, onLogged, onEdit }: { games: FortniteGame[]; onLogge
         </LedgerList>
       )}
       {games.length > visible && <ShowMore left={games.length - visible} onClick={() => setVisible(v => v + 20)} />}
+        </>}
+      />
 
       {games.length === 0 && (
         <EmptyState
@@ -611,7 +616,9 @@ function BlitzTab({ games, onLogged, onEdit }: { games: FortniteGame[]; onLogged
         { label: 'Avg Kills',  value: games.length ? avgKills : '—' },
       ]} />
 
-      <LogBlitzPanel onLogged={onLogged} />
+      <LogColumns
+        side={<LogBlitzPanel onLogged={onLogged} />}
+        main={<>
       <FnCharts games={games} accent={ACCENT_BLITZ} gradId="fn-blitz" />
 
       {/* History */}
@@ -633,6 +640,8 @@ function BlitzTab({ games, onLogged, onEdit }: { games: FortniteGame[]; onLogged
         </LedgerList>
       )}
       {games.length > visible && <ShowMore left={games.length - visible} onClick={() => setVisible(v => v + 20)} />}
+        </>}
+      />
 
       {games.length === 0 && (
         <EmptyState
@@ -667,10 +676,33 @@ export function Fortnite() {
   const normalGames = games.filter(g => !isBlitzMode(g.mode))
   const blitzGames  = games.filter(g =>  isBlitzMode(g.mode))
 
+  const tabGames = tab === 'normal' ? normalGames : blitzGames
+  const tabWins = tabGames.filter(g => g.win).length
+  const tabKills = tabGames.reduce((sum, g) => sum + g.kills, 0)
+  const bestStreak = (() => {
+    let best = 0, run = 0
+    for (const g of [...tabGames].sort((a, b) => a.date.localeCompare(b.date))) {
+      run = g.win ? run + 1 : 0
+      if (run > best) best = run
+    }
+    return best
+  })()
+
   return (
     <>
       <TopBar title="Fortnite" back backTo="/hobbies" />
       <PageWrapper>
+
+        <DesktopLogHeader
+          title="Fortnite"
+          sub={`${tabWins} ${tab === 'blitz' ? 'blitz ' : ''}${tabWins === 1 ? 'win' : 'wins'}`}
+          stats={[
+            { label: 'Wins', value: tabWins, color: tab === 'normal' ? ACCENT_NORMAL : ACCENT_BLITZ },
+            { label: 'Win rate', value: tabGames.length ? Math.round((tabWins / tabGames.length) * 100) : '—', unit: tabGames.length ? '%' : undefined },
+            { label: 'Kills', value: tabKills.toLocaleString() },
+            { label: 'Best streak', value: bestStreak },
+          ]}
+        />
 
         {/* Tab switcher */}
         <div className="flex gap-1 mb-5 p-1 rounded-xl" style={{ background: 'var(--input-bg)', border: '1px solid var(--border-faint)' }}>

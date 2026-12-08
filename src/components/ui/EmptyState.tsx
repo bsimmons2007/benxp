@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import '../overlays/desktopOverlays.css'
 import type { ReactNode } from 'react'
 import { LightbulbIcon, CloseIcon } from './Icon'
 
@@ -13,7 +14,7 @@ interface EmptyStateProps {
 export function EmptyState({ icon, title, sub, action, dashed = true }: EmptyStateProps) {
   return (
     <div
-      className="flex flex-col items-center justify-center text-center py-10 px-6 fade-in"
+      className="dx-empty flex flex-col items-center justify-center text-center py-10 px-6 fade-in"
       style={dashed ? {
         border: '1.5px dashed var(--border)',
         borderRadius: 14,
@@ -30,14 +31,14 @@ export function EmptyState({ icon, title, sub, action, dashed = true }: EmptySta
       </div>
 
       <p
-        className="font-bold mb-2"
+        className="dx-empty-title font-bold mb-2"
         style={{ color: 'var(--text-secondary)', fontSize: 15, letterSpacing: '0.04em' }}
       >
         {title}
       </p>
 
       <p
-        className="text-sm"
+        className="dx-empty-sub text-sm"
         style={{ color: 'var(--text-muted)', maxWidth: 230, lineHeight: 1.6 }}
       >
         {sub}

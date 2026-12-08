@@ -42,6 +42,7 @@ export function MilestoneOverlay({ milestone, liftName, onDismiss }: Props) {
         aria-modal="true"
         aria-label="Strength milestone reached"
         onClick={dismiss}
+        className="dx-ovl"
         style={{
           outline: 'none',
           position: 'fixed', inset: 0, zIndex: 'var(--z-modal)',
@@ -52,6 +53,7 @@ export function MilestoneOverlay({ milestone, liftName, onDismiss }: Props) {
           opacity: visible ? 1 : 0,
         }}
       >
+        <div className="dx-ovl-card" style={{ textAlign: 'center' }}>
         <p className="font-mono" style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.2em', color: 'var(--text-secondary)' }}>
           MILESTONE
         </p>
@@ -72,7 +74,7 @@ export function MilestoneOverlay({ milestone, liftName, onDismiss }: Props) {
           {liftName}. {milestone.desc}
         </p>
 
-        <div style={{ position: 'absolute', left: 24, right: 24, bottom: 'calc(48px + env(safe-area-inset-bottom))', maxWidth: 420, margin: '0 auto' }}>
+        <div className="dx-cta" style={{ position: 'absolute', left: 24, right: 24, bottom: 'calc(48px + env(safe-area-inset-bottom))', maxWidth: 420, margin: '0 auto' }}>
           <button
             type="button"
             onClick={e => { e.stopPropagation(); dismiss() }}
@@ -84,6 +86,7 @@ export function MilestoneOverlay({ milestone, liftName, onDismiss }: Props) {
           >
             Hell yes
           </button>
+        </div>
         </div>
       </div>
     </>

@@ -6,7 +6,7 @@ import { useStore } from '../store/useStore'
 import { logAuditEvent } from '../lib/audit'
 import { CheckIcon } from '../components/ui/Icon'
 import {
-  AuthPage, AuthWordmark, AuthLabel, AuthError, HeroTiles, PrimaryPill, OutlinePill,
+  AuthPage, SignupLedgerAside, AuthWordmark, AuthLabel, AuthError, HeroTiles, PrimaryPill, OutlinePill,
   AUTH_INPUT, authFocus, authBlur, INK_ON_ACCENT,
 } from '../components/auth/AuthKit'
 
@@ -194,14 +194,21 @@ export function Login() {
   const errText = errors.password?.message ?? error
 
   return (
-    <AuthPage>
-      <div style={{ padding: '0 0 0' }}>
+    <AuthPage aside={mode === 'signup' ? <SignupLedgerAside /> : undefined}>
+      <div className={mode === 'signup' ? 'auth-mobile-only' : undefined} style={{ padding: '0 0 0' }}>
         <AuthWordmark />
         <HeroTiles />
         <h1 style={{ fontSize: 28, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-0.03em', margin: '18px 0 0', color: 'var(--text-primary)' }}>
           {mode === 'login' ? 'Everything you do earns XP.' : 'Pick what you want to level up.'}
         </h1>
       </div>
+
+      {mode === 'signup' && (
+        <div className="auth-desktop-only">
+          <h1 style={{ fontSize: 40, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-0.03em', margin: 0, color: 'var(--text-primary)' }}>Create your account</h1>
+          <p style={{ fontSize: 16, fontWeight: 500, color: 'var(--text-secondary)', margin: '8px 0 4px' }}>Free. Takes a minute.</p>
+        </div>
+      )}
 
       {resetMsg && (
         <div role="status" style={{

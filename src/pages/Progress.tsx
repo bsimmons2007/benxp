@@ -34,7 +34,7 @@ export function Progress() {
       <TopBar title="Stats" />
       <PageWrapper>
 
-        <div role="tablist" className="flex gap-1.5 mb-4" style={{ overflowX: 'auto', scrollbarWidth: 'none' }}>
+        <div role="tablist" className="flex gap-1.5 mb-4 xl:flex-wrap" style={{ overflowX: 'auto', scrollbarWidth: 'none' }}>
           {TABS.map(t => {
             const on = tab === t.id
             return (
@@ -57,6 +57,7 @@ export function Progress() {
           })}
         </div>
 
+        <div className="xl:max-w-[1100px]">
         <Suspense fallback={null}>
           {tab === 'overview' && <StatsOverview />}
           {tab === 'week'    && <WeeklyContent />}
@@ -65,6 +66,7 @@ export function Progress() {
           {tab === 'history' && <XPHistoryContent />}
           {tab === 'prs'     && <PRFeedContent />}
         </Suspense>
+        </div>
 
       </PageWrapper>
     </>

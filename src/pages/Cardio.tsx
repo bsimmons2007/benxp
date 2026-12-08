@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form'
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine, CartesianGrid } from 'recharts'
 import { TopBar } from '../components/layout/TopBar'
 import { LogHero } from '../components/logs/LogHero'
+import { DesktopLogHeader, PhoneOnly, LogColumns } from '../components/logs/desktopLog'
 import { PageWrapper } from '../components/layout/PageWrapper'
 import { Card } from '../components/ui/Card'
 import { DetailsToggle } from '../components/ui/DetailsToggle'
@@ -403,6 +404,15 @@ export function Cardio() {
   const weekMiles = sessions.filter(s => s.date >= weekStart).reduce((sum, s) => sum + s.distance, 0)
   const mostMilesWeek = Object.values(weekTotals).length ? Math.max(...Object.values(weekTotals)) : null
 
+  const monthPrefix = localDateStr(new Date()).slice(0, 7)
+  const monthSessions = sessions.filter(s => s.date.startsWith(monthPrefix))
+  const monthMiles = monthSessions.reduce((sum, s) => sum + s.distance, 0)
+  const monthRuns = monthSessions.filter(s => s.activity === 'run')
+  const pacedRuns = monthRuns.filter(s => s.duration_mins && s.distance)
+  const paceMiles = pacedRuns.reduce((sum, s) => sum + s.distance, 0)
+  const avgPace = paceMiles ? pacedRuns.reduce((sum, s) => sum + (s.duration_mins ?? 0), 0) / paceMiles : 0
+  const avgPaceStr = avgPace ? `${Math.floor(avgPace)}:${String(Math.round((avgPace % 1) * 60) % 60).padStart(2, '0')}` : '—'
+
   return (
     <>
       <TopBar title="Cardio" />
@@ -417,6 +427,18 @@ export function Cardio() {
           />
         )}
 
+        <DesktopLogHeader
+          title="Cardio"
+          sub={`This month: ${monthMiles.toFixed(0)} miles`}
+          stats={[
+            { label: 'Miles', value: monthMiles.toFixed(0), unit: 'mi', color: 'var(--cat-cardio)' },
+            { label: 'Runs', value: monthRuns.length },
+            { label: 'Pace', value: avgPaceStr, unit: avgPace ? '/mi' : undefined },
+            { label: 'Longest', value: longestRun !== null ? longestRun.toFixed(1) : '—', unit: longestRun !== null ? 'mi' : undefined },
+          ]}
+        />
+
+        <PhoneOnly>
         <LogHero color="var(--cat-cardio)" label="Cardio / all time" value={totalMiles.toFixed(1)} unit="mi">
           <div className="grid grid-cols-2 gap-2" style={{ marginTop: 16 }}>
             {[
@@ -435,7 +457,10 @@ export function Cardio() {
           <div className="font-mono" style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>This week</div>
           <div className="font-mono" style={{ fontSize: 26, fontWeight: 700 }}>{weekMiles.toFixed(1)} mi</div>
         </div>
+        </PhoneOnly>
 
+        <LogColumns
+          side={<>
         {/* Cardio streak */}
         {!streak.loading && (streak.cardioCurrent > 0 || streak.cardioLongest > 0) && (
           <Card className="flex items-center justify-between mb-4" style={{ padding: '12px 16px' }}>
@@ -487,7 +512,8 @@ export function Cardio() {
         )}
 
         <LogCardioPanel onLogged={load} />
-
+          </>}
+          main={<>
         {/* Activity filter tabs */}
         <div className="flex gap-2 mb-4 overflow-x-auto pb-1">
           {(['all', ...ACTIVITIES.map(a => a.key)] as const).map(k => (
@@ -628,6 +654,9 @@ export function Cardio() {
             {sessions.length === 0 ? 'No sessions yet.' : 'No sessions for this activity.'}
           </p>
         )}
+
+          </>}
+        />
 
         {editing && <EditSessionModal session={editing} onClose={() => setEditing(null)} onSaved={load} />}
       </PageWrapper>

@@ -24,6 +24,7 @@ import { MoonIcon, CheckIcon, EditIcon, CloseIcon } from '../components/ui/Icon'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { ChartSkeleton, ChartEmptyState } from '../components/ui/Skeleton'
 import { HistoryControls, useHistoryFilter } from '../components/ui/HistoryControls'
+import { DesktopLogHeader, PhoneOnly, LogColumns } from '../components/logs/desktopLog'
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -829,6 +830,18 @@ export function Sleep() {
           />
         )}
 
+        <DesktopLogHeader
+          title="Sleep"
+          sub={weekAvg ? `Avg ${weekAvg.toFixed(1)} h this week` : undefined}
+          stats={[
+            { label: 'Last night', value: lastNight ? `${Math.floor(lastNight)}h ${Math.round((lastNight % 1) * 60)}m` : '—', color: 'var(--cat-sleep)' },
+            { label: '7 day avg', value: weekAvg ? weekAvg.toFixed(1) : '—', unit: 'h' },
+            { label: 'Best', value: best ? best.toFixed(1) : '—', unit: 'h', color: 'var(--green)' },
+            { label: 'Logs', value: nightLogs.length },
+          ]}
+        />
+
+        <PhoneOnly>
         <LogHero
           color="var(--cat-sleep)"
           label="Sleep"
@@ -867,6 +880,10 @@ export function Sleep() {
           <span>7 DAY AVERAGE</span>
           <span>{weekAvg ? weekAvg.toFixed(1) : '—'} h</span>
         </div>
+        </PhoneOnly>
+
+        <LogColumns
+          side={<>
 
         {/* Sleep debt */}
         <SleepDebtCard logs={logs} />
@@ -887,6 +904,8 @@ export function Sleep() {
           <div style={{ flex: 1, height: 1, background: 'var(--border-subtle)' }} />
         </div>
         <LogNapPanel onLogged={load} />
+          </>}
+          main={<>
 
         {/* Hours slept trend */}
         {chartLoading && <ChartSkeleton height={160} title="Hours Slept" />}
@@ -1047,6 +1066,9 @@ export function Sleep() {
           <EmptyState icon={<MoonIcon size={64} color="var(--text-muted)" />} title="No sleep logged"
             sub="Start tracking your sleep to unlock trends, weekly averages, and quality scores." />
         )}
+
+          </>}
+        />
 
         {editing && <EditSleepModal entry={editing} onClose={() => setEditing(null)} onSaved={load} />}
       </PageWrapper>

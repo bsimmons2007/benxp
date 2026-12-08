@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { TopBar } from '../components/layout/TopBar'
 import { PageWrapper } from '../components/layout/PageWrapper'
 import { Card } from '../components/ui/Card'
@@ -350,14 +351,14 @@ export function Leaderboard() {
                       <span style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--color-ink)', color: 'var(--color-paper)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, flexShrink: 0 }}>
                         {(p.display_name || '?').charAt(0).toUpperCase()}
                       </span>
-                      <div className="flex-1 min-w-0">
+                      <Link to={`/u/${p.user_id}`} className="flex-1 min-w-0" style={{ display: 'block', minHeight: 44, paddingTop: 6 }}>
                         <p className="truncate" style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>
                           {p.display_name}
                           <span className="font-mono" style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-secondary)', marginLeft: 6 }}>Lv {p.level}</span>
                           {isMe && <span className="font-mono" style={{ marginLeft: 6, fontSize: 10, background: 'var(--accent)', color: 'var(--color-ink)', padding: '1px 5px', borderRadius: 6 }}>YOU</span>}
                         </p>
                         <p className="font-mono truncate" style={{ fontSize: 10, color: 'var(--text-tertiary)' }}>{getLevelTitle(p.level)}</p>
-                      </div>
+                      </Link>
                       <p className="font-mono shrink-0" style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>
                         {p.total_xp.toLocaleString()}
                       </p>

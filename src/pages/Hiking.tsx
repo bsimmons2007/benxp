@@ -2,6 +2,7 @@
 import { useForm } from 'react-hook-form'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
 import { TopBar } from '../components/layout/TopBar'
+import { DesktopLogHeader, PhoneOnly, LogColumns } from '../components/logs/desktopLog'
 import { PageWrapper } from '../components/layout/PageWrapper'
 import { Input } from '../components/ui/Input'
 import { Button } from '../components/ui/Button'
@@ -232,6 +233,18 @@ export function Hiking() {
       <TopBar title="Hiking" back backTo="/hobbies" />
       <PageWrapper>
 
+        <DesktopLogHeader
+          title="Hiking"
+          sub={`${sessions.length} ${sessions.length === 1 ? 'hike' : 'hikes'} logged`}
+          stats={[
+            { label: 'Miles', value: totalMiles > 0 ? totalMiles.toFixed(1) : '—', unit: totalMiles > 0 ? 'mi' : undefined, color: 'var(--green)' },
+            { label: 'Elevation', value: totalElev > 0 ? totalElev.toLocaleString() : '—', unit: totalElev > 0 ? 'ft' : undefined },
+            { label: 'Hikes', value: sessions.length },
+            { label: 'Longest', value: longestHike !== null ? longestHike.toFixed(1) : '—', unit: longestHike !== null ? 'mi' : undefined },
+          ]}
+        />
+
+        <PhoneOnly>
         <LedgerCard style={{ marginBottom: 16 }}>
           <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
             <BigStat label="Hikes" value={sessions.length || '—'} size={32} />
@@ -244,8 +257,11 @@ export function Hiking() {
             </div>
           )}
         </LedgerCard>
+        </PhoneOnly>
 
-        <LogHikingPanel onLogged={load} />
+        <LogColumns
+          side={<LogHikingPanel onLogged={load} />}
+          main={<>
 
         {/* Monthly miles chart */}
         {sessions.length > 0 && (
@@ -306,6 +322,9 @@ export function Hiking() {
             sub="Log Camelback, South Mountain, or any trail to start tracking your elevation and miles."
           />
         )}
+
+          </>}
+        />
 
         {editing && <EditHikingModal session={editing} onClose={() => setEditing(null)} onSaved={load} />}
       </PageWrapper>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import '../overlays/desktopOverlays.css'
 import { playXPGain, playPR } from '../../lib/sounds'
 import { XPCoins } from './XPCoins'
 import { PlusIcon, TrophyIcon } from './Icon'
@@ -50,7 +51,7 @@ export function Toast({ message, onDone, onUndo, duration, kind }: ToastProps) {
     <div
       role="status"
       aria-live="polite"
-      className="fixed left-1/2 z-50 overflow-hidden rounded-xl shadow-xl transition-all duration-280"
+      className="dx-toast fixed left-1/2 z-50 overflow-hidden rounded-xl shadow-xl transition-all duration-280"
       style={{
         bottom: 'calc(140px + env(safe-area-inset-bottom))',
         transform: `translateX(-50%) translateY(${vis ? 0 : 12}px)`,

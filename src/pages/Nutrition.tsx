@@ -27,6 +27,7 @@ import {
 import { useStore } from '../store/useStore'
 import { usePageTitle } from '../hooks/usePageTitle'
 import type { Meal } from '../types'
+import { DesktopLogHeader, LogColumns } from '../components/logs/desktopLog'
 
 const MEAL_TYPES: Meal['meal_type'][] = ['Breakfast', 'Lunch', 'Dinner', 'Snack']
 const GOALS: { key: GoalMode; label: string }[] = [
@@ -219,6 +220,20 @@ export function Nutrition() {
       <TopBar title="Nutrition" />
       <PageWrapper>
 
+        <DesktopLogHeader
+          title="Nutrition"
+          sub={`Today: ${caloriesToday.toLocaleString()} kcal`}
+          stats={[
+            { label: 'Calories', value: caloriesToday.toLocaleString(), color: 'var(--cat-mood)' },
+            { label: 'Protein', value: Math.round(proteinToday), unit: 'g' },
+            { label: 'Carbs', value: Math.round(todayMeals.reduce((sum, m) => sum + n(m.carbs_g), 0)), unit: 'g' },
+            { label: 'Meals', value: todayMeals.length },
+          ]}
+        />
+
+        <LogColumns
+          mainFirst
+          main={<>
         {/* TODAY HERO */}
         <Card className="mb-4">
           <div className="flex items-center justify-between mb-3">
@@ -303,6 +318,8 @@ export function Nutrition() {
           )}
         </Card>
 
+          </>}
+          side={<>
         {/* ADD MEAL */}
         <Card className="mb-4">
           <p className="font-mono mb-2" style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Add a meal</p>
@@ -416,6 +433,9 @@ export function Nutrition() {
             </div>
           </Card>
         )}
+
+          </>}
+        />
 
         {/* CORRELATION CHARTS */}
         <Card className="mb-4">

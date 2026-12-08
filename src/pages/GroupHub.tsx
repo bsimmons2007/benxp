@@ -6,14 +6,18 @@ import { useUserName } from '../hooks/useUserName'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { HUB_GROUPS, type GroupId } from '../lib/navGroups'
 import { getLevelTitle } from '../lib/xp'
+import { useIsDesktop } from '../hooks/useMediaQuery'
+import { TrainExtras, LifeExtras, YouExtras } from '../components/hubs/DesktopHubExtras'
 import { HubHeading, HubGrid, HubTile, HUB_TONES, INK_TONE } from '../components/hubs/HubTiles'
 
 function YouCard() {
   const { level, progress } = useXP()
   const name = useUserName()
+  const { totalXP } = useXP()
+  const desktop = useIsDesktop()
   const pct = Math.max(0, Math.min(100, Math.round(progress * 100)))
   return (
-    <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18, padding: 16, marginBottom: 12 }}>
+    <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: desktop ? 26 : 18, padding: desktop ? '22px 26px' : 16, marginBottom: 12 }}>
       <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
         <span style={{ width: 60, height: 60, borderRadius: 30, background: 'var(--text-primary)', color: 'var(--surface-0)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, fontWeight: 700, flexShrink: 0 }}>
           {(name || 'Y').charAt(0).toUpperCase()}
@@ -24,6 +28,12 @@ function YouCard() {
             Level {level} / {getLevelTitle(level)}
           </div>
         </div>
+        {desktop && (
+          <div style={{ textAlign: 'right' }}>
+            <div className="font-mono" style={{ fontSize: 44, fontWeight: 700, lineHeight: 1, letterSpacing: '-0.04em', color: 'var(--text-primary)' }}>{Math.round(totalXP).toLocaleString()}</div>
+            <div className="font-mono" style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.1em', color: 'var(--text-secondary)' }}>LIFETIME XP</div>
+          </div>
+        )}
       </div>
       <div style={{ height: 8, borderRadius: 4, background: 'var(--border-default)', marginTop: 12 }}>
         <div style={{ width: `${pct}%`, height: 8, borderRadius: 4, background: 'var(--accent)' }} />
@@ -37,12 +47,14 @@ export function GroupHub({ group }: { group: GroupId }) {
   const { stats } = useStats()
   usePageTitle(g.label)
   const isYou = group === 'you'
+  const desktop = useIsDesktop()
+  const cols = group === 'train' ? 4 : group === 'life' ? 5 : group === 'you' ? 4 : 4
   return (
     <>
       <TopBar title={g.label} />
       <PageWrapper>
         {isYou ? <YouCard /> : <HubHeading title={g.label} sub={g.blurb} />}
-        <HubGrid>
+        <HubGrid desktopCols={cols}>
           {g.items.map((item, i) => {
             const isPlayLink = item.to === '/play' || item.to === '/hobbies'
             return (
@@ -54,12 +66,15 @@ export function GroupHub({ group }: { group: GroupId }) {
                 value={item.value?.(stats) ?? null}
                 Icon={item.Icon}
                 tone={isPlayLink ? INK_TONE : HUB_TONES[i % HUB_TONES.length]}
-                height={isYou ? 96 : group === 'play' ? 118 : 140}
-                wide={isPlayLink}
+                height={desktop ? (isYou ? 110 : group === 'play' ? 120 : 150) : isYou ? 96 : group === 'play' ? 118 : 140}
+                wide={isPlayLink && !(desktop && group === 'life')}
               />
             )
           })}
         </HubGrid>
+        {desktop && group === 'train' && <TrainExtras />}
+        {desktop && group === 'life' && <LifeExtras />}
+        {desktop && isYou && <YouExtras />}
       </PageWrapper>
     </>
   )

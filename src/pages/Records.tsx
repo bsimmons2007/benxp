@@ -15,6 +15,8 @@ import { usePageTitle } from '../hooks/usePageTitle'
 import { useStreak } from '../hooks/useStreak'
 import { LogWorkoutPanel } from '../components/records/LogWorkoutPanel'
 import { LiftCard } from '../components/records/LiftCard'
+import { DesktopLogHeader, PhoneOnly, LogColumns } from '../components/logs/desktopLog'
+import { today } from '../lib/utils'
 import { TabPill } from '../components/records/TabPill'
 import { MuscleGroupIcon } from '../components/records/ExercisePicker'
 import type { ExerciseMeta } from '../components/records/ExercisePicker'
@@ -68,11 +70,27 @@ export function Records() {
     ? allLoggedLifts.filter(l => exerciseGroupMap[l] === muscleFilter)
     : allLoggedLifts
 
+  const todayStr = today()
+  const setsToday = history.filter(r => r.date === todayStr).length
+  const prCount = Object.keys(prs).length
+
   return (
     <>
       <TopBar title="Lifting" />
       <PageWrapper>
 
+        <DesktopLogHeader
+          title="Lifting"
+          sub={`${setsToday} ${setsToday === 1 ? 'set' : 'sets'} today`}
+          stats={[
+            { label: 'Sets today', value: setsToday, color: 'var(--accent)' },
+            { label: 'Gym streak', value: streak.gymCurrent, unit: 'd' },
+            { label: 'Best streak', value: streak.gymLongest, unit: 'd' },
+            { label: 'Lifts with PR', value: prCount },
+          ]}
+        />
+
+        <PhoneOnly>
         {/* ── Gym streak banner ── */}
         {!streak.loading && (streak.gymCurrent > 0 || streak.gymLongest > 0) && (
           <div
@@ -93,6 +111,7 @@ export function Records() {
             )}
           </div>
         )}
+        </PhoneOnly>
 
         {/* ── Tab switcher ── */}
         <div style={{
@@ -106,8 +125,9 @@ export function Records() {
 
         {/* ── Log tab ── */}
         <div style={{ display: tab === 'log' ? 'block' : 'none' }}>
-          <LogWorkoutPanel onLogged={load} exercises={exercises} />
-
+          <LogColumns
+            side={<LogWorkoutPanel onLogged={load} exercises={exercises} />}
+            main={<>
           {allLoggedLifts.length > 0 && (
             <>
               <p className="section-label mb-2">Your Lifts — tap to expand</p>
@@ -178,6 +198,8 @@ export function Records() {
               <BodyweightChart />
             </Card>
           </div>
+            </>}
+          />
         </div>
 
         {/* ── Strength Map tab ── */}

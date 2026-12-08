@@ -1,0 +1,18 @@
+.dp-col { display: contents; }
+@media (min-width: 1280px) {
+  .dp-cols { display: grid; gap: 14px; align-items: start; }
+  .dp-cols.dp-profile { grid-template-columns: 340px minmax(0, 1fr); }
+  .dp-cols.dp-quests { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 20px; }
+  .dp-goals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; align-items: start; }
+  .dp-col { display: flex; flex-direction: column; min-width: 0; }
+}
+
+.dl-word { font-size: 64px; }
+.dl-grid { display: grid; gap: 14px; grid-template-columns: 1fr; }
+@media (min-width: 768px) {
+  .dl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1280px) {
+  .dl-word { font-size: 130px; }
+  .dl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

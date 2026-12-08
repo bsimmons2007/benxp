@@ -1,9 +1,12 @@
 import { useState } from 'react'
+import { usePanelForced } from './panelContext'
 import { CHANGELOG, CURRENT_VERSION } from '../../lib/changelog'
 import { LedgerCard, CardHead, MONO_LABEL } from './ledgerParts'
 
 export function VersionHistoryCard() {
-  const [changelogOpen, setChangelogOpen] = useState(false)
+  const forced = usePanelForced()
+  const [changelogOpenLocal, setChangelogOpen] = useState(false)
+  const changelogOpen = forced || changelogOpenLocal
 
   return (
     <LedgerCard>

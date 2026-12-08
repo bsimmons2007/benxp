@@ -63,7 +63,7 @@ export function Hobbies() {
       <TopBar title="Hobbies" />
       <PageWrapper>
         <HubHeading title="Play" sub="Sports, games, hobbies" />
-        <HubGrid>
+        <HubGrid desktopCols={4}>
           {items.map((it, i) => (
             <HubTile
               key={it.path}

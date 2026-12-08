@@ -44,6 +44,7 @@ const Chess        = lazy(() => import('./pages/Chess').then(m => ({ default: m.
 const Volleyball   = lazy(() => import('./pages/Volleyball').then(m => ({ default: m.Volleyball })))
 const Spikeball    = lazy(() => import('./pages/Spikeball').then(m => ({ default: m.Spikeball })))
 const Pool         = lazy(() => import('./pages/Pool').then(m => ({ default: m.Pool })))
+const PublicProfile = lazy(() => import('./pages/PublicProfile').then(m => ({ default: m.PublicProfile })))
 const Leaderboard  = lazy(() => import('./pages/Leaderboard').then(m => ({ default: m.Leaderboard })))
 const NotFound     = lazy(() => import('./pages/NotFound').then(m => ({ default: m.NotFound })))
 const LevelUpOverlay  = lazy(() => import('./components/ui/LevelUpOverlay').then(m => ({ default: m.LevelUpOverlay })))
@@ -419,6 +420,7 @@ function AppInner() {
         <Route path="/volleyball"   element={<ProtectedRoute><Volleyball /></ProtectedRoute>} />
         <Route path="/spikeball"    element={<ProtectedRoute><Spikeball /></ProtectedRoute>} />
         <Route path="/pool"         element={<ProtectedRoute><Pool /></ProtectedRoute>} />
+        <Route path="/u/:userId"    element={<ProtectedRoute><PublicProfile /></ProtectedRoute>} />
         <Route path="/leaderboard"  element={<ProtectedRoute><Leaderboard /></ProtectedRoute>} />
         <Route path="*"              element={<NotFound />} />
       </Routes>

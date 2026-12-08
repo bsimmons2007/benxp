@@ -1,0 +1,78 @@
+.dx-ovl-card { display: contents; }
+
+@media (min-width: 1280px) {
+  .dx-scrim { left: 220px !important; }
+
+  .dx-ovl {
+    left: 220px !important;
+    background: color-mix(in srgb, var(--color-ink) 52%, transparent) !important;
+    cursor: default !important;
+  }
+  .dx-ovl-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 480px;
+    box-sizing: border-box;
+    padding: 34px 30px 30px;
+    background: var(--surface-0);
+    border: 1px solid var(--border-default);
+    border-radius: 28px;
+    box-shadow: 0 24px 70px color-mix(in srgb, var(--color-ink) 35%, transparent);
+  }
+  .dx-ovl-card.dx-wide { width: 520px; padding: 28px; }
+  .dx-ovl-card .dx-cta {
+    position: static !important;
+    width: 100%;
+    max-width: none !important;
+    margin: 22px 0 0 !important;
+  }
+
+  .dx-modal {
+    max-width: 460px !important;
+    border-radius: 28px !important;
+    padding: 28px !important;
+    box-shadow: 0 24px 70px color-mix(in srgb, var(--color-ink) 35%, transparent) !important;
+  }
+
+  .dx-toast {
+    left: 250px !important;
+    bottom: 30px !important;
+    translate: 50% 0;
+    min-width: 380px !important;
+  }
+
+  .dx-sheet {
+    left: calc(220px + (100% - 220px) / 2) !important;
+    right: auto !important;
+    bottom: auto !important;
+    top: 14vh;
+    width: 520px;
+    translate: -50% 0;
+    border-radius: 26px !important;
+    border: 1px solid var(--border-default) !important;
+    animation: none !important;
+    box-shadow: 0 24px 70px color-mix(in srgb, var(--color-ink) 35%, transparent) !important;
+  }
+  .dx-sheet .dx-handle { display: none !important; }
+  .dx-tile {
+    min-height: 96px !important;
+    border-radius: 18px !important;
+    border: 0 !important;
+    background: var(--tile) !important;
+  }
+  .dx-tile svg { stroke: var(--color-paper) !important; }
+  .dx-tile span { color: var(--color-paper) !important; }
+
+  .dx-empty {
+    border: 1px solid var(--border-default) !important;
+    border-radius: 18px !important;
+    background: var(--surface-1);
+    padding-top: 52px !important;
+    padding-bottom: 52px !important;
+  }
+  .dx-empty .dx-empty-title { font-size: 22px !important; letter-spacing: -0.01em !important; color: var(--text-primary) !important; }
+  .dx-empty .dx-empty-sub { font-size: 14px !important; max-width: 320px !important; color: var(--text-secondary) !important; }
+  .dx-empty button { border-radius: 23px !important; height: 46px; padding: 0 28px !important; font-weight: 700 !important; color: var(--text-primary) !important; }
+}

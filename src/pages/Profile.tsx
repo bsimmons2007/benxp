@@ -28,6 +28,7 @@ import {
   type IconComponent,
 } from '../components/ui/Icon'
 import { Link } from 'react-router-dom'
+import '../components/overlays/desktopPages.css'
 import { useStore } from '../store/useStore'
 import { usePageTitle } from '../hooks/usePageTitle'
 
@@ -612,10 +613,37 @@ export function Profile() {
     earnedCount: badges.filter(b => b.category === cat && b.earned).length,
   })).filter(g => g.items.length > 0)
 
+  const statsGrid = (
+<div className="grid grid-cols-3 gap-2 mb-5">
+          {[
+            { label: 'Sets',        value: stats.totalSets.toLocaleString() },
+            { label: 'Miles',       value: stats.totalMiles.toFixed(1) },
+            { label: 'FN wins',     value: stats.totalWins },
+            { label: 'Books',       value: stats.booksRead },
+            { label: 'PRs',         value: stats.totalPRs },
+            { label: 'Badges',      value: `${earned.length}/${badges.filter(b => !b.secret).length}` },
+          ].map(s => (
+            <div key={s.label} className="text-center" style={{
+              background: 'var(--surface-1)',
+              border: '1px solid var(--border-default)',
+              borderRadius: 16, padding: '10px 4px',
+            }}>
+              <p style={{ fontFamily: 'var(--font-mono)', fontSize: 20, fontWeight: 700,
+                color: 'var(--text-primary)', lineHeight: 1.1 }}>{s.value}</p>
+              <p className="font-mono" style={{ fontSize: 10, fontWeight: 500, color: 'var(--text-secondary)', textTransform: 'uppercase', marginTop: 3 }}>{s.label}</p>
+            </div>
+          ))}
+        </div>
+  )
+
+  const latestBadges = [...earned].sort((x, y) => (y.earnedDate ?? '').localeCompare(x.earnedDate ?? '')).slice(0, 6)
+
   return (
     <>
       <TopBar title="Profile" />
       <PageWrapper>
+      <div className="dp-cols dp-profile">
+      <div className="dp-col">
 
         {/* Hero card */}
         <div className="mb-4" style={{
@@ -773,6 +801,10 @@ export function Profile() {
 
         <LevelAvatar level={level} />
 
+        <div className="hidden xl:block">{statsGrid}</div>
+      </div>
+      <div className="dp-col">
+
         {/* Activity Heatmap — hero position */}
         <ActivityHeatmap />
 
@@ -807,27 +839,7 @@ export function Profile() {
           </Card>
         )}
 
-        {/* Lifetime stats */}
-        <div className="grid grid-cols-3 gap-2 mb-5">
-          {[
-            { label: 'Sets',        value: stats.totalSets.toLocaleString() },
-            { label: 'Miles',       value: stats.totalMiles.toFixed(1) },
-            { label: 'FN wins',     value: stats.totalWins },
-            { label: 'Books',       value: stats.booksRead },
-            { label: 'PRs',         value: stats.totalPRs },
-            { label: 'Badges',      value: `${earned.length}/${badges.filter(b => !b.secret).length}` },
-          ].map(s => (
-            <div key={s.label} className="text-center" style={{
-              background: 'var(--surface-1)',
-              border: '1px solid var(--border-default)',
-              borderRadius: 16, padding: '10px 4px',
-            }}>
-              <p style={{ fontFamily: 'var(--font-mono)', fontSize: 20, fontWeight: 700,
-                color: 'var(--text-primary)', lineHeight: 1.1 }}>{s.value}</p>
-              <p className="font-mono" style={{ fontSize: 10, fontWeight: 500, color: 'var(--text-secondary)', textTransform: 'uppercase', marginTop: 3 }}>{s.label}</p>
-            </div>
-          ))}
-        </div>
+        <div className="xl:hidden">{statsGrid}</div>
 
         {/* Skill Mastery */}
         <div className="mb-2">
@@ -835,11 +847,20 @@ export function Profile() {
           {skillsLoading ? (
             <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>Loading skills…</p>
           ) : (
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 xl:grid-cols-2 gap-2">
               {skills.map((s, i) => <SkillTile key={s.key} skill={s} index={i} />)}
             </div>
           )}
         </div>
+
+        {latestBadges.length > 0 && (
+          <Card className="mb-3 hidden xl:block">
+            <p style={{ ...MONO_LABEL, letterSpacing: '0.12em', color: 'var(--text-secondary)', marginBottom: 10 }}>Latest badges</p>
+            <div className="flex gap-2.5">
+              {latestBadges.map((b, i) => <div key={b.id} style={{ width: 64 }}><BadgeTile badge={b} index={i} /></div>)}
+            </div>
+          </Card>
+        )}
 
         {/* Badges by category */}
         {loading ? (
@@ -872,6 +893,8 @@ export function Profile() {
         <Link to="/wrapped" className="font-mono" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 44, marginTop: 8, fontSize: 12, fontWeight: 700, letterSpacing: '0.1em', color: 'var(--text-secondary)' }}>
           YOUR {new Date().getFullYear()} WRAPPED
         </Link>
+      </div>
+      </div>
       </PageWrapper>
     </>
   )

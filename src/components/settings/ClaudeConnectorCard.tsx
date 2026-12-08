@@ -1,8 +1,8 @@
-import { useState } from 'react'
-import { Card } from '../ui/Card'
+import { useEffect, useState } from 'react'
 import { ShieldIcon } from '../ui/Icon'
 import { supabase } from '../../lib/supabase'
-import { Chevron } from './SettingsParts'
+import { LedgerCard, CardHead, Row, MONO_LABEL, FIELD_STYLE } from './ledgerParts'
+import { usePanelForced } from './panelContext'
 
 const MCP_BASE = 'https://vgizwizpqfjcptyyfmvi.functions.supabase.co/youxp-mcp'
 
@@ -19,9 +19,13 @@ function newToken() {
 }
 
 export function ClaudeConnectorCard() {
-  const [open, setOpen] = useState(false)
+  const forced = usePanelForced()
+  const [openLocal, setOpen] = useState(false)
+  const open = forced || openLocal
   const [rows, setRows] = useState<TokenRow[] | null>(null)
   const [fresh, setFresh] = useState<string | null>(null)
+  const [naming, setNaming] = useState(false)
+  const [name, setName] = useState('')
   const [copied, setCopied] = useState(false)
   const [err, setErr] = useState<string | null>(null)
 
@@ -32,11 +36,14 @@ export function ClaudeConnectorCard() {
     setRows((data ?? []) as TokenRow[])
   }
 
+  useEffect(() => { if (open && rows === null) void load() }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
+
   async function create() {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return
     const token = newToken()
-    const { error } = await supabase.from('api_tokens').insert({ user_id: user.id, label: 'Claude', token_hash: await sha256Hex(token) })
+    const label = name.trim() || 'Claude'
+    const { error } = await supabase.from('api_tokens').insert({ user_id: user.id, label, token_hash: await sha256Hex(token) })
     if (error) { setErr('Could not create a token.'); return }
     setFresh(token)
     setCopied(false)
@@ -53,74 +60,101 @@ export function ClaudeConnectorCard() {
     try { await navigator.clipboard.writeText(text); setCopied(true) } catch { /* clipboard blocked */ }
   }
 
+  function done() {
+    setNaming(false)
+    setFresh(null)
+    setName('')
+  }
+
   const url = fresh ? `${MCP_BASE}/${fresh}` : ''
 
   return (
-    <Card id="set-claude" className="mb-2">
-      <button
-        onClick={() => { if (!open && rows === null) load(); setOpen(o => !o) }}
-        aria-expanded={open}
-        className="w-full flex items-center justify-between py-2"
-        style={{ minHeight: 44 }}
-      >
-        <div className="flex items-center gap-3">
-          <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28 }}>
-            <ShieldIcon size={18} color="var(--text-secondary)" />
-          </span>
-          <div className="text-left">
-            <p className="font-semibold text-sm" style={{ color: 'var(--text-primary)' }}>Claude connector</p>
-            <p style={{ color: 'var(--text-muted)', fontSize: 11 }}>Let a Claude chat read your logs (read-only)</p>
-          </div>
-        </div>
-        <Chevron open={open} />
-      </button>
+    <LedgerCard id="set-claude">
+      <CardHead title="Claude connector" sub="Read-only link" open={open} onClick={() => setOpen(o => !o)} last={false} />
 
       {open && (
-        <div className="pb-1 pop-in" style={{ borderTop: '1px solid var(--border-faint)' }}>
-          <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: '10px 0' }}>
-            Create a private link, then add it in Claude as a custom connector (Settings, Connectors, Add custom connector, paste the link). Anyone with the link can read your logs, so keep it secret and revoke it if it leaks.
-          </p>
+        <div className="pop-in" style={{ paddingBottom: 14 }}>
+          {err && <p style={{ fontSize: 12, color: 'var(--red)', margin: '10px 0' }}>{err}</p>}
 
-          {err && <p style={{ fontSize: 12, color: 'var(--red)', marginBottom: 8 }}>{err}</p>}
-
-          {fresh && (
-            <div style={{ background: 'var(--input-bg)', border: '1px solid var(--border-subtle)', borderRadius: 8, padding: 10, marginBottom: 10 }}>
-              <p style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 6 }}>Shown once. Copy it now.</p>
-              <p className="font-mono" style={{ fontSize: 11, wordBreak: 'break-all', color: 'var(--text-primary)' }}>{url}</p>
-              <button
-                onClick={() => copy(url)}
-                style={{ marginTop: 8, minHeight: 36, padding: '0 14px', borderRadius: 8, border: 'none', background: 'var(--accent)', color: '#fff', fontWeight: 600, fontSize: 13, cursor: 'pointer' }}
-              >
-                {copied ? 'Copied' : 'Copy link'}
-              </button>
+          {naming ? (
+            <div style={{ paddingTop: 12 }}>
+              <p className="font-mono" style={MONO_LABEL}>Link name</p>
+              <input
+                value={name}
+                onChange={e => setName(e.target.value)}
+                disabled={!!fresh}
+                placeholder="Laptop"
+                aria-label="Link name"
+                style={{ ...FIELD_STYLE, width: '100%', marginTop: 4, fontSize: 16 }}
+              />
+              {fresh ? (
+                <>
+                  <p className="font-mono" style={{ ...MONO_LABEL, marginTop: 12 }}>Copy this once, it is not shown again</p>
+                  <p className="font-mono" style={{ marginTop: 6, background: 'var(--surface-2)', borderRadius: 12, padding: 12, fontSize: 12, lineHeight: 1.4, wordBreak: 'break-all', color: 'var(--text-primary)' }}>{url}</p>
+                  <button
+                    type="button"
+                    onClick={() => copy(url)}
+                    style={{ marginTop: 12, width: '100%', minHeight: 48, borderRadius: 24, border: 'none', background: 'var(--gold)', color: 'var(--text-primary)', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}
+                  >
+                    {copied ? 'Copied' : 'Copy link'}
+                  </button>
+                  <button type="button" onClick={done} style={{ marginTop: 8, width: '100%', minHeight: 44, background: 'none', border: 'none', color: 'var(--text-secondary)', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>Done</button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => { void create() }}
+                    style={{ marginTop: 12, width: '100%', minHeight: 48, borderRadius: 24, border: 'none', background: 'var(--accent)', color: 'var(--text-primary)', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}
+                  >
+                    Create link
+                  </button>
+                  <button type="button" onClick={done} style={{ marginTop: 8, width: '100%', minHeight: 44, background: 'none', border: 'none', color: 'var(--text-secondary)', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>Cancel</button>
+                </>
+              )}
+              <p style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--text-secondary)', marginTop: 10 }}>
+                Paste it into Claude as a custom connector. Revoke any time here.
+              </p>
             </div>
-          )}
-
-          {(rows ?? []).map(r => (
-            <div key={r.id} className="flex items-center justify-between py-2" style={{ borderTop: '1px solid var(--border-faint)' }}>
-              <div>
-                <p className="text-sm" style={{ color: 'var(--text-primary)' }}>{r.label} link</p>
-                <p className="font-mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                  Made {r.created_at.slice(0, 10)} · {r.last_used_at ? `last used ${r.last_used_at.slice(0, 10)}` : 'never used'}
-                </p>
+          ) : (
+            <>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, paddingTop: 12 }}>
+                <span style={{ width: 44, height: 44, borderRadius: 14, background: 'var(--text-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <ShieldIcon size={22} color="var(--surface-0)" />
+                </span>
+                <span style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.2, color: 'var(--text-primary)' }}>Let Claude read your logs</span>
               </div>
+              <p style={{ fontSize: 14, lineHeight: 1.45, color: 'var(--text-secondary)', margin: '10px 0 14px' }}>
+                A private link lets Claude answer questions about your training, sleep and more. It can never change anything. Anyone with the link can read your logs, so keep it secret.
+              </p>
               <button
-                onClick={() => revoke(r.id)}
-                style={{ minHeight: 36, padding: '0 12px', borderRadius: 8, border: '1px solid var(--border-default)', background: 'transparent', color: 'var(--red)', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
+                type="button"
+                onClick={() => setNaming(true)}
+                style={{ width: '100%', minHeight: 48, borderRadius: 24, border: 'none', background: 'var(--accent)', color: 'var(--text-primary)', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}
               >
-                Revoke
+                Create a link
               </button>
-            </div>
-          ))}
 
-          <button
-            onClick={create}
-            style={{ marginTop: 8, minHeight: 40, padding: '0 14px', borderRadius: 8, border: '1px solid var(--border-default)', background: 'var(--input-bg)', color: 'var(--text-primary)', fontWeight: 600, fontSize: 13, cursor: 'pointer' }}
-          >
-            Create new link
-          </button>
+              {(rows ?? []).length > 0 && (
+                <>
+                  <p className="font-mono" style={{ ...MONO_LABEL, margin: '16px 0 0' }}>Your links</p>
+                  {(rows ?? []).map((r, i, a) => (
+                    <Row
+                      key={r.id}
+                      last={i === a.length - 1}
+                      label={r.label}
+                      sub={`Made ${r.created_at.slice(0, 10)}, ${r.last_used_at ? `used ${r.last_used_at.slice(0, 10)}` : 'never used'}`}
+                      right={
+                        <button type="button" onClick={() => { void revoke(r.id) }} aria-label={`Revoke ${r.label} link`} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 700, color: 'var(--red)', minHeight: 44, padding: '0 4px' }}>Revoke</button>
+                      }
+                    />
+                  ))}
+                </>
+              )}
+            </>
+          )}
         </div>
       )}
-    </Card>
+    </LedgerCard>
   )
 }

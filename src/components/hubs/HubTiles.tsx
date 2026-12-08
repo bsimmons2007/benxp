@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronRightIcon, type IconComponent } from '../ui/Icon'
+import { useIsDesktop } from '../../hooks/useMediaQuery'
 
 export interface Tone { bg: string; fg: string }
 
@@ -16,9 +17,10 @@ export const HUB_TONES: Tone[] = [
 export const INK_TONE: Tone = { bg: 'var(--text-primary)', fg: 'var(--surface-0)' }
 
 export function HubHeading({ title, sub }: { title: string; sub?: string }) {
+  const desktop = useIsDesktop()
   return (
-    <div style={{ padding: '6px 0 14px' }}>
-      <h1 style={{ fontSize: 56, lineHeight: 0.95, fontWeight: 700, letterSpacing: '-0.04em', color: 'var(--text-primary)', margin: 0 }}>
+    <div style={{ padding: desktop ? '0 0 6px' : '6px 0 14px' }}>
+      <h1 style={{ fontSize: desktop ? 34 : 56, lineHeight: desktop ? 1 : 0.95, fontWeight: 700, letterSpacing: desktop ? '-0.03em' : '-0.04em', color: 'var(--text-primary)', margin: 0 }}>
         {title}<span style={{ color: 'var(--accent)' }}>.</span>
       </h1>
       {sub && (
@@ -59,8 +61,10 @@ export function HubTile({ to, label, sub, value, Icon, tone, height = 130, wide 
   )
 }
 
-export function HubGrid({ children }: { children: ReactNode }) {
-  return <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>{children}</div>
+export function HubGrid({ children, desktopCols }: { children: ReactNode; desktopCols?: number }) {
+  const desktop = useIsDesktop()
+  const cols = desktop && desktopCols ? `repeat(${desktopCols}, minmax(0, 1fr))` : '1fr 1fr'
+  return <div style={{ display: 'grid', gridTemplateColumns: cols, gap: desktop ? 14 : 12, marginTop: desktop ? 14 : 0 }}>{children}</div>
 }
 
 export function SectionLabel({ children }: { children: ReactNode }) {
