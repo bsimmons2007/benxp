@@ -71,7 +71,7 @@ function Body({ shapes, label, scores, sel, hov, mode, imb, onSel, onHov }: Body
         <g key={k + i}>
           <path
             d={d} fill={f.fill} fillOpacity={hov === k ? Math.min(1, f.opacity + 0.15) : f.opacity}
-            stroke="var(--card-bg)" strokeWidth={small ? 1.8 : 2.2} strokeLinejoin="round"
+            stroke="var(--card-bg)" strokeWidth={2.2} strokeLinejoin="round"
             style={{ cursor: 'pointer', transition: 'fill-opacity 0.12s' }}
             {...handlers}
           />

@@ -366,6 +366,7 @@ export interface ImbalanceWarning {
   bTier:     number
   delta:     number   // tier difference
   direction: string  // which side is lagging
+  lagKey:    string  // muscle key of the lagging side
 }
 
 export function detectImbalances(results: MuscleScoreResult[]): ImbalanceWarning[] {
@@ -387,6 +388,7 @@ export function detectImbalances(results: MuscleScoreResult[]): ImbalanceWarning
         bTier,
         delta,
         direction: aTier < bTier ? muscleA?.name ?? pair.a : muscleB?.name ?? pair.b,
+        lagKey:    aTier < bTier ? pair.a : pair.b,
       })
     }
   }

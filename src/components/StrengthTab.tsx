@@ -165,6 +165,12 @@ function MuscleDetail({ result }: { result: MuscleScoreResult }) {
 
 // ── Weak links ────────────────────────────────────────────────────────────────
 
+const WEAK_TIPS: Record<string, string> = {
+  glute_med: 'Add side-lying raises or lateral band walks',
+  adductors: 'Add Copenhagen planks or the adductor machine',
+  serratus: 'Add push-up plus or serratus punches',
+}
+
 function WeakLinksCard({ warnings }: { warnings: ReturnType<typeof detectImbalances> }) {
   if (warnings.length === 0) return null
   return (
@@ -185,6 +191,7 @@ function WeakLinksCard({ warnings }: { warnings: ReturnType<typeof detectImbalan
               <p style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>
                 {w.direction} lags by {w.delta} tiers
               </p>
+              {WEAK_TIPS[w.lagKey] && <p style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 1 }}>{WEAK_TIPS[w.lagKey]}</p>}
             </div>
             <span style={{ fontSize: 11, color: 'var(--text-disabled)', flexShrink: 0, fontFamily: 'var(--font-mono)' }}>
               Rk {Math.min(w.aTier, w.bTier)}
