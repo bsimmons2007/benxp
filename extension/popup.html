@@ -2,11 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="popup.css" />
 </head>
 <body>
   <div id="app"></div>
-  <div id="toast" hidden><span id="toast-msg"></span> <button id="undo" type="button">Undo</button></div>
+  <div id="toast" hidden><div><div class="eyebrow">LOGGED</div><div id="toast-msg"></div></div><button id="undo" type="button">Undo</button></div>
   <script type="module" src="popup.js"></script>
 </body>
 </html>

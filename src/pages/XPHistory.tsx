@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { HistoryControls, HistoryShowMore, useHistoryFilter } from '../components/ui/HistoryControls'
 import type { ReactNode } from 'react'
 import { useXPHistory } from '../hooks/useXPHistory'
 import type { XPSources } from '../hooks/useXPHistory'
@@ -29,7 +30,7 @@ const CAT_COLORS = {
   measure  : { icon: 'var(--text-tertiary)', bg: 'color-mix(in srgb, var(--text-tertiary) 14%, transparent)' },
 }
 
-interface XPEvent {
+export interface XPEvent {
   date:      string
   label:     string
   icon:      ReactNode
@@ -38,7 +39,7 @@ interface XPEvent {
   iconBg:    string
 }
 
-function buildXPEvents(sources: XPSources): XPEvent[] {
+export function buildXPEvents(sources: XPSources): XPEvent[] {
   const [
     lifting, prs, books, skate, games, sleep, challenges, cardio, goals,
     basketball, pickleball, golf, discGolf, hiking, tableTennis, chess,
@@ -349,12 +350,21 @@ function formatDate(iso: string): string {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
-export function XPHistoryContent() {
-  const { events: fetched, loading, loadError, reload: load } = useXPHistory<XPEvent>(buildXPEvents)
-  const rawRows = useStore(s => s.rawRows)
-  const [visibleCount, setVisibleCount] = useState(40)
-  const { totalXP, level, loading: xpLoading } = useXP()
+const CAT_BY_PREFIX: Record<string, string> = {
+  lift: 'Lifting', pr: 'Lifting', book: 'Books', skate: 'Cardio', cardio: 'Cardio', fn: 'Gaming', sleep: 'Sleep',
+  challenge: 'Quests', goal: 'Quests', bb: 'Sports', pb: 'Sports', golf: 'Sports', dg: 'Sports', hike: 'Cardio',
+  tt: 'Sports', chess: 'Sports', vb: 'Sports', sb: 'Sports', pool: 'Sports', mood: 'Wellness', water: 'Wellness',
+  meas: 'Wellness', ring: 'Ring',
+}
 
+export function xpCategory(key: string): string {
+  return CAT_BY_PREFIX[key.split('-')[0]] ?? 'Other'
+}
+
+/** All XP events (fetched sources + daily-ring bonuses), newest first. */
+export function useXPEvents() {
+  const { events: fetched, loading, loadError, reload } = useXPHistory<XPEvent>(buildXPEvents)
+  const rawRows = useStore(s => s.rawRows)
   const events = useMemo(() => {
     if (!rawRows) return fetched
     const ring = computeRing(rawRows, '9999-12-31', loadRingSegments()).closedDates
@@ -369,9 +379,19 @@ export function XPHistoryContent() {
       }))
     return [...fetched, ...ring].sort((a, b) => b.date.localeCompare(a.date))
   }, [fetched, rawRows])
+  return { events, loading, loadError, reload }
+}
+
+const SEARCH_FIELDS: (keyof XPEvent)[] = ['label']
+
+export function XPHistoryContent() {
+  const { events, loading, loadError, reload: load } = useXPEvents()
+  const [visibleCount, setVisibleCount] = useState(20)
+  const { totalXP, level, loading: xpLoading } = useXP()
+  const { search, setSearch, range, setRange, filtered } = useHistoryFilter(events, SEARCH_FIELDS)
 
   // Group events by date for visual separators (paginated)
-  const visibleEvents = events.slice(0, visibleCount)
+  const visibleEvents = filtered.slice(0, visibleCount)
   const grouped: { date: string; items: XPEvent[]; dayTotal: number }[] = []
   for (const ev of visibleEvents) {
     const last = grouped[grouped.length - 1]
@@ -385,22 +405,17 @@ export function XPHistoryContent() {
 
   return (
     <>
-        {/* Hero */}
-        <div className="mb-4" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18, padding: 16 }}>
-          <p className="section-label mb-1" style={{ letterSpacing: '0.12em' }}>All-time XP</p>
-          <p style={{ fontSize: 40, fontWeight: 700, color: 'var(--accent)', lineHeight: 1.05, fontFamily: 'var(--font-sans)', letterSpacing: '-0.02em' }}>
-            {xpLoading ? '—' : totalXP.toLocaleString()}
-          </p>
-          <div className="flex items-center gap-3 mt-2">
-            <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-              Level {level}
-            </span>
-            <span style={{ width: 3, height: 3, borderRadius: '50%', background: 'var(--border-default)', flexShrink: 0 }} />
-            <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-              {loading ? '—' : events.length.toLocaleString()} events
-            </span>
-          </div>
-        </div>
+        <h2 style={{ fontFamily: 'var(--font-sans)', fontSize: 44, fontWeight: 700, lineHeight: 1, letterSpacing: '-0.03em', color: 'var(--text-primary)' }}>
+          History<span style={{ color: 'var(--accent)' }}>.</span>
+        </h2>
+        <p className="font-mono" style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-tertiary)', margin: '8px 0 16px' }}>
+          {xpLoading ? '-' : totalXP.toLocaleString()} XP / LEVEL {level} / {loading ? '-' : events.length.toLocaleString()} EVENTS
+        </p>
+        <HistoryControls
+          search={search} onSearch={v => { setSearch(v); setVisibleCount(20) }}
+          range={range} onRange={r => { setRange(r); setVisibleCount(20) }}
+          placeholder="Search XP events..."
+        />
 
         {/* Event list */}
         {loadError ? (
@@ -415,12 +430,12 @@ export function XPHistoryContent() {
           </div>
         ) : loading ? (
           <p style={{ color: 'var(--text-tertiary)', textAlign: 'center', paddingTop: 40 }}>Loading…</p>
-        ) : events.length === 0 ? (
+        ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center py-16 fade-in" style={{ textAlign: 'center' }}>
             <div style={{ marginBottom: 16, opacity: 0.3 }}><ZapIcon size={48} color="var(--text-secondary)" /></div>
-            <p style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 8 }}>No XP earned yet</p>
+            <p style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 8 }}>{events.length === 0 ? 'No XP earned yet' : 'No events match'}</p>
             <p style={{ fontSize: 13, color: 'var(--text-muted)', maxWidth: 240, lineHeight: 1.6 }}>
-              Log a workout, finish a book, or get some sleep — every action earns XP.
+              {events.length === 0 ? 'Log a workout, finish a book, or get some sleep — every action earns XP.' : 'Try a different search or a wider range.'}
             </p>
           </div>
         ) : (
@@ -452,8 +467,8 @@ export function XPHistoryContent() {
                       </div>
                       <span className="flex-1 text-sm" style={{ color: 'var(--text-primary)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ev.label}</span>
                       <span
-                        className="font-bold text-sm shrink-0"
-                        style={{ color: 'var(--accent)', fontFamily: 'var(--font-mono)' }}
+                        className="font-bold shrink-0"
+                        style={{ color: 'var(--accent)', fontFamily: 'var(--font-sans)', fontSize: 22, letterSpacing: '-0.03em' }}
                       >
                         +{ev.xp}
                       </span>
@@ -462,17 +477,8 @@ export function XPHistoryContent() {
                 </div>
               </div>
             ))}
-            {visibleCount < events.length && (
-              <button
-                onClick={() => setVisibleCount(c => c + 40)}
-                style={{
-                  marginTop: 8, width: '100%', minHeight: 48, padding: '10px', borderRadius: 24,
-                  background: 'transparent', border: '1.5px solid var(--border-default)',
-                  color: 'var(--text-secondary)', fontSize: 13, fontWeight: 600, cursor: 'pointer',
-                }}
-              >
-                Load more · {events.length - visibleCount} remaining
-              </button>
+            {visibleCount < filtered.length && (
+              <HistoryShowMore left={filtered.length - visibleCount} onClick={() => setVisibleCount(c => c + 20)} />
             )}
           </div>
         )}

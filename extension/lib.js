@@ -146,7 +146,10 @@ export async function loadRing(session) {
 export async function updateBadge(ring) {
   if (!ring) { await chrome.action.setBadgeText({ text: '' }); return }
   await chrome.action.setBadgeText({ text: ring.closed ? 'OK' : `${ring.done}/${ring.segments.length}` })
-  await chrome.action.setBadgeBackgroundColor({ color: ring.closed ? '#2f9e5b' : '#e5443f' })
+  const state = ring.closed ? 'closed' : ring.done > 0 ? 'partial' : 'none'
+  const BADGE = { none: ['#e5443f', '#ffffff'], partial: ['#ffd23f', '#1c1b19'], closed: ['#1f7a45', '#ffffff'] }[state]
+  await chrome.action.setBadgeBackgroundColor({ color: BADGE[0] })
+  if (chrome.action.setBadgeTextColor) await chrome.action.setBadgeTextColor({ color: BADGE[1] })
   await chrome.action.setTitle({ title: `YouXP - ring ${ring.done}/${ring.segments.length}, ${ring.streak} day streak` })
 }
 

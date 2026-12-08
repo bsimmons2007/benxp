@@ -15,8 +15,7 @@ import { getPref, setPref } from '../lib/prefs'
 import { PushNotificationsSection } from '../components/settings/PushNotificationsSection'
 import { Chevron } from '../components/settings/SettingsParts'
 import { AppearanceCard } from '../components/settings/AppearanceCard'
-import { NavigationCard } from '../components/settings/NavigationCard'
-import { DailyRingCard } from '../components/settings/DailyRingCard'
+import { AdvancedCard } from '../components/settings/AdvancedCard'
 import { SectionsCard } from '../components/settings/SectionsCard'
 import { SoundCard } from '../components/settings/SoundCard'
 import { RemindersCard } from '../components/settings/RemindersCard'
@@ -140,10 +139,6 @@ export function Settings() {
 
         <AppearanceCard level={level} levelStyle={levelStyle} onLevelStyle={handleLevelStyle} />
 
-        <NavigationCard />
-
-        <DailyRingCard />
-
         <SectionsCard open={sectionsOpen} onToggleOpen={() => setSectionsOpen(o => !o)} />
 
         <SoundCard open={soundOpen} onToggleOpen={() => setSoundOpen(o => !o)} />
@@ -168,13 +163,15 @@ export function Settings() {
           <button onClick={() => setAdvancedOpen(o => !o)} aria-expanded={advancedOpen} className="w-full flex items-center justify-between py-2" style={{ minHeight: 44 }}>
             <div className="text-left">
               <p className="font-mono" style={{ color: 'var(--text-secondary)', fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase' }}>Advanced</p>
-              <p style={{ color: 'var(--text-muted)', fontSize: 11 }}>Nutrition profile, XP rates, version history</p>
+              <p style={{ color: 'var(--text-muted)', fontSize: 11 }}>Layout, ring, install, nutrition, XP rates, version history</p>
             </div>
             <Chevron open={advancedOpen} />
           </button>
         </Card>
         {advancedOpen && (
           <>
+          <AdvancedCard onNotice={setNotice} />
+
           <NutritionCard />
 
           <XpRatesCard />

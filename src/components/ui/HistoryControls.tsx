@@ -46,8 +46,8 @@ export function HistoryControls({
   return (
     <div className="mb-3">
       <div style={{ position: 'relative', marginBottom: 8 }}>
-        <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}>
-          <SearchIcon size={14} color="var(--text-muted)" />
+        <span style={{ position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}>
+          <SearchIcon size={16} color="var(--text-tertiary)" />
         </span>
         <input
           type="search"
@@ -55,27 +55,46 @@ export function HistoryControls({
           onChange={e => onSearch(e.target.value)}
           placeholder={placeholder}
           aria-label="Search history"
-          style={{ width: '100%', padding: '9px 12px 9px 34px', borderRadius: 10, fontSize: 13, background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text-primary)', outline: 'none' }}
+          style={{ width: '100%', minHeight: 48, padding: '0 16px 0 40px', borderRadius: 24, fontSize: 15, fontWeight: 500, background: 'var(--surface-1)', border: '1.5px solid var(--border-default)', color: 'var(--text-primary)', outline: 'none' }}
         />
       </div>
-      <div className="flex gap-2">
-        {HISTORY_RANGES.map(r => (
-          <button
-            key={r.key}
-            type="button"
-            onClick={() => onRange(r.key)}
-            className="px-3 py-1.5 rounded-full text-xs font-semibold"
-            style={{
-              background: range === r.key ? 'var(--accent)' : 'var(--input-bg)',
-              color: range === r.key ? 'var(--base-bg)' : 'var(--text-muted)',
-              border: `1px solid ${range === r.key ? 'var(--accent)' : 'var(--border)'}`,
-              cursor: 'pointer',
-            }}
-          >
-            {r.label}
-          </button>
-        ))}
+      <div className="flex gap-2" style={{ overflowX: 'auto', scrollbarWidth: 'none' }}>
+        {HISTORY_RANGES.map(r => {
+          const on = range === r.key
+          return (
+            <button
+              key={r.key}
+              type="button"
+              aria-pressed={on}
+              onClick={() => onRange(r.key)}
+              className="font-mono"
+              style={{
+                flexShrink: 0, minHeight: 44, padding: '0 16px', borderRadius: 22, fontSize: 13, fontWeight: 700, cursor: 'pointer',
+                background: on ? 'var(--text-primary)' : 'transparent',
+                color: on ? 'var(--surface-0)' : 'var(--text-primary)',
+                border: `1.5px solid ${on ? 'var(--text-primary)' : 'var(--border-default)'}`,
+              }}
+            >
+              {r.label}
+            </button>
+          )
+        })}
       </div>
     </div>
+  )
+}
+
+/** Quiet outlined "Show N more" pill used under history lists. */
+export function HistoryShowMore({ left, step = 20, onClick }: { left: number; step?: number; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="w-full font-semibold"
+      style={{ minHeight: 48, marginTop: 8, background: 'transparent', color: 'var(--text-primary)', border: '1.5px solid var(--border-default)', borderRadius: 24, fontSize: 14, cursor: 'pointer' }}
+    >
+      Show {Math.min(step, left)} more
+      <span className="font-mono" style={{ marginLeft: 8, fontSize: 12, color: 'var(--text-tertiary)' }}>{left} left</span>
+    </button>
   )
 }

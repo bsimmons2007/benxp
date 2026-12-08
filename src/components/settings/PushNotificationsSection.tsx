@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Card } from '../ui/Card'
+import { PushAskPopup } from './PushAskPopup'
 import { BellIcon, ChevronIcon, CloseIcon } from '../ui/Icon'
 import {
   pushSupported, pushConfigured, subscribeToPush, unsubscribeFromPush,
@@ -44,6 +45,7 @@ export function PushNotificationsSection() {
   const [subscribed, setSubscribed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [asking, setAsking] = useState(false)
   const [settings, setSettings] = useState<NotificationSettings>(() => getNotificationSettings())
 
   useEffect(() => { isPushSubscribed().then(setSubscribed) }, [])
@@ -57,6 +59,8 @@ export function PushNotificationsSection() {
       await unsubscribeFromPush()
       setSubscribed(false)
     } else {
+      if (Notification.permission === 'default' && !asking) { setAsking(true); setBusy(false); return }
+      setAsking(false)
       const res = await subscribeToPush()
       if (res.ok) setSubscribed(true)
       else setError(
@@ -142,6 +146,7 @@ export function PushNotificationsSection() {
           )}
         </div>
       )}
+      {asking && <PushAskPopup busy={busy} onAccept={() => { void toggleMaster() }} onDismiss={() => setAsking(false)} />}
     </Card>
   )
 }

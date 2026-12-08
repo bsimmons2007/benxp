@@ -28,6 +28,7 @@ import { CheckIcon, ZapIcon, RefreshCwIcon, SwordIcon, TrophyIcon } from '../com
 import { BossConqueredOverlay } from '../components/ui/BossConqueredOverlay'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { Pill } from '../components/stats-pages/ledger'
+import { ClaimAllSheet, RerollSheet } from '../components/quests/QuestSheets'
 
 // ── Tier color constants ───────────────────────────────────────────
 
@@ -59,7 +60,7 @@ interface ChallengeCardProps {
   progress: number
   accentColor: string
   resetLabel: string
-  canReroll: boolean
+  rerollsLeft: number
   onClaim: (id: string, xp: number) => void
   onReroll: (id: string, key: string) => void
 }
@@ -69,10 +70,11 @@ function ChallengeCard({
   progress,
   accentColor,
   resetLabel,
-  canReroll,
+  rerollsLeft,
   onClaim,
   onReroll,
 }: ChallengeCardProps) {
+  const canReroll = rerollsLeft > 0
   const [showRerollConfirm, setShowRerollConfirm] = useState(false)
   const isClaimed   = challenge.status === 'claimed'
   const target      = parseFloat(challenge.target ?? '1') || 1
@@ -172,32 +174,16 @@ function ChallengeCard({
         </button>
       )}
 
-      {/* Reroll confirm inline */}
       {showRerollConfirm && (
-        <div
-          className="mt-3 rounded-xl p-3 flex flex-col gap-2.5"
-          style={{ background: 'var(--surface-2)', border: '1px solid var(--border-subtle)' }}
-        >
-          <span className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
-            Reroll this challenge?
-          </span>
-          <div className="flex gap-2">
-            <button
-              onClick={() => { onReroll(challenge.id, templateKey); setShowRerollConfirm(false) }}
-              className="flex-1 rounded-xl font-bold transition-all active:scale-95"
-              style={{ padding: '10px 0', background: accentColor, color: 'var(--base-bg)', fontSize: 13 }}
-            >
-              Yes, reroll
-            </button>
-            <button
-              onClick={() => setShowRerollConfirm(false)}
-              className="flex-1 rounded-xl font-semibold transition-all active:scale-95"
-              style={{ padding: '10px 0', background: 'var(--surface-3)', color: 'var(--text-secondary)', fontSize: 13 }}
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
+        <RerollSheet
+          quest={challenge}
+          accentColor={accentColor}
+          progress={progress}
+          target={target}
+          rerollsLeft={rerollsLeft}
+          onReroll={() => { onReroll(challenge.id, templateKey); setShowRerollConfirm(false) }}
+          onClose={() => setShowRerollConfirm(false)}
+        />
       )}
     </div>
   )
@@ -380,7 +366,7 @@ interface ChallengesSectionProps {
   progressMap: Record<string, number>
   onClaim: (id: string, xp: number) => void
   onReroll: (id: string, key: string) => void
-  onClaimAll: () => void
+  onClaimAll: (claimable: Challenge[]) => void
 }
 
 function ChallengesSection({
@@ -397,10 +383,11 @@ function ChallengesSection({
   const active  = challenges.filter(c => c.status === 'active')
   const claimed = challenges.filter(c => c.status === 'claimed')
 
-  const claimableCount = active.filter(c => {
+  const claimableList = active.filter(c => {
     const target = parseFloat(c.target ?? '1') || 1
     return (progressMap[c.id] ?? 0) >= target
-  }).length
+  })
+  const claimableCount = claimableList.length
 
   if (challenges.length === 0) return null
 
@@ -422,9 +409,9 @@ function ChallengesSection({
         </div>
         {claimableCount > 1 && (
           <button
-            onClick={onClaimAll}
-            className="text-xs px-3 py-1.5 rounded-lg font-semibold transition-all active:scale-95"
-            style={{ background: accentColor, color: 'var(--surface-0)' }}
+            onClick={() => onClaimAll(claimableList)}
+            className="text-xs px-3 rounded-lg font-semibold transition-all active:scale-95"
+            style={{ background: accentColor, color: 'var(--color-paper)', minHeight: 44 }}
           >
             Claim All ({claimableCount})
           </button>
@@ -454,7 +441,7 @@ function ChallengesSection({
           progress={progressMap[c.id] ?? 0}
           accentColor={accentColor}
           resetLabel={resetLabel}
-          canReroll={rerolls > 0}
+          rerollsLeft={rerolls}
           onClaim={onClaim}
           onReroll={onReroll}
         />
@@ -475,7 +462,7 @@ function ChallengesSection({
               progress={progressMap[c.id] ?? 0}
               accentColor={accentColor}
               resetLabel={resetLabel}
-              canReroll={false}
+              rerollsLeft={0}
               onClaim={onClaim}
               onReroll={onReroll}
             />
@@ -590,6 +577,7 @@ export function Challenges() {
   const [weeklyRerolls, setWeeklyRerolls] = useState(3)
   const [monthlyRerolls, setMonthlyRerolls] = useState(3)
   const [conqueredBoss, setConqueredBoss] = useState<{ name: string; xp: number; nextName: string } | null>(null)
+  const [claimSheet, setClaimSheet] = useState<{ list: Challenge[]; color: string } | null>(null)
   const [userId, setUserId] = useState<string | null>(null)
 
   const refreshXP = useStore(s => s.refreshXP)
@@ -715,6 +703,14 @@ export function Challenges() {
           onDone={() => setConqueredBoss(null)}
         />
       )}
+      {claimSheet && (
+        <ClaimAllSheet
+          quests={claimSheet.list}
+          accentColor={claimSheet.color}
+          onClaim={() => handleClaimAll(claimSheet.list)}
+          onClose={() => setClaimSheet(null)}
+        />
+      )}
       <TopBar title="Quests" />
       <PageWrapper>
         {loading ? (
@@ -738,7 +734,7 @@ export function Challenges() {
               progressMap={progressMap}
               onClaim={handleClaim}
               onReroll={(id, key) => handleReroll(id, 'weekly', key)}
-              onClaimAll={() => handleClaimAll(weekly)}
+              onClaimAll={list => setClaimSheet({ list, color: WEEKLY_COLOR })}
             />
 
             <ChallengesSection
@@ -750,7 +746,7 @@ export function Challenges() {
               progressMap={progressMap}
               onClaim={handleClaim}
               onReroll={(id, key) => handleReroll(id, 'monthly', key)}
-              onClaimAll={() => handleClaimAll(monthly)}
+              onClaimAll={list => setClaimSheet({ list, color: MONTHLY_COLOR })}
             />
 
             {/* Boss section — yearly, long-haul challenges */}

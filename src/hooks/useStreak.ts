@@ -18,6 +18,7 @@ export interface StreakData {
   cardioLongest: number
   freezeTokens: number      // available balance after covering the current streak
   tokenSaving: boolean      // a token is currently bridging a gap in the streak
+  justSpent: string[]       // gap dates a token was newly spent on in this evaluation
 }
 
 function prevDay(dateStr: string): string {
@@ -109,7 +110,6 @@ export function useStreak(): StreakData {
     for (const d of result.toCover) recordSpend(d)
   }, [result.toCover])
 
-  const { toCover: _drop, ...data } = result
-  void _drop
-  return data
+  const { toCover, ...data } = result
+  return { ...data, justSpent: toCover }
 }

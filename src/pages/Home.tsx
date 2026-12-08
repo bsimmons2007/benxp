@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { animateStreakDots, animateWidgets } from '../lib/animations'
 import { StreakFire } from '../components/ui/StreakFire'
 import { FreezeTokens } from '../components/ui/FreezeTokens'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { PageWrapper } from '../components/layout/PageWrapper'
 import { TopBar } from '../components/layout/TopBar'
 import { Card } from '../components/ui/Card'
@@ -12,7 +12,7 @@ import { useCountUp } from '../hooks/useCountUp'
 import { useStreak } from '../hooks/useStreak'
 import { useStore } from '../store/useStore'
 import { formatDate, toRoman, localDateStr, today as appToday } from '../lib/utils'
-import { ActivityIconComp, ZapIcon, CheckIcon, FlameIcon } from '../components/ui/Icon'
+import { ActivityIconComp, ZapIcon, CheckIcon, FlameIcon, TrophyIcon } from '../components/ui/Icon'
 import { useNavStore } from '../store/useNavStore'
 import { SecondaryStatSkeleton, ActivityRowSkeleton } from '../components/ui/Skeleton'
 import { xpForLevel, getLevelTitle, seasonLevel } from '../lib/xp'
@@ -27,7 +27,10 @@ import { getPref, setPref } from '../lib/prefs'
 import { StatWidget, STAT_DEFS, DEFAULT_STAT_PICKS, useTrends, makeCardProps } from '../components/stats/statWidgets'
 import type { StatId } from '../components/stats/statWidgets'
 import { TodayCard } from '../components/TodayCard'
-import { WeekRecap } from '../components/stats/WeekRecap'
+import { MondayRecap } from '../components/recap/MondayRecap'
+import { FreezeUsedOverlay } from '../components/recap/FreezeUsedOverlay'
+import { BannerCard } from '../components/banners/Banner'
+import { PullRing } from '../components/loading/RingSpinner'
 import { DailyRing } from '../components/DailyRing'
 import { OnThisDayCard } from '../components/OnThisDayCard'
 
@@ -336,6 +339,7 @@ export function Home() {
   const lastUpdated     = useStore(s => s.lastUpdated)
   const trends          = useTrends()
   const streak          = useStreak()
+  const navigate        = useNavigate()
 
   // Slot machine plays once per session for initial stats reveal
   const [doSlot] = useState<boolean>(() => {
@@ -450,17 +454,7 @@ export function Home() {
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               boxShadow: 'var(--shadow-md)',
             }}>
-              {refreshing ? (
-                <div className="spin" style={{ width: 14, height: 14, borderRadius: '50%', border: '2px solid var(--accent)', borderTopColor: 'transparent' }} />
-              ) : (
-                <div style={{
-                  width: 14, height: 14, borderRadius: '50%',
-                  border: `2px solid ${pullDistance >= threshold ? 'var(--accent)' : 'var(--border-strong)'}`,
-                  borderTopColor: 'transparent',
-                  transform: `rotate(${(pullDistance / threshold) * 360}deg)`,
-                  transition: 'border-color 0.15s',
-                }} />
-              )}
+              <PullRing pull={Math.min(1, pullDistance / threshold)} refreshing={refreshing} />
             </div>
           </div>
         )}
@@ -530,7 +524,13 @@ export function Home() {
 
         <div>
 
-        {new Date().getDay() === 1 && <div className="mb-5"><WeekRecap /></div>}
+        <FreezeUsedOverlay loading={streak.loading} current={streak.current} freezeTokens={streak.freezeTokens} justSpent={streak.justSpent} />
+        {new Date().getMonth() === 11 && !isNewAccount && (
+          <div className="mb-5">
+            <BannerCard Icon={TrophyIcon} tone="gold" title={`Your ${new Date().getFullYear()} wrapped`} sub="A look back at your year" actionLabel="OPEN" onAction={() => navigate('/wrapped')} />
+          </div>
+        )}
+        {new Date().getDay() === 1 && <div className="mb-5"><MondayRecap /></div>}
         <TodayCard />
 
         {isNewAccount && (

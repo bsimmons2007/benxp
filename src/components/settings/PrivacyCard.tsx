@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ShieldIcon, ChevronRightIcon } from '../ui/Icon'
 import { supabase } from '../../lib/supabase'
 import { Toggle } from './SettingsParts'
+import { FollowLists } from './FollowLists'
 import { LedgerCard, CardHead, Row, MONO_LABEL } from './ledgerParts'
 
 export function PrivacyCard() {
@@ -60,6 +61,8 @@ export function PrivacyCard() {
               </div>
             ))}
           </div>
+
+          <FollowLists />
 
           <Row
             last

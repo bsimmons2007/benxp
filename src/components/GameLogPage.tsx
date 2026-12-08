@@ -22,7 +22,7 @@ import { EditIcon, SearchIcon } from './ui/Icon'
 import type { IconComponent } from './ui/Icon'
 import { ErrorState } from './ui/ErrorState'
 import { vsParLabel, vsParColor } from './gamelog/vsPar'
-import { RatingHero, RatingTrend, ratingSeries } from './gamelog/RatingBlocks'
+import { RatingHero, ratingSeries } from './gamelog/RatingBlocks'
 
 const PAGE_SIZE = 10
 const LOAD_MORE = 20
@@ -219,7 +219,7 @@ function SelectInput({ field, reg }: { field: GameSelectField; reg: UseFormRegis
   )
 }
 
-function ResultButtons({ options, value, onChange, pad }: { options: GameResult[]; value: GameResult | null; onChange: (r: GameResult) => void; pad?: boolean }) {
+function ResultButtons({ options, value, onChange, pad, loud }: { options: GameResult[]; value: GameResult | null; onChange: (r: GameResult) => void; pad?: boolean; loud?: boolean }) {
   return (
     <div className="flex gap-2">
       {options.map(r => {
@@ -230,7 +230,14 @@ function ResultButtons({ options, value, onChange, pad }: { options: GameResult[
             type="button"
             aria-pressed={active}
             onClick={() => onChange(r)}
-            style={{
+            style={loud ? {
+              flex: 1, textAlign: 'center', height: 56, borderRadius: 18, cursor: 'pointer', fontWeight: 700, fontSize: 17,
+              background: r === 'draw' ? 'var(--border-default)' : outcomeColor(r),
+              color: r === 'win' ? 'var(--surface-0)' : 'var(--color-ink)',
+              border: 'none',
+              outline: active ? '3px solid var(--text-primary)' : 'none', outlineOffset: 2,
+              opacity: value && !active ? 0.55 : 1, transition: 'all 0.15s',
+            } : {
               flex: 1, textAlign: 'center', height: pad ? 56 : 44, borderRadius: 28, cursor: 'pointer',
               background: active ? outcomeColor(r) : 'transparent',
               border: `1.5px solid ${active ? outcomeColor(r) : 'var(--text-primary)'}`,
@@ -435,7 +442,7 @@ function LogPanel<Row extends GameRowBase>({ cfg, onLogged, variantKey }: { cfg:
                 {/* Required result — essentials first */}
                 <div className="flex flex-col gap-2">
                   <label className="section-label font-mono">Log a {cfg.noun ?? 'game'}</label>
-                  <ResultButtons options={resultOptions} value={result} onChange={setResult} pad />
+                  <ResultButtons options={resultOptions} value={result} onChange={setResult} pad loud={cfg.resultMode === 'wdl'} />
                 </div>
 
                 {cfg.essentialSelects && cfg.essentialSelects.length > 0 && (
@@ -802,9 +809,6 @@ export function GameLogPage<Row extends GameRowBase>({ cfg: baseCfg }: { cfg: Ga
 
         <LogPanel key={variantKey ?? 'single'} cfg={cfg} onLogged={load} variantKey={variantKey} />
 
-        {cfg.ratingField && (
-          <RatingTrend series={series} trendTitle={cfg.ratingField.trendTitle} tooltipLabel={cfg.ratingField.tooltipLabel} />
-        )}
         {cfg.renderChart?.(rows, filtered)}
         {cfg.monthlyChart !== false && !vp && filtered.length > 0 && <MonthlyChart cfg={cfg} rows={filtered} />}
 

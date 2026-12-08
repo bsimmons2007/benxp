@@ -27,6 +27,7 @@ import {
   EditIcon, CloseIcon,
   type IconComponent,
 } from '../components/ui/Icon'
+import { Link } from 'react-router-dom'
 import { useStore } from '../store/useStore'
 import { usePageTitle } from '../hooks/usePageTitle'
 
@@ -868,6 +869,9 @@ export function Profile() {
             </Card>
           ))
         )}
+        <Link to="/wrapped" className="font-mono" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 44, marginTop: 8, fontSize: 12, fontWeight: 700, letterSpacing: '0.1em', color: 'var(--text-secondary)' }}>
+          YOUR {new Date().getFullYear()} WRAPPED
+        </Link>
       </PageWrapper>
     </>
   )

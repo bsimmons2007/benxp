@@ -22,6 +22,7 @@ const GroupHub     = lazy(() => import('./pages/GroupHub').then(m => ({ default:
 const Progress     = lazy(() => import('./pages/Progress').then(m => ({ default: m.Progress })))
 const Mood         = lazy(() => import('./pages/Mood').then(m => ({ default: m.Mood })))
 const DevSettings  = lazy(() => import('./pages/DevSettings').then(m => ({ default: m.DevSettings })))
+const Wrapped      = lazy(() => import('./pages/Wrapped').then(m => ({ default: m.Wrapped })))
 const ShareCard    = lazy(() => import('./pages/ShareCard').then(m => ({ default: m.ShareCard })))
 const Goals        = lazy(() => import('./pages/Goals').then(m => ({ default: m.Goals })))
 const Cardio       = lazy(() => import('./pages/Cardio').then(m => ({ default: m.Cardio })))
@@ -56,6 +57,7 @@ import { isTutorialDone } from './lib/tutorial'
 import { getPref } from './lib/prefs'
 import { checkDailyReminder } from './lib/notifications'
 import { autoSubscribeIfGranted } from './lib/push'
+import { PageLoader } from './components/loading/RingSpinner'
 import { useAuth } from './hooks/useAuth'
 import { useStore } from './store/useStore'
 import { useNavStore } from './store/useNavStore'
@@ -365,7 +367,7 @@ function AppInner() {
         </Suspense>
       )}
       {helpVisible && <ShortcutHelp onClose={() => setHelpVisible(false)} />}
-      <Suspense fallback={<div style={{ background: 'var(--base-bg)', minHeight: '100dvh' }} />}>
+      <Suspense fallback={<PageLoader />}>
       <Routes>
         <Route path="/login"         element={<Login />} />
         <Route path="/reset-password" element={<ResetPassword />} />
@@ -393,6 +395,7 @@ function AppInner() {
         <Route path="/yearly"     element={<Navigate to="/progress?tab=year" replace />} />
         <Route path="/mood"       element={<ProtectedRoute><Mood /></ProtectedRoute>} />
         <Route path="/dev"        element={<ProtectedRoute><DevSettings /></ProtectedRoute>} />
+        <Route path="/wrapped"    element={<ProtectedRoute><Wrapped /></ProtectedRoute>} />
         <Route path="/share"      element={<ProtectedRoute><ShareCard /></ProtectedRoute>} />
         <Route path="/xp-history" element={<Navigate to="/progress?tab=history" replace />} />
         <Route path="/goals"      element={<ProtectedRoute><Goals /></ProtectedRoute>} />
