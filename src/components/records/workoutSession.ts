@@ -36,7 +36,7 @@ export const TIMED_EXERCISES = new Set([
 ])
 
 // Bodyweight lifts where the logged number is help (band/machine), not added load
-export const ASSISTED_EXERCISES = new Set(['Assisted Pull-Up'])
+export const ASSISTED_EXERCISES = new Set(['Assisted Pull-Up', 'Assisted Chin-Up', 'Assisted Dip'])
 
 /** Load actually lifted: bodyweight minus assistance, floored at 10% of bodyweight. */
 export function assistedLoad(bodyweight: number, assist: number): number {
