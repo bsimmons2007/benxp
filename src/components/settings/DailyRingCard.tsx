@@ -1,42 +1,38 @@
 import { useState } from 'react'
-import { Card } from '../ui/Card'
 import { setPref } from '../../lib/prefs'
 import { loadRingSegments, RING_SEGMENTS, type RingSegment } from '../../lib/dailyRing'
+import { LedgerCard, SegButton, MONO_LABEL } from './ledgerParts'
 
 export function DailyRingCard() {
   const [ringSegs, setRingSegs] = useState<RingSegment[]>(loadRingSegments)
 
   return (
-    <Card className="mb-2">
-      <p className="font-semibold text-sm" style={{ color: 'var(--text-primary)' }}>Daily ring goals</p>
-      <p className="text-xs" style={{ color: 'var(--text-muted)', marginBottom: 8 }}>The ring closes when every selected goal is done.</p>
-      <div className="flex gap-2">
-        {RING_SEGMENTS.map(seg => {
-          const on = ringSegs.includes(seg)
-          return (
-            <button
-              key={seg}
-              type="button"
-              aria-pressed={on}
-              onClick={() => {
-                const next = on ? ringSegs.filter(x => x !== seg) : [...ringSegs, seg]
-                if (next.length === 0) return
-                setRingSegs(next)
-                setPref('ringSegments', next)
-              }}
-              className="flex-1 text-xs font-semibold"
-              style={{
-                padding: '11px 0', borderRadius: 8, cursor: 'pointer', textTransform: 'capitalize',
-                background: on ? 'var(--accent-subtle)' : 'var(--input-bg)',
-                border: `1px solid ${on ? 'var(--accent)' : 'var(--border-default)'}`,
-                color: on ? 'var(--accent)' : 'var(--text-muted)',
-              }}
-            >
-              {seg}
-            </button>
-          )
-        })}
+    <LedgerCard>
+      <div style={{ padding: '14px 0 16px' }}>
+        <p style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>Daily ring goals</p>
+        <p className="font-mono" style={{ ...MONO_LABEL, textTransform: 'none', letterSpacing: '0.02em', fontWeight: 500, margin: '2px 0 10px' }}>
+          The ring closes when every selected goal is done.
+        </p>
+        <div style={{ display: 'flex', gap: 8 }}>
+          {RING_SEGMENTS.map(seg => {
+            const on = ringSegs.includes(seg)
+            return (
+              <SegButton
+                key={seg}
+                on={on}
+                onClick={() => {
+                  const next = on ? ringSegs.filter(x => x !== seg) : [...ringSegs, seg]
+                  if (next.length === 0) return
+                  setRingSegs(next)
+                  setPref('ringSegments', next)
+                }}
+              >
+                {seg}
+              </SegButton>
+            )
+          })}
+        </div>
       </div>
-    </Card>
+    </LedgerCard>
   )
 }

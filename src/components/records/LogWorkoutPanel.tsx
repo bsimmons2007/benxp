@@ -9,7 +9,7 @@ import { checkForPR, getMilestoneHit, LIFT_MILESTONES, XP_RATES, epleyEst1RM } f
 import { useStore } from '../../store/useStore'
 import { ExerciseRow } from './ExerciseRow'
 import type { ExerciseMeta } from './ExercisePicker'
-import { TIMED_EXERCISES, FIELD_STYLE, parseDuration, newEntry, getTemplates, addTemplate, deleteTemplate } from './workoutSession'
+import { TIMED_EXERCISES, FIELD_STYLE, parseDuration, newEntry, expandSetLog, getTemplates, addTemplate, deleteTemplate } from './workoutSession'
 import type { SessionEntry, WorkoutTemplate } from './workoutSession'
 
 // ── Session log panel ─────────────────────────────────────────────
@@ -53,7 +53,7 @@ export function LogWorkoutPanel({ onLogged, exercises }: { onLogged: () => void;
 
   async function handleSubmit(ev: React.FormEvent) {
     ev.preventDefault()
-    const valid = entries.filter(e => e.liftName.trim())
+    const valid = expandSetLog(entries.filter(e => e.liftName.trim()))
     if (!valid.length) return
     setSubmitting(true)
 
@@ -288,8 +288,8 @@ export function LogWorkoutPanel({ onLogged, exercises }: { onLogged: () => void;
                 onClick={() => { deleteTemplate(t.id); setTemplates(getTemplates()) }}
                 style={{
                   width: 28, height: 28, borderRadius: 7, flexShrink: 0,
-                  background: 'rgba(233,69,96,0.08)', border: '1px solid rgba(233,69,96,0.2)',
-                  color: '#E94560', cursor: 'pointer', fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  background: 'color-mix(in srgb, var(--red) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--red) 25%, transparent)',
+                  color: 'var(--red)', cursor: 'pointer', fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'center',
                 }}
               >
                 ✕
@@ -301,7 +301,16 @@ export function LogWorkoutPanel({ onLogged, exercises }: { onLogged: () => void;
 
       {open && (
         <form onSubmit={handleSubmit}>
-          <Card className="mt-3 pop-in">
+          <div className="mt-3 pop-in" style={{ background: 'var(--text-primary)', color: 'var(--surface-0)', borderRadius: '0 0 28px 28px', padding: '16px 18px 18px', margin: '12px -20px 14px' }}>
+            <div className="font-mono" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 600, letterSpacing: '0.1em', opacity: 0.75, textTransform: 'uppercase' }}>
+              <span>Workout</span>
+              <span>{entries.reduce((n, e) => n + (e.setLog?.length ?? 0), 0)} sets logged</span>
+            </div>
+            <div style={{ fontWeight: 700, fontSize: 30, letterSpacing: '-0.03em', marginTop: 6, lineHeight: 1.1 }}>
+              {[...entries].reverse().find(e => e.liftName)?.liftName ?? 'Pick an exercise'}
+            </div>
+          </div>
+          <Card className="pop-in">
             {/* Date */}
             <div style={{ marginBottom: 16 }}>
               <label className="section-label" style={{ display: 'block', marginBottom: 6 }}>Workout Date</label>

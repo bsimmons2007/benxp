@@ -1,41 +1,24 @@
 import { useEffect, useState } from 'react'
-import { Card } from '../ui/Card'
-import { SunIcon, MoonIcon, TrophyIcon } from '../ui/Icon'
-import { DEFAULT_THEME, loadAllThemes, getThemeById, saveTheme, isLightMode, setLightMode, applyTheme, type Theme } from '../../lib/theme'
+import { DEFAULT_THEME, loadAllThemes, getThemeById, saveTheme, isLightMode, setLightMode, applyTheme, timeThemeEnabled, setTimeThemeEnabled, applyTimeOrSavedTheme, type Theme } from '../../lib/theme'
 import { getPref } from '../../lib/prefs'
 import { toRoman } from '../../lib/utils'
-import { Chevron, Toggle } from './SettingsParts'
+import { Toggle } from './SettingsParts'
+import { LedgerCard, Row, SegButton, MONO_LABEL } from './ledgerParts'
 
-function ThemeSwatch({ theme, active, onSelect }: { theme: Theme; active: boolean; onSelect: () => void }) {
+function ThemeDot({ theme, active, onSelect }: { theme: Theme; active: boolean; onSelect: () => void }) {
   return (
     <button
+      type="button"
       onClick={onSelect}
       title={theme.name}
+      aria-label={`${theme.name} theme`}
+      aria-pressed={active}
       style={{
-        display: 'flex', alignItems: 'center', gap: 7,
-        padding: '5px 10px 5px 7px',
-        borderRadius: 999,
-        border: active ? `1.5px solid ${theme.accent}` : '1.5px solid var(--border-subtle)',
-        background: active
-          ? `color-mix(in srgb, ${theme.accent} 10%, var(--surface-1))`
-          : 'var(--surface-1)',
-        cursor: 'pointer',
-        transition: 'border-color 0.15s, background 0.15s',
-        boxShadow: active ? `0 0 0 2px ${theme.accent}28` : 'none',
-        flexShrink: 0,
+        flex: 'none', width: 44, height: 44, borderRadius: 22, cursor: 'pointer', padding: 0,
+        background: theme.accent,
+        border: active ? '3px solid var(--text-primary)' : '1px solid var(--border-default)',
       }}
-    >
-      <span style={{
-        width: 11, height: 11, borderRadius: '50%',
-        background: theme.accent, flexShrink: 0,
-        outline: `2px solid ${theme.accent}44`, outlineOffset: 1,
-      }} />
-      <span style={{
-        fontSize: 11.5, fontWeight: active ? 600 : 500,
-        color: active ? theme.accent : 'var(--text-secondary)',
-        whiteSpace: 'nowrap',
-      }}>{theme.name}</span>
-    </button>
+    />
   )
 }
 
@@ -48,7 +31,7 @@ export function AppearanceCard({ level, levelStyle, onLevelStyle }: {
   const [loaded, setLoaded] = useState(false)
   const [activeId, setActiveId] = useState<string>(() => getPref<string | null>('theme', null) ?? DEFAULT_THEME.id)
   const [lightMode, setLightModeState] = useState(isLightMode)
-  const [levelOpen, setLevelOpen] = useState(false)
+  const [timeTheme, setTimeTheme] = useState(timeThemeEnabled)
   const [themesOpen, setThemesOpen] = useState(false)
 
   useEffect(() => {
@@ -65,93 +48,77 @@ export function AppearanceCard({ level, levelStyle, onLevelStyle }: {
     applyTheme(theme, lightMode)
   }
 
-  const handleLevelStyle = onLevelStyle
+  const shown = themesOpen ? themes : themes.filter((t, i) => i < 11 || t.id === activeTheme.id)
 
   return (
-    <Card id="set-appearance" className="mb-2">
+    <div id="set-appearance" style={{ marginBottom: 8, scrollMarginTop: 84 }}>
+      <p className="font-mono" style={{ ...MONO_LABEL, margin: '14px 0 8px' }}>
+        {loaded ? activeTheme.name : ''}{loaded ? ', ' : ''}{lightMode ? 'Light' : 'Dark'}
+      </p>
 
-      {/* Theme picker — always visible grid */}
-      <div className="py-2">
-        <div className="flex items-center justify-between mb-3">
-          <div>
-            <p className="font-semibold text-sm" style={{ color: 'var(--text-primary)' }}>Color Theme</p>
-            <p style={{ color: 'var(--text-muted)', fontSize: 11 }}>{loaded ? activeTheme.name : ''}</p>
-          </div>
+      <div style={{
+        background: 'var(--surface-0)', border: '3px solid var(--text-primary)', boxShadow: '5px 5px 0 var(--accent)',
+        borderRadius: 24, padding: 16, marginBottom: 18,
+      }}>
+        <div className="font-mono" style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', color: 'var(--text-primary)' }}>PREVIEW</div>
+        <div style={{ fontSize: 56, lineHeight: 1, fontWeight: 700, letterSpacing: '-0.04em', color: 'var(--text-primary)' }}>
+          Level {levelStyle === 'roman' ? toRoman(level) : level}
         </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-          {(themesOpen ? themes : themes.filter((t, i) => i < 11 || t.id === activeTheme.id)).map(t => (
-            <ThemeSwatch key={t.id} theme={t} active={activeTheme.id === t.id} onSelect={() => handleTheme(t)} />
-          ))}
+        <div style={{ marginTop: 8, height: 10, borderRadius: 5, background: 'var(--border-default)' }}>
+          <div style={{ width: '20%', height: 10, borderRadius: 5, background: 'var(--accent)' }} />
         </div>
-        <button
-          type="button"
-          onClick={() => setThemesOpen(o => !o)}
-          aria-expanded={themesOpen}
-          style={{ marginTop: 8, minHeight: 44, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--accent)', fontSize: 12, fontWeight: 600 }}
-        >
-          {themesOpen ? 'Show fewer themes' : `Show all ${themes.length} themes`}
-        </button>
       </div>
 
-      {/* Light / Dark mode toggle */}
-      <div className="flex items-center justify-between py-2 mt-1">
-        <div className="flex items-center gap-3">
-          <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28 }}>
-            {lightMode ? <SunIcon size={18} /> : <MoonIcon size={18} />}
-          </span>
-          <div>
-            <p className="font-semibold text-sm" style={{ color: 'var(--text-primary)' }}>
-              {lightMode ? 'Light Mode' : 'Dark Mode'}
-            </p>
-            <p style={{ color: 'var(--text-muted)', fontSize: 11 }}>
-              {lightMode ? 'Light background, dark accent' : 'Dark background, vivid accent'}
-            </p>
-          </div>
-        </div>
-        <Toggle
-          value={lightMode}
-          onToggle={() => {
-            const next = !lightMode
-            setLightModeState(next)
-            setLightMode(next)
-            void getThemeById(activeId).then(t => applyTheme(t, next))
-          }}
-        />
+      <div role="group" aria-label="Color theme" style={{ display: 'flex', gap: 10, overflowX: 'auto', paddingBottom: 4 }}>
+        {shown.map(t => (
+          <ThemeDot key={t.id} theme={t} active={activeTheme.id === t.id} onSelect={() => handleTheme(t)} />
+        ))}
       </div>
-
-      <div style={{ borderTop: '1px solid var(--border-faint)', margin: '2px 0' }} />
-
-      {/* Level style row */}
-      <button onClick={() => setLevelOpen(o => !o)} className="w-full flex items-center justify-between py-2">
-        <div className="flex items-center gap-3">
-          <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28 }}><TrophyIcon size={18} color="var(--text-secondary)" /></span>
-          <div className="text-left">
-            <p className="font-semibold text-sm" style={{ color: "var(--text-primary)" }}>Level Display</p>
-            <p style={{ color: 'var(--text-muted)', fontSize: 11 }}>{levelStyle === 'roman' ? `Roman — ${toRoman(level)}` : `Numeric — ${level}`}</p>
-          </div>
-        </div>
-        <Chevron open={levelOpen} />
+      <button
+        type="button"
+        onClick={() => setThemesOpen(o => !o)}
+        aria-expanded={themesOpen}
+        className="font-mono"
+        style={{ minHeight: 44, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--accent)', fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}
+      >
+        {themesOpen ? 'Show fewer themes' : `Show all ${themes.length} themes`}
       </button>
-      {levelOpen && (
-        <div className="pb-2 pop-in">
-          <div className="flex gap-3">
-            {(['number', 'roman'] as const).map(style => (
-              <button
-                key={style}
-                onClick={() => handleLevelStyle(style)}
-                className="flex-1 py-3 rounded-xl font-bold transition-all"
-                style={{
-                  background: levelStyle === style ? 'var(--accent)' : 'var(--input-bg)',
-                  color: levelStyle === style ? 'var(--base-bg)' : 'var(--text-muted)',
-                  border: `1px solid ${levelStyle === style ? 'var(--accent)' : 'var(--border)'}`, fontSize: 20,
-                }}
-              >
-                {style === 'number' ? level : toRoman(level)}
-              </button>
-            ))}
+
+      <div style={{ marginTop: 4 }}>
+        <LedgerCard>
+          <Row
+            label="Switch by time of day"
+            sub="Auto-picks a theme by the hour"
+            right={<Toggle value={timeTheme} onToggle={() => {
+              const next = !timeTheme
+              setTimeTheme(next)
+              setTimeThemeEnabled(next)
+              void applyTimeOrSavedTheme().then(t => { if (next) setActiveId(t.id) })
+            }} />}
+          />
+          <Row
+            last
+            label={lightMode ? 'Light mode' : 'Dark mode'}
+            sub={lightMode ? 'Light background, dark accent' : 'Dark background, vivid accent'}
+            right={<Toggle value={lightMode} onToggle={() => {
+              const next = !lightMode
+              setLightModeState(next)
+              setLightMode(next)
+              void getThemeById(activeId).then(t => applyTheme(t, next))
+            }} />}
+          />
+          <div style={{ borderTop: '1px solid var(--border-default)', padding: '12px 0 16px' }}>
+            <p className="font-mono" style={{ ...MONO_LABEL, marginBottom: 8 }}>Level display</p>
+            <div style={{ display: 'flex', gap: 8 }}>
+              {(['number', 'roman'] as const).map(style => (
+                <SegButton key={style} on={levelStyle === style} onClick={() => onLevelStyle(style)}>
+                  {style === 'number' ? level : toRoman(level)}
+                </SegButton>
+              ))}
+            </div>
           </div>
-        </div>
-      )}
-    </Card>
+        </LedgerCard>
+      </div>
+    </div>
   )
 }

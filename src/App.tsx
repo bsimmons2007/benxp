@@ -50,6 +50,8 @@ const OnboardingPicker = lazy(() => import('./components/OnboardingPicker').then
 const QuickLogSheet   = lazy(() => import('./components/QuickLogSheet').then(m => ({ default: m.QuickLogSheet })))
 import { applyTimeOrSavedTheme } from './lib/theme'
 import { setupOfflineQueue } from './lib/offlineQueue'
+import { BannerCard } from './components/banners/Banner'
+import { AlertIcon, CheckIcon } from './components/ui/Icon'
 import { isTutorialDone } from './lib/tutorial'
 import { getPref } from './lib/prefs'
 import { checkDailyReminder } from './lib/notifications'
@@ -237,21 +239,17 @@ function OfflineBanner() {
 
   return (
     <div style={{
-      position: 'fixed', top: 0, left: 0, right: 0, zIndex: 'var(--z-banner)',
-      padding: '10px 16px',
-      background: offline ? 'color-mix(in srgb, var(--red) 12%, var(--surface-1))' : 'color-mix(in srgb, var(--green) 12%, var(--surface-1))',
-      borderBottom: `1px solid ${offline ? 'color-mix(in srgb, var(--red) 35%, transparent)' : 'color-mix(in srgb, var(--green) 35%, transparent)'}`,
-      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-      transition: 'background 0.3s ease',
+      position: 'fixed', top: 'env(safe-area-inset-top, 0px)', left: 0, right: 0, zIndex: 'var(--z-banner)',
+      padding: '8px 16px 0', pointerEvents: 'none',
     }}>
-      <div style={{
-        width: 7, height: 7, borderRadius: '50%',
-        background: offline ? 'var(--red)' : 'var(--green)',
-        flexShrink: 0,
-      }} />
-      <p style={{ fontSize: 12, fontWeight: 600, color: offline ? 'var(--red)' : 'var(--green)', letterSpacing: '0.04em' }}>
-        {offline ? 'You\'re offline. Logs are saved and will sync.' : 'Back online'}
-      </p>
+      <div style={{ pointerEvents: 'auto', maxWidth: 480, margin: '0 auto' }}>
+        <BannerCard
+          Icon={offline ? AlertIcon : CheckIcon}
+          tone={offline ? 'ink' : 'green'}
+          title={offline ? 'You are offline' : 'Back online'}
+          sub={offline ? 'Logs save here and sync later' : undefined}
+        />
+      </div>
     </div>
   )
 }

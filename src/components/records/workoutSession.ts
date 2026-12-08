@@ -62,6 +62,7 @@ export interface SessionEntry {
   duration:     string   // raw input: "45" or "1:30"
   rpe:          string
   bodyweight:   string
+  setLog?:      { weight: string; reps: string }[]   // UI-only live sets; grouped into rows on save
 }
 
 export function newEntry(): SessionEntry {
@@ -78,4 +79,22 @@ export const FIELD_STYLE: React.CSSProperties = {
   width: '100%', padding: '8px 10px', borderRadius: 8,
   background: 'var(--input-bg)', border: '1px solid var(--border)',
   color: 'var(--text-primary)', fontSize: 13, outline: 'none',
+}
+
+/** Collapse live-logged sets into one row per distinct weight x reps (same columns as before). */
+export function expandSetLog(entries: SessionEntry[]): SessionEntry[] {
+  return entries.flatMap(e => {
+    if (!e.setLog?.length) return [e]
+    const groups = new Map<string, { weight: string; reps: string; n: number }>()
+    for (const s of e.setLog) {
+      const k = `${s.weight}|${s.reps}`
+      const g = groups.get(k)
+      if (g) g.n++
+      else groups.set(k, { weight: s.weight, reps: s.reps, n: 1 })
+    }
+    return [...groups.values()].map((g, i) => ({
+      ...e, uid: i === 0 ? e.uid : crypto.randomUUID(),
+      weight: g.weight, reps: g.reps, sets: String(g.n), setLog: undefined,
+    }))
+  })
 }

@@ -20,8 +20,10 @@ import { XP_RATES } from '../lib/xp'
 import { useStore } from '../store/useStore'
 import { playXPGain, playPR } from '../lib/sounds'
 import type { FortniteGame } from '../types'
-import { TrophyIcon, StarIcon, EditIcon, ZapIcon, GamepadIcon } from '../components/ui/Icon'
+import { TrophyIcon, StarIcon, ZapIcon, GamepadIcon } from '../components/ui/Icon'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { Stepper, StatBand, LedgerList, LedgerRow, ShowMore } from '../components/sports/ledgerKit'
+import { Chip } from '../components/logs/LogHero'
 
 // ── Shared constants ───────────────────────────────────────────────
 
@@ -79,16 +81,7 @@ function buildCumulativeWins(games: FortniteGame[]) {
 // ── Stat mini-cards ────────────────────────────────────────────────
 
 function StatCards({ items, accent }: { items: { label: string; value: string | number }[]; accent: string }) {
-  return (
-    <div className="grid grid-cols-3 gap-2 mb-4">
-      {items.map(s => (
-        <div key={s.label} className="rounded-xl p-3 text-center card-animate" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)' }}>
-          <p style={{ fontSize: 22, fontWeight: 700, color: accent, fontFamily: 'var(--font-mono)', lineHeight: 1 }}>{s.value}</p>
-          <p className="section-label mt-1">{s.label}</p>
-        </div>
-      ))}
-    </div>
-  )
+  return <StatBand stats={items.map((it, i) => ({ ...it, color: i === 0 ? accent : undefined }))} size={32} />
 }
 
 // ── Charts block ───────────────────────────────────────────────────
@@ -246,6 +239,29 @@ function EditFortniteModal({ game, onClose, onSaved }: { game: FortniteGame; onC
   )
 }
 
+const PLACEMENT_CHIPS: { label: string; place: string; win: boolean }[] = [
+  { label: 'Win', place: '1', win: true },
+  { label: 'Top 5', place: '5', win: false },
+  { label: 'Top 10', place: '10', win: false },
+  { label: 'Top 25', place: '25', win: false },
+  { label: 'Other', place: '', win: false },
+]
+
+function PlacementChips({ placement, isWin, onPick }: { placement: string; isWin: boolean; onPick: (place: string, win: boolean) => void }) {
+  const n = parseInt(placement)
+  const active = isWin ? 'Win' : !n ? 'Other' : n <= 5 ? 'Top 5' : n <= 10 ? 'Top 10' : n <= 25 ? 'Top 25' : 'Other'
+  return (
+    <div>
+      <p className="font-mono" style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--text-tertiary)' }}>Placement</p>
+      <div className="flex flex-wrap gap-x-2" style={{ marginTop: 2 }}>
+        {PLACEMENT_CHIPS.map(c => (
+          <Chip key={c.label} active={active === c.label} onClick={() => onPick(c.place, c.win)}>{c.label}</Chip>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 // ── Normal log panel ───────────────────────────────────────────────
 
 interface NormalForm {
@@ -264,7 +280,7 @@ function LogNormalPanel({ onLogged }: { onLogged: () => void }) {
   const [isWin,    setIsWin]    = useState(true)
   const [isRanked, setIsRanked] = useState(false)
   const [rankName, setRankName] = useState<FnRank>('Gold')
-  const { register, handleSubmit, reset, formState: { isSubmitting } } = useForm<NormalForm>({
+  const { register, handleSubmit, reset, watch, setValue, formState: { isSubmitting } } = useForm<NormalForm>({
     defaultValues: { date: today(), mode: 'Solos', season: '', placement: '', kills: '', accuracy: '' },
   })
   const refreshXP       = useStore(s => s.refreshXP)
@@ -330,9 +346,16 @@ function LogNormalPanel({ onLogged }: { onLogged: () => void }) {
             </div>
 
             <Input label="Season" type="text" placeholder="Chapter 6 S2" {...register('season')} />
-            <div className="flex gap-3">
-              <Input label="Placement" type="number" placeholder="1"    className="flex-1" {...register('placement')} />
-              <Input label="Kills"     type="number" placeholder="0"    className="flex-1" {...register('kills')} />
+            <PlacementChips
+              placement={watch('placement')}
+              isWin={isWin}
+              onPick={(place, win) => { setValue('placement', place); setIsWin(win) }}
+            />
+            <div className="flex gap-3 items-end">
+              <Input label="Exact placement" type="number" placeholder="1" className="flex-1" {...register('placement')} />
+              <div className="flex-1">
+                <Stepper label="KILLS" value={parseInt(watch('kills')) || 0} onChange={n => setValue('kills', String(n), { shouldDirty: true })} />
+              </div>
             </div>
             <Input label="Accuracy %" type="number" step="0.1" placeholder="24.5" {...register('accuracy')} />
 
@@ -401,7 +424,7 @@ function LogBlitzPanel({ onLogged }: { onLogged: () => void }) {
   const [toast, setToast] = useState<string | null>(null)
   const [undo,  setUndo]  = useState<(() => void) | null>(null)
   const [isWin, setIsWin] = useState(true)
-  const { register, handleSubmit, reset, formState: { isSubmitting } } = useForm<BlitzForm>({
+  const { register, handleSubmit, reset, watch, setValue, formState: { isSubmitting } } = useForm<BlitzForm>({
     defaultValues: { date: today(), blitzMode: 'Solos', placement: '', kills: '', accuracy: '' },
   })
   const refreshXP       = useStore(s => s.refreshXP)
@@ -464,9 +487,16 @@ function LogBlitzPanel({ onLogged }: { onLogged: () => void }) {
               </select>
             </div>
 
-            <div className="flex gap-3">
-              <Input label="Placement" type="number" placeholder="1"    className="flex-1" {...register('placement')} />
-              <Input label="Kills"     type="number" placeholder="0"    className="flex-1" {...register('kills')} />
+            <PlacementChips
+              placement={watch('placement')}
+              isWin={isWin}
+              onPick={(place, win) => { setValue('placement', place); setIsWin(win) }}
+            />
+            <div className="flex gap-3 items-end">
+              <Input label="Exact placement" type="number" placeholder="1" className="flex-1" {...register('placement')} />
+              <div className="flex-1">
+                <Stepper label="KILLS" value={parseInt(watch('kills')) || 0} onChange={n => setValue('kills', String(n), { shouldDirty: true })} />
+              </div>
             </div>
             <Input label="Accuracy %" type="number" step="0.1" placeholder="24.5" {...register('accuracy')} />
 
@@ -523,60 +553,29 @@ function NormalTab({ games, onLogged, onEdit }: { games: FortniteGame[]; onLogge
 
       {/* History */}
       {games.length > 0 && (
-        <p className="section-label mb-3">History</p>
+        <LedgerList label="History">
+          {games.slice(0, visible).map((g, i) => {
+            const gExt = g as FortniteGame & { is_ranked?: boolean; rank_name?: string }
+            const rc = gExt.rank_name ? RANK_COLORS[gExt.rank_name as FnRank] ?? '#888' : '#888'
+            return (
+              <LedgerRow
+                key={g.id}
+                first={i === 0}
+                Icon={g.win ? TrophyIcon : GamepadIcon}
+                tone={g.win ? ACCENT_NORMAL : 'var(--border-default)'}
+                title={<>{formatDate(g.date)}{g.win && <span className="font-mono" style={{ marginLeft: 8, fontSize: 11, padding: '1px 6px', borderRadius: 6, background: ACCENT_NORMAL, color: 'var(--surface-0)' }}>WIN</span>}</>}
+                sub={<>{g.mode}{g.placement ? ` · #${g.placement}` : ''}{gExt.is_ranked && gExt.rank_name && (
+                  <span style={{ marginLeft: 8, fontWeight: 700, padding: '1px 6px', borderRadius: 6, background: `${rc}22`, border: `1px solid ${rc}66`, color: rc, fontSize: 11 }}>{gExt.rank_name}</span>
+                )}</>}
+                right={<>{g.kills}K{g.accuracy != null && <div style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-tertiary)' }}>{g.accuracy}%</div>}</>}
+                onEdit={() => onEdit(g)}
+                editLabel="Edit game"
+              />
+            )
+          })}
+        </LedgerList>
       )}
-      {games.slice(0, visible).map(g => {
-        const gExt = g as FortniteGame & { is_ranked?: boolean; rank_name?: string }
-        return (
-          <div
-            key={g.id}
-            className="flex items-center justify-between px-4 py-3 rounded-xl mb-2 card-animate"
-            style={{ background: 'var(--surface-1)', border: `1px solid ${g.win ? 'var(--accent-dim)' : 'var(--border-subtle)'}` }}
-          >
-            <div className="flex items-center gap-3">
-              <div className="w-1.5 h-10 rounded-full flex-shrink-0" style={{ background: g.win ? ACCENT_NORMAL : 'var(--border-default)' }} />
-              <div>
-                <p className="font-semibold text-sm" style={{ color: 'var(--text-primary)' }}>
-                  {formatDate(g.date)}
-                  {g.win && <span className="ml-2 text-xs font-bold px-1.5 py-0.5 rounded" style={{ background: ACCENT_NORMAL, color: 'var(--base-bg)' }}>WIN</span>}
-                </p>
-                <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                  {g.mode}{g.placement ? ` · #${g.placement}` : ''}
-                  {gExt.is_ranked && gExt.rank_name && (
-                    <span className="ml-2 font-bold px-1.5 py-0.5 rounded" style={{
-                      background: `${RANK_COLORS[gExt.rank_name as FnRank] ?? '#888'}22`,
-                      border: `1px solid ${RANK_COLORS[gExt.rank_name as FnRank] ?? '#888'}66`,
-                      color: RANK_COLORS[gExt.rank_name as FnRank] ?? '#888', fontSize: 11,
-                    }}>
-                      <StarIcon size={10} color={RANK_COLORS[gExt.rank_name as FnRank] ?? '#888'} style={{ display: 'inline-block', verticalAlign: 'middle', marginRight: 3 }} />
-                      {gExt.rank_name}
-                    </span>
-                  )}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="text-right">
-                <p className="font-bold text-base" style={{ color: 'var(--text-primary)' }}>{g.kills}K</p>
-                {g.accuracy != null && <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{g.accuracy}%</p>}
-              </div>
-              <button type="button" aria-label="Edit game" onClick={() => onEdit(g)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 44, borderRadius: 8, background: 'transparent', border: 'none', cursor: 'pointer' }}>
-                <EditIcon size={13} color="var(--text-muted)" />
-              </button>
-            </div>
-          </div>
-        )
-      })}
-      {games.length > visible && (
-        <button
-          type="button"
-          onClick={() => setVisible(v => v + 20)}
-          className="w-full py-3 rounded-xl font-semibold mt-1"
-          style={{ background: 'var(--input-bg)', color: 'var(--text-secondary)', border: '1px solid var(--border-subtle)', fontSize: 14 }}
-        >
-          Show more ({games.length - visible} left)
-        </button>
-      )}
+      {games.length > visible && <ShowMore left={games.length - visible} onClick={() => setVisible(v => v + 20)} />}
 
       {games.length === 0 && (
         <EmptyState
@@ -617,47 +616,23 @@ function BlitzTab({ games, onLogged, onEdit }: { games: FortniteGame[]; onLogged
 
       {/* History */}
       {games.length > 0 && (
-        <p className="section-label mb-3">History</p>
+        <LedgerList label="History">
+          {games.slice(0, visible).map((g, i) => (
+            <LedgerRow
+              key={g.id}
+              first={i === 0}
+              Icon={g.win ? TrophyIcon : ZapIcon}
+              tone={g.win ? ACCENT_BLITZ : 'var(--border-default)'}
+              title={<>{formatDate(g.date)}{g.win && <span className="font-mono" style={{ marginLeft: 8, fontSize: 11, padding: '1px 6px', borderRadius: 6, background: ACCENT_BLITZ, color: 'var(--surface-0)' }}>WIN</span>}</>}
+              sub={`Blitz ${blitzDisplayMode(g.mode)}${g.placement ? ` · #${g.placement}` : ''}`}
+              right={<>{g.kills}K{g.accuracy != null && <div style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-tertiary)' }}>{g.accuracy}%</div>}</>}
+              onEdit={() => onEdit(g)}
+              editLabel="Edit game"
+            />
+          ))}
+        </LedgerList>
       )}
-      {games.slice(0, visible).map(g => (
-        <div
-          key={g.id}
-          className="flex items-center justify-between px-4 py-3 rounded-xl mb-2 card-animate"
-          style={{ background: 'var(--surface-1)', border: `1px solid ${g.win ? 'color-mix(in srgb, var(--chart-alt) 30%, transparent)' : 'var(--border-subtle)'}` }}
-        >
-          <div className="flex items-center gap-3">
-            <div className="w-1.5 h-10 rounded-full flex-shrink-0" style={{ background: g.win ? ACCENT_BLITZ : 'var(--border-default)' }} />
-            <div>
-              <p className="font-semibold text-sm" style={{ color: 'var(--text-primary)' }}>
-                {formatDate(g.date)}
-                {g.win && <span className="ml-2 text-xs font-bold px-1.5 py-0.5 rounded" style={{ background: ACCENT_BLITZ, color: 'var(--text-primary)' }}>WIN</span>}
-              </p>
-              <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                Blitz {blitzDisplayMode(g.mode)}{g.placement ? ` · #${g.placement}` : ''}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="text-right">
-              <p className="font-bold text-base" style={{ color: 'var(--text-primary)' }}>{g.kills}K</p>
-              {g.accuracy != null && <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{g.accuracy}%</p>}
-            </div>
-            <button type="button" aria-label="Edit game" onClick={() => onEdit(g)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 44, borderRadius: 8, background: 'transparent', border: 'none', cursor: 'pointer' }}>
-              <EditIcon size={13} color="var(--text-muted)" />
-            </button>
-          </div>
-        </div>
-      ))}
-      {games.length > visible && (
-        <button
-          type="button"
-          onClick={() => setVisible(v => v + 20)}
-          className="w-full py-3 rounded-xl font-semibold mt-1"
-          style={{ background: 'var(--input-bg)', color: 'var(--text-secondary)', border: '1px solid var(--border-subtle)', fontSize: 14 }}
-        >
-          Show more ({games.length - visible} left)
-        </button>
-      )}
+      {games.length > visible && <ShowMore left={games.length - visible} onClick={() => setVisible(v => v + 20)} />}
 
       {games.length === 0 && (
         <EmptyState

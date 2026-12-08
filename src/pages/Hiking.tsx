@@ -17,8 +17,10 @@ import { CHART_TOOLTIP_STYLE, today, formatDate } from '../lib/utils'
 import { useStore } from '../store/useStore'
 import { playXPGain } from '../lib/sounds'
 import { XP_RATES } from '../lib/xp'
-import { MountainIcon, EditIcon, ArrowUpIcon } from '../components/ui/Icon'
+import { MountainIcon } from '../components/ui/Icon'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { LedgerCard, BigStat, LedgerList, LedgerRow, ShowMore } from '../components/sports/ledgerKit'
+import { Pill } from '../components/stats-pages/ledger'
 import type { HikingSession } from '../types'
 
 const PAGE_SIZE = 10
@@ -230,30 +232,18 @@ export function Hiking() {
       <TopBar title="Hiking" back backTo="/hobbies" />
       <PageWrapper>
 
-        {/* Stats */}
-        <div className="grid grid-cols-3 gap-2 mb-3">
-          {[
-            { label: 'Hikes',    value: sessions.length || '—' },
-            { label: 'Total mi', value: totalMiles > 0 ? totalMiles.toFixed(1) : '—' },
-            { label: 'Total ft', value: totalElev > 0 ? `${(totalElev / 1000).toFixed(1)}k` : '—' },
-          ].map(s => (
-            <div key={s.label} className="rounded-xl p-3 text-center" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)' }}>
-              <p style={{ fontSize: 22, fontWeight: 700, color: 'var(--accent)', fontFamily: 'var(--font-mono)', lineHeight: 1 }}>{s.value}</p>
-              <p className="section-label mt-1">{s.label}</p>
-            </div>
-          ))}
-        </div>
-
-        {sessions.length > 0 && (
-          <div className="rounded-xl px-4 py-3 mb-4 flex items-center justify-between" style={{ background: 'var(--accent-subtle)', border: '1px solid var(--accent-dim)' }}>
-            <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>{sessions.length} hike{sessions.length !== 1 ? 's' : ''}</span>
-            {longestHike !== null && (
-              <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--accent)' }}>
-                Longest {longestHike.toFixed(1)} mi
-              </span>
-            )}
+        <LedgerCard style={{ marginBottom: 16 }}>
+          <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
+            <BigStat label="Hikes" value={sessions.length || '—'} size={32} />
+            <BigStat label="Total" value={totalMiles > 0 ? totalMiles.toFixed(1) : '—'} unit={totalMiles > 0 ? 'mi' : ''} color="var(--green)" size={32} />
+            <BigStat label="Elevation" value={totalElev > 0 ? `${(totalElev / 1000).toFixed(1)}k` : '—'} unit={totalElev > 0 ? 'ft' : ''} size={32} />
           </div>
-        )}
+          {longestHike !== null && (
+            <div style={{ marginTop: 12 }}>
+              <Pill bg="var(--green)" fg="var(--surface-0)">Longest {longestHike.toFixed(1)} mi</Pill>
+            </div>
+          )}
+        </LedgerCard>
 
         <LogHikingPanel onLogged={load} />
 
@@ -280,54 +270,25 @@ export function Hiking() {
         )}
 
         {/* History */}
-        {sessions.length > 0 && <p className="section-label mb-3">Hike Log</p>}
-        {sessions.slice(0, visible).map(h => (
-          <Card key={h.id} className="flex items-center justify-between mb-2" style={{ padding: '12px 16px' }}>
-            <div className="flex items-center gap-3 min-w-0">
-              <div style={{
-                width: 38, height: 38, borderRadius: 10, flexShrink: 0,
-                background: `${diffColor(h.difficulty)}18`,
-                border: `1px solid ${diffColor(h.difficulty)}40`,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-              }}>
-                <MountainIcon size={18} color={diffColor(h.difficulty)} />
-              </div>
-              <div className="min-w-0">
-                <p style={{ color: 'var(--text-primary)', fontSize: 13, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{h.trail}</p>
-                <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 1 }}>
-                  {formatDate(h.date)}
-                  {h.difficulty && <span style={{ marginLeft: 6, color: diffColor(h.difficulty) }}>{h.difficulty}</span>}
-                  {h.duration_mins && <span style={{ marginLeft: 6 }}>{fmtDuration(h.duration_mins)}</span>}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3 flex-shrink-0">
-              <div style={{ textAlign: 'right' }}>
-                <p style={{ fontSize: 17, fontWeight: 700, color: 'var(--accent)', lineHeight: 1 }}>
-                  {Number(h.distance_miles).toFixed(1)}
-                  <span style={{ fontSize: 11, fontWeight: 400, color: 'var(--text-muted)', marginLeft: 2 }}>mi</span>
-                </p>
-                {h.elevation_gain_ft != null && (
-                  <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 1, display: 'inline-flex', alignItems: 'center', gap: 2 }}><ArrowUpIcon size={11} color="var(--text-muted)" /> {h.elevation_gain_ft.toLocaleString()} ft</p>
-                )}
-              </div>
-              <button type="button" aria-label="Edit hike" onClick={() => setEditing(h)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 44, borderRadius: 8, background: 'transparent', border: 'none', cursor: 'pointer' }}>
-                <EditIcon size={13} color="var(--text-muted)" />
-              </button>
-            </div>
-          </Card>
-        ))}
-
-        {sessions.length > visible && (
-          <button
-            type="button"
-            onClick={() => setVisible(v => v + LOAD_MORE)}
-            className="w-full py-3 rounded-xl font-semibold mt-1"
-            style={{ background: 'var(--input-bg)', color: 'var(--text-secondary)', border: '1px solid var(--border-subtle)', fontSize: 14 }}
-          >
-            Show more ({sessions.length - visible} left)
-          </button>
+        {sessions.length > 0 && (
+          <LedgerList label="Hike Log">
+            {sessions.slice(0, visible).map((h, i) => (
+              <LedgerRow
+                key={h.id}
+                first={i === 0}
+                Icon={MountainIcon}
+                tone={diffColor(h.difficulty)}
+                title={h.trail}
+                sub={<>{formatDate(h.date)}{h.difficulty && ` · ${h.difficulty}`}{h.duration_mins ? ` · ${fmtDuration(h.duration_mins)}` : ''}</>}
+                right={<>{Number(h.distance_miles).toFixed(1)} mi{h.elevation_gain_ft != null && <div style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-tertiary)' }}>{h.elevation_gain_ft.toLocaleString()} ft</div>}</>}
+                onEdit={() => setEditing(h)}
+                editLabel="Edit hike"
+              />
+            ))}
+          </LedgerList>
         )}
+
+        {sessions.length > visible && <ShowMore left={sessions.length - visible} onClick={() => setVisible(v => v + LOAD_MORE)} />}
 
         {loadError && sessions.length === 0 && (
           <ErrorState

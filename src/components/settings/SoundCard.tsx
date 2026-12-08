@@ -1,12 +1,20 @@
-import { useState, type ReactNode } from 'react'
-import { Card } from '../ui/Card'
-import { ActivityIcon, StarIcon, AmbientSceneIcon } from '../ui/Icon'
+import { useState } from 'react'
+import { ActivityIcon, AmbientSceneIcon } from '../ui/Icon'
 import {
   sfxEnabled, setSFX, setAmbient, ambientPlaying,
   AMBIENT_SCENES, ambientScene, setAmbientSceneId,
   getAmbientVolume, setAmbientVolume,
+  playXPGain, playLevelUp, playPR, playGoalComplete,
 } from '../../lib/sounds'
-import { Chevron, Toggle } from './SettingsParts'
+import { Toggle } from './SettingsParts'
+import { LedgerCard, CardHead, Row, MONO_LABEL } from './ledgerParts'
+
+const PREVIEWS: { label: string; sub: string; bg: string; fg: string; play: () => void }[] = [
+  { label: 'Log',      sub: 'Short tick',   bg: 'var(--accent)',       fg: 'var(--text-primary)', play: playXPGain },
+  { label: 'Level up', sub: 'Rising chime', bg: 'var(--gold)',         fg: 'var(--text-primary)', play: playLevelUp },
+  { label: 'PR',       sub: 'Big hit',      bg: 'var(--text-primary)', fg: 'var(--surface-0)',    play: playPR },
+  { label: 'Claim',    sub: 'Coin drop',    bg: 'var(--green)',        fg: 'var(--text-primary)', play: playGoalComplete },
+]
 
 export function SoundCard({ open, onToggleOpen }: { open: boolean; onToggleOpen: () => void }) {
   const [sfx, setSfxState]             = useState(sfxEnabled)
@@ -15,86 +23,83 @@ export function SoundCard({ open, onToggleOpen }: { open: boolean; onToggleOpen:
   const [volume, setVolumeState]       = useState(getAmbientVolume)
 
   return (
-    <Card id="set-sound" className="mb-2">
-      <button onClick={() => onToggleOpen()} className="w-full flex items-center justify-between py-2">
-        <div className="flex items-center gap-3">
-          <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28 }}><ActivityIcon size={18} color="var(--text-secondary)" /></span>
-          <div className="text-left">
-            <p className="font-semibold text-sm" style={{ color: "var(--text-primary)" }}>Sound</p>
-            <p style={{ color: 'var(--text-muted)', fontSize: 11 }}>
-              {[sfx && 'SFX', ambient && `Ambient · ${AMBIENT_SCENES.find(s => s.id === activeScene)?.name ?? ''}`].filter(Boolean).join(' · ') || 'All off'}
-            </p>
-          </div>
-        </div>
-        <Chevron open={open} />
-      </button>
+    <LedgerCard id="set-sound">
+      <CardHead
+        title="Sound"
+        sub={[sfx && 'SFX', ambient && `Ambient / ${AMBIENT_SCENES.find(s => s.id === activeScene)?.name ?? ''}`].filter(Boolean).join(' / ') || 'All off'}
+        open={open}
+        onClick={onToggleOpen}
+        last={false}
+      />
 
       {open && (
-        <div className="pb-1 pop-in">
-          {[
-            { label: 'Sound Effects', sub: 'XP chimes, level-up, PR burst', icon: <ActivityIcon size={16} color="var(--accent)" /> as ReactNode, value: sfx, toggle: () => { const n = !sfx; setSfxState(n); setSFX(n) } },
-            { label: 'Ambient', sub: 'Background soundscape', icon: <StarIcon size={16} color="var(--accent)" /> as ReactNode, value: ambient, toggle: () => { const n = !ambient; setAmbientState(n); setAmbient(n) } },
-          ].map(row => (
-            <div key={row.label} className="flex items-center justify-between py-2.5" style={{ borderTop: '1px solid var(--border-faint)' }}>
-              <div className="flex items-center gap-3">
-                <span style={{ width: 28, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{row.icon}</span>
-                <div>
-                  <p style={{ color: "var(--text-primary)", fontSize: "0.875rem", fontWeight: 500 }}>{row.label}</p>
-                  <p style={{ color: 'var(--text-muted)', fontSize: 11 }}>{row.sub}</p>
-                </div>
-              </div>
-              <Toggle value={row.value} onToggle={row.toggle} />
-            </div>
-          ))}
-
-          {/* Volume */}
-          <div className="flex items-center gap-3 py-2.5" style={{ borderTop: '1px solid var(--border-faint)' }}>
-            <span style={{ width: 28, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ActivityIcon size={16} color="var(--text-tertiary)" /></span>
-            <div className="flex-1">
-              <p style={{ color: "var(--text-primary)", fontSize: "0.875rem", fontWeight: 500, marginBottom: 4 }}>Volume</p>
-              <input
-                type="range" min={0} max={1} step={0.01} value={volume}
-                onChange={e => { const v = parseFloat(e.target.value); setVolumeState(v); setAmbientVolume(v) }}
+        <div className="pop-in" style={{ paddingBottom: 12 }}>
+          <p className="font-mono" style={{ ...MONO_LABEL, margin: '12px 0 8px' }}>Tap to preview</p>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 8 }}>
+            {PREVIEWS.map(p => (
+              <button
+                key={p.label}
+                type="button"
+                onClick={p.play}
+                aria-label={`Preview ${p.label} sound`}
                 style={{
-                  width: '100%',
-                  background: `linear-gradient(to right, var(--accent) 0%, var(--accent) ${volume * 100}%, var(--surface-2) ${volume * 100}%, var(--surface-2) 100%)`,
+                  background: p.bg, color: p.fg, border: 'none', borderRadius: 22, padding: 14, height: 116, cursor: 'pointer',
+                  boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', alignItems: 'flex-start', textAlign: 'left',
                 }}
-              />
-            </div>
-            <span style={{ color: 'var(--text-muted)', fontSize: 11, minWidth: 28, textAlign: 'right' }}>{Math.round(volume * 100)}%</span>
+              >
+                <span style={{ width: 38, height: 38, borderRadius: 19, background: 'color-mix(in srgb, var(--surface-1) 25%, transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <ActivityIcon size={20} color={p.fg} />
+                </span>
+                <span>
+                  <span style={{ display: 'block', fontSize: 17, fontWeight: 700 }}>{p.label}</span>
+                  <span style={{ display: 'block', fontSize: 12, fontWeight: 500, opacity: 0.85 }}>{p.sub}</span>
+                </span>
+              </button>
+            ))}
           </div>
 
-          {/* Scene picker */}
-          <div style={{ borderTop: '1px solid var(--border-faint)', paddingTop: 12 }}>
-            <p className="text-xs uppercase tracking-widest font-mono mb-2" style={{ color: 'var(--text-muted)' }}>Atmosphere</p>
-            <div className="flex flex-col gap-1.5">
-              {AMBIENT_SCENES.map(scene => {
-                const isActive = activeScene === scene.id
-                return (
-                  <button
-                    key={scene.id}
-                    onClick={() => { setActiveScene(scene.id); setAmbientSceneId(scene.id, ambient) }}
-                    className="flex items-center gap-3 px-3 py-2 rounded-xl transition-all text-left"
-                    style={{
-                      background: isActive ? 'var(--border)' : 'var(--input-bg)',
-                      border: isActive ? '1px solid var(--accent)' : '1px solid var(--border-faint)',
-                    }}
-                  >
-                    <span style={{ flexShrink: 0, minWidth: 36, display: 'flex', justifyContent: 'center' }}>
-                      <AmbientSceneIcon id={scene.id} size={16} color="var(--accent)" />
-                    </span>
-                    <div className="flex-1 min-w-0">
-                      <p style={{ color: "var(--text-primary)", fontSize: "0.875rem", fontWeight: 600 }}>{scene.name}</p>
-                      <p className="text-xs truncate" style={{ color: 'var(--text-muted)' }}>{scene.description}</p>
-                    </div>
-                    {isActive && <div style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--accent)', flexShrink: 0, animation: ambient ? 'glowPulse 2s ease-in-out infinite' : 'none' }} />}
-                  </button>
-                )
-              })}
-            </div>
+          <Row label="Sound effects" sub="XP chimes, level-up, PR burst" right={<Toggle value={sfx} onToggle={() => { const n = !sfx; setSfxState(n); setSFX(n) }} />} />
+          <Row label="Ambient" sub="Background soundscape" right={<Toggle value={ambient} onToggle={() => { const n = !ambient; setAmbientState(n); setAmbient(n) }} />} />
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, borderBottom: '1px solid var(--border-default)' }}>
+            <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>Volume</span>
+            <input
+              type="range" min={0} max={1} step={0.01} value={volume} aria-label="Ambient volume"
+              onChange={e => { const v = parseFloat(e.target.value); setVolumeState(v); setAmbientVolume(v) }}
+              style={{
+                flex: 1, minHeight: 44,
+                background: `linear-gradient(to right, var(--accent) 0%, var(--accent) ${volume * 100}%, var(--border-default) ${volume * 100}%, var(--border-default) 100%)`,
+              }}
+            />
+            <span className="font-mono" style={{ color: 'var(--text-primary)', fontSize: 13, fontWeight: 700, minWidth: 40, textAlign: 'right' }}>{Math.round(volume * 100)}%</span>
           </div>
+
+          <p className="font-mono" style={{ ...MONO_LABEL, margin: '14px 0 4px' }}>Atmosphere</p>
+          {AMBIENT_SCENES.map((scene, i) => {
+            const isActive = activeScene === scene.id
+            return (
+              <button
+                key={scene.id}
+                type="button"
+                aria-pressed={isActive}
+                onClick={() => { setActiveScene(scene.id); setAmbientSceneId(scene.id, ambient) }}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 56, textAlign: 'left', cursor: 'pointer',
+                  background: 'none', border: 'none', padding: 0,
+                  borderBottom: i < AMBIENT_SCENES.length - 1 ? '1px solid var(--border-default)' : 'none',
+                }}
+              >
+                <AmbientSceneIcon id={scene.id} size={18} color={isActive ? 'var(--accent)' : 'var(--text-secondary)'} />
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: 'block', fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>{scene.name}</span>
+                  <span style={{ display: 'block', fontSize: 12, color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{scene.description}</span>
+                </span>
+                {isActive && <span style={{ width: 10, height: 10, borderRadius: 5, background: 'var(--accent)', flexShrink: 0, animation: ambient ? 'glowPulse 2s ease-in-out infinite' : 'none' }} />}
+              </button>
+            )
+          })}
         </div>
       )}
-    </Card>
+    </LedgerCard>
   )
 }

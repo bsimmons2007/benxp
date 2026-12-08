@@ -1,12 +1,11 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Card } from '../ui/Card'
-import { TrashIcon, GamepadIcon, DotsIcon, ShareIcon } from '../ui/Icon'
+import { TrashIcon, ChevronRightIcon } from '../ui/Icon'
 import { useStore } from '../../store/useStore'
 import { supabase } from '../../lib/supabase'
 import { logAuditEvent } from '../../lib/audit'
 import { resetTutorial } from '../../lib/tutorial'
-import { Chevron } from './SettingsParts'
+import { LedgerCard, CardHead, Row, MONO_LABEL, FIELD_STYLE } from './ledgerParts'
 
 // All tables that hold user data. body_measurements is the correct table
 // for weight/measurements — bodyweight_log does not exist (P0-5 fix).
@@ -90,100 +89,69 @@ async function handleDeleteAccount() {
   navigate('/login')
 }
 
-  return (
-    <Card id="set-data" className="mb-2">
-      <button onClick={() => onToggleOpen()} className="w-full flex items-center justify-between py-2">
-        <div className="flex items-center gap-3">
-          <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28 }}><DotsIcon size={18} color="var(--text-secondary)" /></span>
-          <div className="text-left">
-            <p className="font-semibold text-sm" style={{ color: "var(--text-primary)" }}>Data & Account</p>
-            <p style={{ color: 'var(--text-muted)', fontSize: 11 }}>Export, delete · YouXP</p>
-          </div>
-        </div>
-        <Chevron open={open} />
-      </button>
-      {open && (
-        <div className="pb-1 pop-in">
-          <div
-            className="flex items-center justify-between py-2.5 cursor-pointer"
-            style={{ borderTop: '1px solid var(--border-faint)' }}
-            onClick={!exporting ? handleExportCSV : undefined}
-          >
-            <div className="flex items-center gap-3">
-              <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28 }}><ShareIcon size={16} color="var(--text-muted)" /></span>
-              <span style={{ color: "var(--text-primary)", fontSize: "0.875rem" }}>{exporting ? 'Exporting...' : 'Export data as CSV'}</span>
-            </div>
-            <span style={{ color: 'var(--text-muted)' }}>›</span>
-          </div>
+  const emailOk = deleteEmailInput.toLowerCase() === accountEmail.toLowerCase()
+  const pill = { minHeight: 44, borderRadius: 22, padding: '0 18px', cursor: 'pointer', fontSize: 13, fontWeight: 700 } as const
 
-          <div
-            className="flex items-center justify-between py-2.5 cursor-pointer"
-            style={{ borderTop: '1px solid var(--border-faint)' }}
+  return (
+    <LedgerCard id="set-data">
+      <CardHead title="Data & account" sub="Yours to keep" open={open} onClick={() => onToggleOpen()} last={false} />
+      {open && (
+        <div className="pop-in" style={{ paddingBottom: 8 }}>
+          <Row
+            label="Export everything"
+            sub="CSV for every table"
+            onClick={!exporting ? handleExportCSV : undefined}
+            right={<span className="font-mono" style={{ ...MONO_LABEL, color: 'var(--accent)' }}>{exporting ? 'Exporting...' : 'Export'}</span>}
+          />
+          <Row
+            label="Restart app tutorial"
+            sub="Replay the intro tour"
             onClick={() => { resetTutorial(); window.dispatchEvent(new Event('tutorial-reset')) }}
-          >
-            <div className="flex items-center gap-3">
-              <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28 }}><GamepadIcon size={16} color="var(--text-muted)" /></span>
-              <span style={{ color: "var(--text-primary)", fontSize: "0.875rem" }}>Restart app tutorial</span>
-            </div>
-            <span style={{ color: 'var(--text-muted)' }}>›</span>
-          </div>
+            right={<ChevronRightIcon size={18} color="var(--text-secondary)" />}
+          />
 
           {deleteStep === 'idle' ? (
-            <div
-              className="flex items-center justify-between py-2.5 cursor-pointer"
-              style={{ borderTop: '1px solid var(--border-faint)' }}
+            <Row
+              last
+              danger
+              label="Delete account"
+              sub="Removes your account and every log. This cannot be undone."
               onClick={async () => {
                 const { data: { user } } = await supabase.auth.getUser()
                 setAccountEmail(user?.email ?? '')
                 setDeleteEmailInput('')
                 setDeleteStep('confirm')
               }}
-            >
-              <div className="flex items-center gap-3">
-                <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28 }}><TrashIcon size={16} color="#E94560" /></span>
-                <span style={{ color: 'var(--red)', fontSize: 14 }}>Delete account &amp; all data</span>
-              </div>
-              <span style={{ color: 'var(--text-muted)' }}>›</span>
-            </div>
+              right={<TrashIcon size={18} color="var(--red)" />}
+            />
           ) : deleteStep === 'confirm' ? (
-            <div className="py-3" style={{ borderTop: '1px solid var(--border-faint)' }}>
-              <p className="text-sm mb-1 font-bold" style={{ color: 'var(--red)' }}>Permanently delete your account?</p>
-              <p className="text-xs mb-3" style={{ color: 'var(--text-muted)' }}>All workouts, logs, XP, and settings will be erased forever. This cannot be undone.</p>
-              <div className="flex gap-2">
-                <button onClick={() => setDeleteStep('idle')} className="flex-1 py-2.5 rounded-xl text-sm font-semibold" style={{ background: 'var(--input-bg)', color: 'var(--text-muted)', border: 'none', cursor: 'pointer' }}>Cancel</button>
-                <button onClick={() => setDeleteStep('type-email')} className="flex-1 py-2.5 rounded-xl text-sm font-bold" style={{ background: 'color-mix(in srgb, var(--red) 15%, transparent)', color: 'var(--red)', border: '1px solid color-mix(in srgb, var(--red) 35%, transparent)', cursor: 'pointer' }}>
-                  Continue
-                </button>
+            <div style={{ padding: '14px 0 8px' }}>
+              <p style={{ fontSize: 15, fontWeight: 700, color: 'var(--red)', marginBottom: 4 }}>Permanently delete your account?</p>
+              <p style={{ fontSize: 12, lineHeight: 1.5, color: 'var(--text-secondary)', marginBottom: 12 }}>All workouts, logs, XP, and settings will be erased forever. This cannot be undone.</p>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" onClick={() => setDeleteStep('idle')} style={{ ...pill, flex: 1, background: 'transparent', color: 'var(--text-primary)', border: '1.5px solid var(--border-default)' }}>Cancel</button>
+                <button type="button" onClick={() => setDeleteStep('type-email')} style={{ ...pill, flex: 1, background: 'color-mix(in srgb, var(--red) 15%, transparent)', color: 'var(--red)', border: '1.5px solid var(--red)' }}>Continue</button>
               </div>
             </div>
           ) : (
-            <div className="py-3" style={{ borderTop: '1px solid var(--border-faint)' }}>
-              <p className="text-xs mb-2" style={{ color: 'var(--text-muted)' }}>
-                Type your account email to confirm:
-              </p>
+            <div style={{ padding: '14px 0 8px' }}>
+              <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 8 }}>Type your account email to confirm:</p>
               <input
                 type="email"
                 value={deleteEmailInput}
                 onChange={e => setDeleteEmailInput(e.target.value)}
                 placeholder={accountEmail || 'your@email.com'}
-                style={{
-                  width: '100%', padding: '9px 12px', borderRadius: 8, marginBottom: 10,
-                  background: 'var(--input-bg)', border: '1px solid var(--border)',
-                  color: 'var(--text-primary)', fontSize: 13, outline: 'none', boxSizing: 'border-box',
-                }}
+                style={{ ...FIELD_STYLE, width: '100%', marginBottom: 10 }}
               />
-              <div className="flex gap-2">
-                <button onClick={() => setDeleteStep('idle')} className="flex-1 py-2.5 rounded-xl text-sm font-semibold" style={{ background: 'var(--input-bg)', color: 'var(--text-muted)', border: 'none', cursor: 'pointer' }}>Cancel</button>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" onClick={() => setDeleteStep('idle')} style={{ ...pill, flex: 1, background: 'transparent', color: 'var(--text-primary)', border: '1.5px solid var(--border-default)' }}>Cancel</button>
                 <button
+                  type="button"
                   onClick={handleDeleteAccount}
-                  disabled={deleting || deleteEmailInput.toLowerCase() !== accountEmail.toLowerCase()}
-                  className="flex-1 py-2.5 rounded-xl text-sm font-bold"
+                  disabled={deleting || !emailOk}
                   style={{
-                    background: 'color-mix(in srgb, var(--red) 15%, transparent)',
-                    color: 'var(--red)',
-                    border: '1px solid color-mix(in srgb, var(--red) 35%, transparent)',
-                    cursor: deleting || deleteEmailInput.toLowerCase() !== accountEmail.toLowerCase() ? 'not-allowed' : 'pointer',
-                    opacity: deleteEmailInput.toLowerCase() !== accountEmail.toLowerCase() ? 0.5 : 1,
+                    ...pill, flex: 1, background: 'color-mix(in srgb, var(--red) 15%, transparent)', color: 'var(--red)', border: '1.5px solid var(--red)',
+                    cursor: deleting || !emailOk ? 'not-allowed' : 'pointer', opacity: emailOk ? 1 : 0.5,
                   }}
                 >
                   {deleting ? 'Deleting…' : 'Delete forever'}
@@ -193,6 +161,6 @@ async function handleDeleteAccount() {
           )}
         </div>
       )}
-    </Card>
+    </LedgerCard>
   )
 }

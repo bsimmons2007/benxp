@@ -14,11 +14,13 @@ import { supabase } from '../lib/supabase'
 import { enqueueWrite } from '../lib/offlineQueue'
 import { deleteWithUndo } from '../lib/deleteWithUndo'
 import { XP_RATES } from '../lib/xp'
-import { CHART_TOOLTIP_STYLE, today, formatDate, formatDateTooltip } from '../lib/utils'
+import { CHART_TOOLTIP_STYLE, today, formatDate, formatDateTooltip, localDateStr } from '../lib/utils'
 import { useStore } from '../store/useStore'
 import type { SkateSession } from '../types'
-import { ZapIcon, EditIcon, SkateIcon } from '../components/ui/Icon'
+import { ZapIcon, SkateIcon } from '../components/ui/Icon'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { LedgerCard, BigStat, LedgerList, LedgerRow, ShowMore } from '../components/sports/ledgerKit'
+import { Pill } from '../components/stats-pages/ledger'
 
 const PAGE_SIZE = 10
 const LOAD_MORE = 20
@@ -167,6 +169,11 @@ export function Skate() {
     if (!s.fastest_mile) return best
     return best === null || s.fastest_mile < best ? s.fastest_mile : best
   }, null as number | null)
+  const now = new Date()
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7))
+  const weekStart = localDateStr(monday)
+  const weekMiles = sessions.filter(s => s.date >= weekStart).reduce((sum, s) => sum + s.miles, 0)
+  const seasonMiles = sessions.filter(s => s.date >= `${now.getFullYear()}-01-01`).reduce((sum, s) => sum + s.miles, 0)
   const avgMiles = sessions.length > 0 ? totalMiles / sessions.length : 0
 
   // Chart data — chronological for trend lines
@@ -181,22 +188,18 @@ export function Skate() {
       <TopBar title="Skate" />
       <PageWrapper>
 
-        {/* Stats row */}
-        <div className="grid grid-cols-3 gap-2 mb-4">
-          {[
-            { label: 'Total Miles', value: totalMiles.toFixed(1), unit: 'mi' },
-            { label: 'Sessions', value: sessions.length },
-            { label: 'Fastest Mile', value: fastestMile ? fastestMile.toFixed(2) : '—', unit: fastestMile ? 'min' : '' },
-          ].map((s) => (
-            <div key={s.label} className="p-3" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18 }}>
-              <p className="section-label font-mono">{s.label}</p>
-              <p className="text-lg font-bold font-mono" style={{ color: 'var(--text-primary)' }}>
-                {s.value}
-                {s.unit && <span className="text-xs font-normal ml-0.5" style={{ color: 'var(--text-muted)' }}>{s.unit}</span>}
-              </p>
-            </div>
-          ))}
-        </div>
+        {/* This-week hero */}
+        <LedgerCard style={{ marginBottom: 16 }}>
+          <div className="flex items-start justify-between gap-3">
+            <BigStat label="This week" value={weekMiles.toFixed(1)} unit="mi" color="var(--green)" size={40} />
+            <Pill bg="var(--green)" fg="var(--surface-0)">Season {Math.round(seasonMiles)} mi</Pill>
+          </div>
+          <div className="flex gap-6" style={{ marginTop: 14 }}>
+            <BigStat label="Sessions" value={sessions.length} size={22} />
+            <BigStat label="Total" value={totalMiles.toFixed(1)} unit="mi" size={22} />
+            <BigStat label="Fastest" value={fastestMile ? fastestMile.toFixed(2) : '—'} unit={fastestMile ? 'min' : ''} size={22} />
+          </div>
+        </LedgerCard>
 
         {/* Log form */}
         <LogSkatePanel onLogged={load} />
@@ -291,49 +294,24 @@ export function Skate() {
 
         {/* Session history */}
         {sessions.length > 0 && (
-          <Card noPadding className="overflow-hidden">
-            <p className="px-4 pt-4 pb-2 font-bold" style={{ fontSize: 15, color: 'var(--text-primary)' }}>Sessions</p>
-            {sessions.slice(0, visible).map((s) => (
-              <div key={s.id} className="flex items-center justify-between px-4 py-3" style={{ borderTop: '1px solid var(--border-faint)' }}>
-                <div>
-                  <p className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-                    {s.miles.toFixed(2)} mi
-                    {s.fastest_mile && (
-                      <span className="ml-2 flex items-center gap-1 text-xs font-normal" style={{ color: 'var(--green)' }}>
-                        <ZapIcon size={11} color="var(--green)" /> {s.fastest_mile.toFixed(2)} min/mi
-                      </span>
-                    )}
-                  </p>
-                  <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                    {formatDate(s.date)}{s.duration ? ` · ${s.duration}` : ''}
-                  </p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="text-sm font-bold" style={{ color: 'var(--accent)' }}>
-                    +{Math.round(s.miles * XP_RATES.skate_per_mile)} XP
-                  </span>
-                  <button
-                    type="button"
-                    aria-label="Edit session"
-                    onClick={() => setEditing(s)}
-                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 44, borderRadius: 8, background: 'transparent', border: 'none', cursor: 'pointer' }}
-                  >
-                    <EditIcon size={13} color="var(--text-muted)" />
-                  </button>
-                </div>
-              </div>
-            ))}
-            {sessions.length > visible && (
-              <button
-                type="button"
-                onClick={() => setVisible(v => v + LOAD_MORE)}
-                className="w-full py-3 font-semibold"
-                style={{ background: 'var(--input-bg)', color: 'var(--text-secondary)', border: 'none', borderTop: '1px solid var(--border-faint)', fontSize: 14, cursor: 'pointer' }}
-              >
-                Show more ({sessions.length - visible} left)
-              </button>
-            )}
-          </Card>
+          <>
+            <LedgerList label="Sessions">
+              {sessions.slice(0, visible).map((s, i) => (
+                <LedgerRow
+                  key={s.id}
+                  first={i === 0}
+                  Icon={SkateIcon}
+                  tone="var(--green)"
+                  title={formatDate(s.date)}
+                  sub={<>{s.duration ?? `+${Math.round(s.miles * XP_RATES.skate_per_mile)} XP`}{s.fastest_mile && <span style={{ color: 'var(--green)' }}> · <ZapIcon size={11} color="var(--green)" /> {s.fastest_mile.toFixed(2)} min/mi</span>}</>}
+                  right={`${s.miles.toFixed(2)} mi`}
+                  onEdit={() => setEditing(s)}
+                  editLabel="Edit session"
+                />
+              ))}
+            </LedgerList>
+            {sessions.length > visible && <ShowMore left={sessions.length - visible} onClick={() => setVisible(v => v + LOAD_MORE)} />}
+          </>
         )}
 
         {editing && (

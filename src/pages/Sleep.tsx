@@ -804,6 +804,15 @@ export function Sleep() {
     avg: dayTotals[i] ? Math.round((dayTotals[i].sum / dayTotals[i].count) * 10) / 10 : 0,
   }))
 
+  const weekBars = Array.from({ length: 7 }, (_, i) => {
+    const date = nDaysAgo(6 - i)
+    const hrs = nightLogs.filter(r => r.date === date).reduce((sum, r) => sum + (r.hours_slept ?? 0), 0)
+    return { date, hrs, label: DAYS[new Date(date + 'T12:00:00').getDay()][0], isToday: i === 6 }
+  })
+  const weekLogged = weekBars.filter(b => b.hrs > 0)
+  const weekAvg = weekLogged.length ? weekLogged.reduce((sum, b) => sum + b.hrs, 0) / weekLogged.length : 0
+  const weekMax = Math.max(10, ...weekBars.map(b => b.hrs))
+
   const { search: historySearch, setSearch: setHistorySearch, range: historyRange, setRange: setHistoryRange, filtered: historyFiltered } = useHistoryFilter(logs, ['bedtime', 'wake_time'])
 
   return (
@@ -827,6 +836,19 @@ export function Sleep() {
           unit={lastNight ? 'h' : undefined}
           sub={lastNight ? (lastNight >= 7 ? 'Last night. Quality bonus earned.' : 'Last night.') : 'Log your first night to start tracking.'}
         >
+          <svg viewBox="0 0 326 80" width="100%" height="80" role="img" aria-label="Hours slept, last 7 days" style={{ display: 'block', marginTop: 14 }}>
+            {weekBars.map((b, i) => {
+              const h = b.hrs > 0 ? Math.max(4, (b.hrs / weekMax) * 62) : 3
+              const x = 8.4 + i * 46.55
+              return (
+                <g key={b.date}>
+                  <rect x={x} y={62 - h} width={29.8} height={h} rx={4}
+                    fill={b.isToday ? 'var(--gold)' : 'white'} opacity={b.hrs > 0 ? 1 : 0.35} />
+                  <text x={x + 14.9} y={77} textAnchor="middle" fontFamily="var(--font-mono)" fontSize={11} fill="white">{b.label}</text>
+                </g>
+              )
+            })}
+          </svg>
           <div className="grid grid-cols-3 gap-2" style={{ marginTop: 16 }}>
             {[
               { label: 'Avg h',  value: avg  ? avg.toFixed(1)  : '—' },
@@ -840,6 +862,11 @@ export function Sleep() {
             ))}
           </div>
         </LogHero>
+
+        <div className="font-mono" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18, padding: 14, marginBottom: 16, display: 'flex', justifyContent: 'space-between', fontWeight: 700, fontSize: 14 }}>
+          <span>7 DAY AVERAGE</span>
+          <span>{weekAvg ? weekAvg.toFixed(1) : '—'} h</span>
+        </div>
 
         {/* Sleep debt */}
         <SleepDebtCard logs={logs} />

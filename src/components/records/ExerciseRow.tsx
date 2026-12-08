@@ -1,6 +1,8 @@
+import { CloseIcon } from '../ui/Icon'
 import { useStore } from '../../store/useStore'
 import { ExercisePicker } from './ExercisePicker'
 import type { ExerciseMeta } from './ExercisePicker'
+import { Chip } from '../logs/LogHero'
 import { TIMED_EXERCISES, FIELD_STYLE, parseDuration, fmtDuration } from './workoutSession'
 import type { SessionEntry } from './workoutSession'
 
@@ -27,6 +29,31 @@ export function ExerciseRow({
     if (last.sets) patch.sets = String(last.sets)
     if (last.reps) patch.reps = String(last.reps)
     return patch
+  }
+
+  const live = !!entry.liftName && !isTimed && !entry.isBodyweight
+  const setLog = entry.setLog ?? []
+  const lastSet = setLog[setLog.length - 1]
+  const lastFromHistory = prefillFromLast(entry.liftName)
+  const num = (v: string) => parseFloat(v) || 0
+  const bump = (key: 'weight' | 'reps', d: number) =>
+    onChange({ [key]: String(Math.max(0, Math.round((num(entry[key]) + d) * 100) / 100)) })
+  const sameAsLast = () => {
+    const src = lastSet ?? { weight: lastFromHistory.weight ?? '', reps: lastFromHistory.reps ?? '' }
+    onChange({ weight: src.weight, reps: src.reps })
+  }
+  const logSet = () => {
+    if (!num(entry.weight) && !num(entry.reps)) return
+    const next = [...setLog, { weight: entry.weight, reps: entry.reps }]
+    onChange({ setLog: next, sets: String(next.length) })
+  }
+  const bigBox: React.CSSProperties = {
+    flex: 1, minWidth: 0, height: 72, border: '2px solid var(--text-primary)', borderRadius: 16,
+    display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--surface-1)', padding: '0 8px',
+  }
+  const bigInput: React.CSSProperties = {
+    width: '100%', minWidth: 0, background: 'transparent', border: 0, outline: 'none', textAlign: 'right',
+    color: 'var(--text-primary)', fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: 34,
   }
 
   return (
@@ -75,10 +102,60 @@ export function ExerciseRow({
         }}
       />
 
+      {live && (
+        <div>
+          <div className="font-mono" style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
+            Set {setLog.length + 1}
+          </div>
+          <div style={{ display: 'flex', gap: 10, marginTop: 6 }}>
+            <label style={bigBox}>
+              <input type="number" inputMode="decimal" step="2.5" aria-label="Weight in pounds" placeholder="0" value={entry.weight}
+                onChange={e => onChange({ weight: e.target.value })} style={bigInput} />
+              <span className="font-mono" style={{ fontSize: 13, color: 'var(--text-secondary)', marginLeft: 4 }}>lb</span>
+            </label>
+            <label style={bigBox}>
+              <input type="number" inputMode="numeric" aria-label="Reps" placeholder="0" value={entry.reps}
+                onChange={e => onChange({ reps: e.target.value })} style={bigInput} />
+              <span className="font-mono" style={{ fontSize: 13, color: 'var(--text-secondary)', marginLeft: 4 }}>reps</span>
+            </label>
+          </div>
+          <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
+            <Chip onClick={() => bump('weight', -5)} ariaLabel="Minus 5 pounds">-5</Chip>
+            <Chip onClick={() => bump('weight', 5)} ariaLabel="Plus 5 pounds">+5</Chip>
+            <Chip onClick={() => bump('reps', -1)} ariaLabel="Minus 1 rep">-1 rep</Chip>
+            <Chip onClick={() => bump('reps', 1)} ariaLabel="Plus 1 rep">+1 rep</Chip>
+            {(lastSet || lastFromHistory.weight) && (
+              <Chip active color="var(--accent)" onClick={sameAsLast}>Same as last</Chip>
+            )}
+          </div>
+          <button type="button" onClick={logSet}
+            style={{ width: '100%', height: 56, borderRadius: 28, border: 0, marginTop: 8, background: 'var(--accent)', color: 'var(--surface-0)', fontWeight: 700, fontSize: 15 }}>
+            Log set
+          </button>
+          {setLog.length > 0 && (
+            <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18, padding: '4px 16px', marginTop: 10 }}>
+              {setLog.map((st, i) => (
+                <div key={i} className="font-mono" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, borderBottom: i < setLog.length - 1 ? '1px solid var(--border-default)' : 0, fontWeight: 700, fontSize: 14 }}>
+                  <span>Set {i + 1}</span>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    {st.weight || 0} x {st.reps || 0}
+                    <button type="button" aria-label={`Remove set ${i + 1}`}
+                      onClick={() => { const next = setLog.filter((_, j) => j !== i); onChange({ setLog: next, sets: next.length ? String(next.length) : '' }) }}
+                      style={{ width: 44, height: 44, background: 'none', border: 0, color: 'var(--text-secondary)', cursor: 'pointer' }}>
+                      <CloseIcon size={14} />
+                    </button>
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Fields row */}
-      <div style={{ display: 'grid', gridTemplateColumns: isTimed ? '1fr 1fr 1fr' : (entry.isBodyweight ? '1fr 1fr 1fr' : '1.4fr 1fr 1fr 1fr'), gap: 8 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: live ? '1fr 1fr' : isTimed ? '1fr 1fr 1fr' : (entry.isBodyweight ? '1fr 1fr 1fr' : '1.4fr 1fr 1fr 1fr'), gap: 8 }}>
         {/* Weight — hidden for bodyweight & timed (bodyweight) */}
-        {!entry.isBodyweight && !isTimed && (
+        {!entry.isBodyweight && !isTimed && !live && (
           <div>
             <label style={{ display: 'block', color: 'var(--text-muted)', fontSize: 11, marginBottom: 3, textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--font-mono)', fontWeight: 600 }}>Weight lbs</label>
             <input
@@ -119,7 +196,7 @@ export function ExerciseRow({
         </div>
 
         {/* Reps or Duration */}
-        {isTimed ? (
+        {live ? null : isTimed ? (
           <div>
             <label style={{ display: 'block', color: 'var(--accent)', fontSize: 11, marginBottom: 3, textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--font-mono)' }}>Duration</label>
             <input

@@ -1,54 +1,43 @@
-import { useState, type ReactNode } from 'react'
-import { Card } from '../ui/Card'
-import { DumbbellIcon, TrophyIcon, BookIcon, SkateIcon, RunIcon, GamepadIcon, MoonIcon, RulerIcon, TargetIcon, SwordIcon, CalendarIcon, ActivityIcon } from '../ui/Icon'
+import { useState } from 'react'
 import { XP_RATES } from '../../lib/xp'
-import { Chevron } from './SettingsParts'
+import { LedgerCard, CardHead, MONO_LABEL } from './ledgerParts'
 
-const C = 'var(--text-muted)'
-const XP_BREAKDOWN: { label: string; icon: ReactNode; xp: string }[] = [
-  { label: 'Per set logged',        icon: <DumbbellIcon  size={14} color={C} />, xp: `${XP_RATES.per_set} XP` },
-  { label: 'Per workout day',       icon: <CalendarIcon  size={14} color={C} />, xp: `${XP_RATES.workout_day} XP` },
-  { label: 'New personal record',   icon: <TrophyIcon    size={14} color={C} />, xp: `${XP_RATES.new_pr} XP` },
-  { label: 'Book finished',         icon: <BookIcon      size={14} color={C} />, xp: `${XP_RATES.book_finished} XP` },
-  { label: 'Per mile skated',       icon: <SkateIcon     size={14} color={C} />, xp: `${XP_RATES.skate_per_mile} XP` },
-  { label: 'Per mile cardio',       icon: <RunIcon       size={14} color={C} />, xp: `${XP_RATES.cardio_per_mile} XP` },
-  { label: 'Fortnite win',          icon: <GamepadIcon   size={14} color={C} />, xp: `${XP_RATES.fortnite_win} XP` },
-  { label: 'Sleep logged',          icon: <MoonIcon      size={14} color={C} />, xp: `${XP_RATES.sleep_log} XP` },
-  { label: 'Good sleep (7+ hrs)',   icon: <ActivityIcon  size={14} color={C} />, xp: `+${XP_RATES.sleep_quality_bonus} XP bonus` },
-  { label: 'Mood check-in',         icon: <ActivityIcon  size={14} color={C} />, xp: `${XP_RATES.mood_log} XP` },
-  { label: 'Body measurement',      icon: <RulerIcon     size={14} color={C} />, xp: `${XP_RATES.measurement_log} XP` },
-  { label: 'Challenge completed',   icon: <SwordIcon     size={14} color={C} />, xp: 'Variable' },
-  { label: 'Goal completed',        icon: <TargetIcon    size={14} color={C} />, xp: 'Variable' },
+const XP_BREAKDOWN: { label: string; xp: string }[] = [
+  { label: 'Gym set',             xp: `${XP_RATES.per_set}` },
+  { label: 'Workout day',         xp: `${XP_RATES.workout_day}` },
+  { label: 'New PR',              xp: `${XP_RATES.new_pr}` },
+  { label: 'Book finished',       xp: `${XP_RATES.book_finished}` },
+  { label: 'Skate mile',          xp: `${XP_RATES.skate_per_mile}` },
+  { label: 'Cardio mile',         xp: `${XP_RATES.cardio_per_mile}` },
+  { label: 'Fortnite win',        xp: `${XP_RATES.fortnite_win}` },
+  { label: 'Sleep logged',        xp: `${XP_RATES.sleep_log}` },
+  { label: 'Good sleep (7+ hrs)', xp: `+${XP_RATES.sleep_quality_bonus}` },
+  { label: 'Mood check-in',       xp: `${XP_RATES.mood_log}` },
+  { label: 'Body measurement',    xp: `${XP_RATES.measurement_log}` },
+  { label: 'Challenge completed', xp: 'Varies' },
+  { label: 'Goal completed',      xp: 'Varies' },
 ]
 
 export function XpRatesCard() {
   const [xpOpen, setXpOpen] = useState(false)
 
   return (
-    <Card className="mb-2">
-      <button onClick={() => setXpOpen(o => !o)} className="w-full flex items-center justify-between py-2">
-        <div className="flex items-center gap-3">
-          <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28 }}><ActivityIcon size={18} color="var(--text-secondary)" /></span>
-          <div className="text-left">
-            <p className="font-semibold text-sm" style={{ color: "var(--text-primary)" }}>XP Rates</p>
-            <p style={{ color: 'var(--text-muted)', fontSize: 11 }}>How XP is earned per activity</p>
-          </div>
-        </div>
-        <Chevron open={xpOpen} />
-      </button>
+    <LedgerCard>
+      <CardHead title="XP rates" sub="Retroactive" open={xpOpen} onClick={() => setXpOpen(o => !o)} last={false} />
       {xpOpen && (
-        <div className="pb-1 pop-in">
-          {XP_BREAKDOWN.map(r => (
-            <div key={r.label} className="flex items-center justify-between py-2" style={{ borderTop: '1px solid var(--border-faint)' }}>
-              <div className="flex items-center gap-2">
-                <span>{r.icon}</span>
-                <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{r.label}</span>
-              </div>
-              <span className="font-bold" style={{ color: 'var(--accent)', fontSize: 13 }}>{r.xp}</span>
+        <div className="pop-in" style={{ paddingBottom: 8 }}>
+          <p style={{ fontSize: 13, lineHeight: 1.4, color: 'var(--text-secondary)', margin: '12px 0 6px' }}>
+            XP is recalculated from your logs, so a rate change rewrites every past log and your level.
+          </p>
+          {XP_BREAKDOWN.map((r, i) => (
+            <div key={r.label} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, borderTop: '1px solid var(--border-default)', borderBottom: i === XP_BREAKDOWN.length - 1 ? 'none' : undefined }}>
+              <span style={{ flex: 1, fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>{r.label}</span>
+              <span className="font-mono" style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)' }}>{r.xp}</span>
+              <span className="font-mono" style={{ ...MONO_LABEL, fontSize: 10 }}>XP</span>
             </div>
           ))}
         </div>
       )}
-    </Card>
+    </LedgerCard>
   )
 }

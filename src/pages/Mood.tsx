@@ -19,6 +19,7 @@ import { XP_RATES } from '../lib/xp'
 import { useStore } from '../store/useStore'
 import type { MoodLog } from '../types'
 import { HeartIcon, ZapIcon, ActivityIcon, EditIcon } from '../components/ui/Icon'
+import { Chip } from '../components/logs/LogHero'
 import { MoodFaceGauge } from '../components/ui/MoodFace'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { EditModal } from '../components/ui/EditModal'
@@ -35,6 +36,7 @@ interface MoodForm {
 }
 
 
+const ACTIVITY_CHIPS = ['Work', 'Gym', 'Social', 'Family', 'Sleep']
 const MOOD_WORDS = ['', 'Really low', 'Low', 'Down', 'Off', 'Neutral', 'Okay', 'Good', 'Great', 'Excellent', 'Amazing']
 
 function moodLabel(v: number) {
@@ -94,7 +96,7 @@ function SliderRow({
 
 export function Mood() {
   usePageTitle('Mood')
-  const { register, handleSubmit, watch, reset, formState: { isSubmitting } } = useForm<MoodForm>({
+  const { register, handleSubmit, watch, reset, setValue, formState: { isSubmitting } } = useForm<MoodForm>({
     defaultValues: { date: today(), mood: '7', energy: '7', stress: '5', activities: '', notes: '' },
   })
   const [recent,       setRecent]       = useState<MoodLog[]>([])
@@ -110,6 +112,11 @@ export function Mood() {
   const refreshXP       = useStore(s => s.refreshXP)
   const refreshActivity = useStore(s => s.refreshActivity)
 
+  const activityList = (watch('activities') ?? '').split(',').map(a => a.trim()).filter(Boolean)
+  const toggleActivity = (a: string) => {
+    const next = activityList.includes(a) ? activityList.filter(x => x !== a) : [...activityList, a]
+    setValue('activities', next.join(', '), { shouldDirty: true })
+  }
   const moodVal   = parseInt(watch('mood')   ?? '7')
   const energyVal = parseInt(watch('energy') ?? '7')
 
@@ -224,12 +231,31 @@ export function Mood() {
 
           <div style={{ padding: '12px 0 0' }}>
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-            <SliderRow label="Mood"   name="mood"   val={moodVal}                                  color="var(--accent)" register={register} />
+            <div style={{ padding: '0 6px' }}>
+              <input
+                type="range" min="1" max="10" step="1" aria-label="Mood, 1 to 10"
+                {...register('mood')}
+                className="w-full"
+                style={{
+                  '--slider-fill': 'transparent',
+                  height: 8, borderRadius: 4,
+                  background: 'linear-gradient(90deg, var(--accent), var(--gold), var(--green), var(--cat-cardio))',
+                } as React.CSSProperties}
+              />
+              <div className="font-mono" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'var(--text-secondary)', marginTop: 6 }}>
+                <span>rough</span><span>great</span>
+              </div>
+            </div>
+            <div className="flex flex-wrap justify-center gap-2" role="group" aria-label="Activities">
+              {ACTIVITY_CHIPS.map(a => (
+                <Chip key={a} active={activityList.includes(a)} onClick={() => toggleActivity(a)}>{a}</Chip>
+              ))}
+            </div>
+
+            <DetailsToggle label="Add energy, stress, date, notes" open={more} onToggle={() => setMore(m => !m)} />
+            <div className="flex flex-col gap-4" style={{ display: more ? 'flex' : 'none' }}>
             <SliderRow label="Energy" name="energy" val={energyVal}                                color="var(--green)"   register={register} />
             <SliderRow label="Stress" name="stress" val={parseInt(watch('stress') ?? '5')}         color="var(--red)"     register={register} />
-
-            <DetailsToggle label="Add date, activities, notes" open={more} onToggle={() => setMore(m => !m)} />
-            <div className="flex flex-col gap-4" style={{ display: more ? 'flex' : 'none' }}>
             <Input label="Date" type="date" {...register('date', { required: true })} />
             <Input label="Activities" type="text" placeholder="Gym, reading, skating…" {...register('activities')} />
             <div className="flex flex-col gap-1">
@@ -246,7 +272,7 @@ export function Mood() {
             </div>
             </div>
             <Button type="submit" fullWidth loading={isSubmitting} disabled={isSubmitting} style={{ height: 56, borderRadius: 28, background: 'var(--text-primary)', color: 'var(--surface-0)', boxShadow: 'none', fontSize: 15, fontWeight: 700 }}>
-              {isSubmitting ? 'Logging…' : 'Log it'}
+              {isSubmitting ? 'Logging…' : `Log it, +${XP_RATES.mood_log} XP`}
             </Button>
           </form>
           </div>

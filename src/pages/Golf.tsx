@@ -17,8 +17,9 @@ import { CHART_TOOLTIP_STYLE, today, formatDate } from '../lib/utils'
 import { useStore } from '../store/useStore'
 import { playXPGain, playPR } from '../lib/sounds'
 import { XP_RATES } from '../lib/xp'
-import { GolfIcon, EditIcon, TrophyIcon, ChevronIcon, ChevronRightIcon } from '../components/ui/Icon'
+import { GolfIcon, TrophyIcon, ChevronIcon, ChevronRightIcon } from '../components/ui/Icon'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { StatBand, LedgerList, LedgerRow, ShowMore } from '../components/sports/ledgerKit'
 import type { GolfRound } from '../types'
 
 const PAGE_SIZE = 10
@@ -84,6 +85,7 @@ function LogGolfPanel({ onLogged }: { onLogged: () => void }) {
   const [toast, setToast] = useState<string | null>(null)
   const [undo,  setUndo]  = useState<(() => void) | null>(null)
   const [showScorecard, setShowScorecard] = useState(false)
+  const [nine, setNine] = useState<0 | 1>(0)
   const [holeScores, setHoleScores] = useState<(number | '')[]>(Array(18).fill(''))
   const [savedCourses, setSavedCourses] = useState<string[]>(() => getSavedCourses())
   const [showSuggestions, setShowSuggestions] = useState(false)
@@ -99,6 +101,7 @@ function LogGolfPanel({ onLogged }: { onLogged: () => void }) {
   useEffect(() => {
     setValue('par', String(defaultPar(parseInt(holes) || 18)))
     setHoleScores(Array(holeCount).fill(''))
+    setNine(0)
   }, [holes, setValue]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Auto-sum hole scores to score field
@@ -212,36 +215,55 @@ function LogGolfPanel({ onLogged }: { onLogged: () => void }) {
               type="button"
               onClick={() => setShowScorecard(s => !s)}
               className="text-sm font-semibold text-left inline-flex items-center gap-1"
-              style={{ background: 'none', border: 'none', cursor: 'pointer', color: showScorecard ? 'var(--accent)' : 'var(--text-muted)', padding: 0 }}
+              style={{ minHeight: 44, background: 'none', border: 'none', cursor: 'pointer', color: showScorecard ? 'var(--accent)' : 'var(--text-muted)', padding: 0 }}
             >
               {showScorecard
                 ? <><ChevronIcon size={14} color="var(--accent)" /> Hide scorecard</>
                 : <><ChevronRightIcon size={14} color="var(--text-muted)" /> Enter per-hole scores</>}
             </button>
             {showScorecard && (
-              <div className="rounded-xl p-3" style={{ background: 'var(--input-bg)', border: '1px solid var(--border)' }}>
-                <p className="text-xs font-semibold mb-2" style={{ color: 'var(--text-muted)' }}>Per-hole scores (auto-sums to total)</p>
-                <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.min(holeCount, 9)}, 1fr)` }}>
-                  {Array.from({ length: holeCount }, (_, i) => (
-                    <div key={i} className="flex flex-col items-center gap-0.5">
-                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{i + 1}</span>
-                      <input
-                        type="number"
-                        min="1"
-                        max="20"
-                        value={holeScores[i] === '' ? '' : String(holeScores[i])}
-                        onChange={e => {
-                          const v = e.target.value === '' ? '' : parseInt(e.target.value)
-                          setHoleScores(prev => { const next = [...prev]; next[i] = v as number | ''; return next })
-                        }}
-                        className="w-full text-center rounded text-sm font-bold outline-none"
-                        style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)', padding: '4px 2px' }}
-                      />
-                    </div>
-                  ))}
+              <div style={{ background: 'var(--surface-0)', border: '1px solid var(--border-default)', borderRadius: 18, padding: 14 }}>
+                {holeCount > 9 && (
+                  <div className="flex gap-2" style={{ marginBottom: 6 }}>
+                    {(['Front 9', 'Back 9'] as const).map((l, i) => (
+                      <button key={l} type="button" onClick={() => setNine(i as 0 | 1)} aria-pressed={nine === i} style={{ minHeight: 44, background: 'transparent', border: 0, padding: 0 }}>
+                        <span style={{
+                          display: 'inline-flex', alignItems: 'center', height: 36, padding: '0 14px', borderRadius: 18, fontSize: 13, fontWeight: 700,
+                          background: nine === i ? 'var(--text-primary)' : 'transparent',
+                          color: nine === i ? 'var(--surface-0)' : 'var(--text-primary)',
+                          border: `1.5px solid ${nine === i ? 'var(--text-primary)' : 'var(--border-default)'}`,
+                        }}>{l}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <p className="font-mono" style={{ fontSize: 10, fontWeight: 600, letterSpacing: '0.12em', color: 'var(--text-tertiary)', textTransform: 'uppercase', marginBottom: 8 }}>Hole / Score</p>
+                <div className="grid gap-1" style={{ gridTemplateColumns: 'repeat(9, minmax(0, 1fr))' }}>
+                  {Array.from({ length: Math.min(9, holeCount - nine * 9) }, (_, j) => {
+                    const i = nine * 9 + j
+                    return (
+                      <div key={i} className="flex flex-col items-center gap-1">
+                        <span className="font-mono" style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-tertiary)' }}>{i + 1}</span>
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min="1"
+                          max="20"
+                          aria-label={`Hole ${i + 1} score`}
+                          value={holeScores[i] === '' ? '' : String(holeScores[i])}
+                          onChange={e => {
+                            const v = e.target.value === '' ? '' : parseInt(e.target.value)
+                            setHoleScores(prev => { const next = [...prev]; next[i] = v as number | ''; return next })
+                          }}
+                          className="w-full text-center font-mono outline-none"
+                          style={{ height: 44, borderRadius: 9, fontSize: 14, fontWeight: 700, background: 'var(--surface-1)', border: '1.5px solid var(--border-default)', color: 'var(--text-primary)', padding: 0 }}
+                        />
+                      </div>
+                    )
+                  })}
                 </div>
-                <p className="text-xs mt-2 text-right" style={{ color: 'var(--accent)' }}>
-                  Total: {holeScores.reduce((s: number, v) => s + (typeof v === 'number' ? v : 0), 0)}
+                <p className="font-mono" style={{ fontSize: 15, fontWeight: 700, marginTop: 10, textAlign: 'right', color: 'var(--text-primary)' }}>
+                  Total {holeScores.reduce((s: number, v) => s + (typeof v === 'number' ? v : 0), 0)}
                 </p>
               </div>
             )}
@@ -349,30 +371,12 @@ export function Golf() {
       <TopBar title="Golf" back backTo="/hobbies" />
       <PageWrapper>
 
-        {/* Stat cards */}
-        <div className="grid grid-cols-3 gap-2 mb-3">
-          {[
-            { label: 'Rounds',   value: rounds.length || '—' },
-            { label: 'Best',     value: bestDiff !== null ? vsParLabel(bestDiff) : '—', color: bestDiff !== null ? vsParColor(bestDiff) : undefined },
-            { label: 'Avg',      value: avgDiff  !== null ? vsParLabel(Math.round(avgDiff)) : '—', color: avgDiff !== null ? vsParColor(Math.round(avgDiff)) : undefined },
-          ].map(s => (
-            <div key={s.label} className="rounded-xl p-3 text-center" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-subtle)' }}>
-              <p style={{ fontSize: 22, fontWeight: 700, color: s.color ?? 'var(--accent)', fontFamily: 'var(--font-mono)', lineHeight: 1 }}>{s.value}</p>
-              <p className="section-label mt-1">{s.label}</p>
-            </div>
-          ))}
-        </div>
-
-        {/* Summary bar */}
-        {rounds.length > 0 && (
-          <div className="rounded-xl px-4 py-3 mb-4 flex items-center justify-between" style={{ background: 'var(--accent-subtle)', border: '1px solid var(--accent-dim)' }}>
-            <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>{rounds.length} round{rounds.length !== 1 ? 's' : ''}</span>
-            <div className="flex items-center gap-4">
-              {fwyPct !== null && <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>FWY {fwyPct}%</span>}
-              {latestWithFwy?.putts != null && <span style={{ fontSize: 13, color: 'var(--accent)', fontWeight: 700 }}>{latestWithFwy.putts} putts</span>}
-            </div>
-          </div>
-        )}
+        <StatBand stats={[
+          { label: 'Rounds', value: rounds.length || '—' },
+          { label: 'Best', value: bestDiff !== null ? vsParLabel(bestDiff) : '—', color: bestDiff !== null ? vsParColor(bestDiff) : undefined },
+          { label: 'Avg', value: avgDiff !== null ? vsParLabel(Math.round(avgDiff)) : '—', color: avgDiff !== null ? vsParColor(Math.round(avgDiff)) : undefined },
+          ...(fwyPct !== null ? [{ label: 'FWY', value: `${fwyPct}%` }] : []),
+        ]} />
 
         <LogGolfPanel onLogged={load} />
 
@@ -418,72 +422,38 @@ export function Golf() {
         {rounds.length > 5 && (
           <HistoryControls search={search} onSearch={setSearch} range={range} onRange={setRange} placeholder="Search course, notes..." />
         )}
-        {filtered.length > 0 && <p className="section-label mb-3">Round History</p>}
-        {filtered.slice(0, visible).map(r => {
-          const diff = r.score - r.par
-          return (
-            <Card
-              key={r.id}
-              className="flex items-center justify-between mb-2"
-              style={{ padding: '12px 16px' }}
-            >
-              <div className="flex items-center gap-3">
-                <div style={{
-                  width: 36, height: 36, borderRadius: 10, flexShrink: 0,
-                  background: diff <= 0 ? 'color-mix(in srgb, var(--green) 15%, transparent)' : 'color-mix(in srgb, var(--red) 10%, transparent)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                }}>
-                  {diff <= 0
-                    ? <TrophyIcon size={16} color="var(--green)" />
-                    : <GolfIcon size={16} color="var(--text-muted)" />}
-                </div>
-                <div>
-                  <p style={{ color: 'var(--text-primary)', fontSize: 13, fontWeight: 600 }}>{r.course}</p>
-                  <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 1 }}>
-                    {formatDate(r.date)} · {r.holes}H
-                    {r.putts != null && <span style={{ marginLeft: 6 }}>{r.putts} putts</span>}
-                  </p>
+        {filtered.length > 0 && (
+          <LedgerList label="Round History">
+            {filtered.slice(0, visible).map((r, idx) => {
+              const diff = r.score - r.par
+              return (
+                <LedgerRow
+                  key={r.id}
+                  first={idx === 0}
+                  Icon={diff <= 0 ? TrophyIcon : GolfIcon}
+                  tone={diff <= 0 ? 'var(--green)' : 'var(--accent)'}
+                  title={r.course}
+                  sub={<>{formatDate(r.date)} · {r.holes}H{r.putts != null && <> · {r.putts} putts</>}</>}
+                  right={<><span style={{ color: vsParColor(diff), fontSize: 18 }}>{vsParLabel(diff)}</span><div style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-tertiary)' }}>{r.score} / {r.par}</div></>}
+                  onEdit={() => setEditing(r)}
+                  editLabel="Edit round"
+                >
                   {scorecardMap[r.id] && (
-                    <div className="flex flex-wrap gap-1 mt-1">
-                      {scorecardMap[r.id].map((s, i) => (
-                        <span key={i} style={{ fontSize: 11, padding: '1px 4px', borderRadius: 3, background: 'var(--input-bg)', color: 'var(--text-muted)' }}>
-                          {i+1}:{s}
+                    <div className="flex flex-wrap gap-1 font-mono" style={{ margin: '0 0 4px 48px' }}>
+                      {scorecardMap[r.id].map((sc, i) => (
+                        <span key={i} style={{ fontSize: 11, padding: '1px 5px', borderRadius: 4, background: 'var(--input-bg)', color: 'var(--text-tertiary)' }}>
+                          {i + 1}:{sc}
                         </span>
                       ))}
                     </div>
                   )}
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <div style={{ textAlign: 'right' }}>
-                  <p style={{ fontSize: 18, fontWeight: 700, color: vsParColor(diff), lineHeight: 1 }}>
-                    {vsParLabel(diff)}
-                  </p>
-                  <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 1 }}>{r.score} / {r.par}</p>
-                </div>
-                <button
-                  type="button"
-                  aria-label="Edit round"
-                  onClick={() => setEditing(r)}
-                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 44, borderRadius: 8, background: 'transparent', border: 'none', cursor: 'pointer' }}
-                >
-                  <EditIcon size={13} color="var(--text-muted)" />
-                </button>
-              </div>
-            </Card>
-          )
-        })}
-
-        {filtered.length > visible && (
-          <button
-            type="button"
-            onClick={() => setVisible(v => v + LOAD_MORE)}
-            className="w-full py-3 rounded-xl font-semibold mt-1"
-            style={{ background: 'var(--input-bg)', color: 'var(--text-secondary)', border: '1px solid var(--border-subtle)', fontSize: 14 }}
-          >
-            Show more ({filtered.length - visible} left)
-          </button>
+                </LedgerRow>
+              )
+            })}
+          </LedgerList>
         )}
+
+        {filtered.length > visible && <ShowMore left={filtered.length - visible} onClick={() => setVisible(v => v + LOAD_MORE)} />}
 
         {loadError && rounds.length === 0 && (
           <ErrorState

@@ -63,6 +63,17 @@ const config: GameLogConfig<VolleyballSession> = {
     ],
   },
   toast: (r) => (r === 'win' ? 'Win!' : 'Keep grinding!'),
+  extraStats: [
+    {
+      label: 'Record',
+      value: (rows) => rows.length ? `${rows.filter(r => r.win).length}-${rows.filter(r => !r.win).length}` : '—',
+    },
+    { label: 'Aces', value: (rows) => rows.reduce((a, r) => a + (r.aces ?? 0), 0) || '—' },
+    {
+      label: 'Win %',
+      value: (rows) => rows.length ? `${Math.round((rows.filter(r => r.win).length / rows.length) * 100)}%` : '—',
+    },
+  ],
 }
 
 export function Volleyball() {

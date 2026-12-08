@@ -3,6 +3,9 @@ import { useForm } from 'react-hook-form'
 import { TopBar } from '../components/layout/TopBar'
 import { PageWrapper } from '../components/layout/PageWrapper'
 import { Card } from '../components/ui/Card'
+import { LedgerCard, BigStat, LedgerList, LedgerRow, MONO_LABEL } from '../components/sports/ledgerKit'
+import { Pill } from '../components/stats-pages/ledger'
+import { Chip, bigCtaStyle } from '../components/logs/LogHero'
 import { Input } from '../components/ui/Input'
 import { Button } from '../components/ui/Button'
 import { Toast } from '../components/ui/Toast'
@@ -118,8 +121,8 @@ function SnapshotStat({
   const delta = prev != null ? latest - prev : null
   return (
     <div className="flex flex-col">
-      <p style={{ color: 'var(--text-tertiary)', fontSize: 11, marginBottom: 2 }}>{label}</p>
-      <p className="font-bold" style={{ color: 'var(--accent)', fontSize: 16 }}>
+      <p className="font-mono" style={{ ...MONO_LABEL, color: 'var(--text-tertiary)', marginBottom: 2 }}>{label}</p>
+      <p className="font-bold font-mono" style={{ color: 'var(--text-primary)', fontSize: 18 }}>
         {latest.toFixed(1)}<span style={{ color: 'var(--text-tertiary)', fontSize: 11, marginLeft: 2 }}>{unit}</span>
       </p>
       {delta != null && (
@@ -252,11 +255,14 @@ export function Measurements() {
       <PageWrapper>
 
         {/* Add button */}
-        <div className="flex justify-end mb-3">
-          <Button onClick={() => setShowForm(s => !s)} className="text-sm px-3 py-1.5">
-            {showForm ? 'Cancel' : 'Log measurements'}
-          </Button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setShowForm(s => !s)}
+          className="w-full mb-3"
+          style={{ ...bigCtaStyle(showForm ? 'transparent' : 'var(--accent)', showForm ? 'var(--text-primary)' : 'var(--color-ink)'), height: 50, border: showForm ? '1.5px solid var(--text-primary)' : 0 }}
+        >
+          {showForm ? 'Cancel' : 'Log measurements'}
+        </button>
 
         {/* Form */}
         {showForm && (
@@ -314,8 +320,21 @@ export function Measurements() {
         ) : (
           <>
             {/* Latest snapshot */}
-            <Card className="mb-3">
-              <p className="section-label mb-3">Latest · {formatDate(latest.date)}</p>
+            <LedgerCard style={{ marginBottom: 12 }}>
+              {latest.weight_lbs != null && (
+                <div className="flex items-start justify-between gap-3" style={{ marginBottom: 14 }}>
+                  <BigStat label="Weight" value={latest.weight_lbs.toFixed(1)} unit="lb" size={38} />
+                  {prev?.weight_lbs != null && (
+                    <Pill
+                      bg={latest.weight_lbs <= prev.weight_lbs ? 'var(--green)' : 'var(--accent)'}
+                      fg={latest.weight_lbs <= prev.weight_lbs ? 'var(--surface-0)' : 'var(--color-ink)'}
+                    >
+                      {latest.weight_lbs - prev.weight_lbs > 0 ? '+' : ''}{(latest.weight_lbs - prev.weight_lbs).toFixed(1)} since last
+                    </Pill>
+                  )}
+                </div>
+              )}
+              <p className="font-mono" style={{ ...MONO_LABEL, color: 'var(--text-tertiary)', marginBottom: 10 }}>Latest · {formatDate(latest.date)}</p>
               <div className="grid grid-cols-3 gap-3 mb-4">
                 {[
                   { key: 'weight_lbs'  as const, label: 'Weight',   unit: 'lbs' },
@@ -325,7 +344,7 @@ export function Measurements() {
                   { key: 'thigh_l_in'  as const, label: 'Thigh L',  unit: 'in'  },
                   { key: 'body_fat_pct'as const, label: 'Body Fat', unit: '%'   },
                 ]
-                  .filter(f => latest[f.key] != null)
+                  .filter(f => latest[f.key] != null && f.key !== 'weight_lbs')
                   .map(f => (
                     <SnapshotStat
                       key={f.key}
@@ -338,57 +357,33 @@ export function Measurements() {
               </div>
 
               {/* Chart picker */}
-              <div className="flex gap-1.5 flex-wrap mb-2">
+              <div className="flex gap-x-2 flex-wrap mb-1">
                 {CHART_OPTIONS.filter(o => chartData.length >= 2 || rows.some(r => r[o.key] != null)).map(o => (
-                  <button
-                    key={o.key}
-                    onClick={() => setActiveChart(o.key)}
-                    className="px-2.5 py-1 rounded-lg text-xs font-medium transition-all"
-                    style={{
-                      background: activeChart === o.key ? 'var(--accent)' : 'var(--surface-2)',
-                      color:      activeChart === o.key ? 'var(--base-bg)' : 'var(--text-muted)',
-                    }}
-                  >
-                    {o.label}
-                  </button>
+                  <Chip key={o.key} active={activeChart === o.key} onClick={() => setActiveChart(o.key)}>{o.label}</Chip>
                 ))}
               </div>
               <MiniTrend data={chartData} />
-            </Card>
+            </LedgerCard>
 
             {/* History */}
-            <p className="section-label mb-2">History</p>
-            <div className="flex flex-col gap-2">
+            <LedgerList label="History">
               {rows.map((row, i) => (
-                <Card key={row.id} className="card-animate">
-                  <div className="flex items-center justify-between mb-2">
-                    <p className="font-semibold text-sm" style={{ color: 'var(--text-primary)' }}>{formatDate(row.date)}</p>
-                    {i === 0 && (
-                      <span className="text-xs px-2 py-0.5 rounded-full font-bold" style={{ background: 'var(--accent-dim)', color: 'var(--accent)' }}>Latest</span>
-                    )}
-                  </div>
-                  <div className="flex flex-wrap gap-x-4 gap-y-1">
-                    {[
-                      { key: 'weight_lbs'   as const, label: 'Wt',    unit: 'lbs' },
-                      { key: 'body_fat_pct' as const, label: 'BF',    unit: '%'   },
-                      { key: 'chest_in'     as const, label: 'Chest', unit: '"'   },
-                      { key: 'waist_in'     as const, label: 'Waist', unit: '"'   },
-                      { key: 'bicep_l_in'   as const, label: 'Bicep', unit: '"'   },
-                      { key: 'thigh_l_in'   as const, label: 'Thigh', unit: '"'   },
-                    ]
-                      .filter(f => row[f.key] != null)
-                      .map(f => (
-                        <span key={f.key} style={{ color: 'var(--text-muted)', fontSize: 12 }}>
-                          <span style={{ color: 'var(--text-secondary)' }}>{f.label} </span>
-                          <span style={{ color: 'var(--accent)', fontWeight: 700 }}>{(row[f.key] as number).toFixed(1)}</span>
-                          <span style={{ color: 'var(--text-tertiary)', fontSize: 11 }}>{f.unit}</span>
-                        </span>
-                      ))}
-                  </div>
-                  {row.notes && <p className="mt-1.5 text-xs italic" style={{ color: 'var(--text-muted)' }}>{row.notes}</p>}
-                </Card>
+                <LedgerRow
+                  key={row.id}
+                  first={i === 0}
+                  Icon={RulerIcon}
+                  title={formatDate(row.date)}
+                  sub={[
+                    { key: 'body_fat_pct' as const, label: 'BF', unit: '%' },
+                    { key: 'chest_in' as const, label: 'Chest', unit: '"' },
+                    { key: 'waist_in' as const, label: 'Waist', unit: '"' },
+                    { key: 'bicep_l_in' as const, label: 'Bicep', unit: '"' },
+                    { key: 'thigh_l_in' as const, label: 'Thigh', unit: '"' },
+                  ].filter(f => row[f.key] != null).map(f => `${f.label} ${(row[f.key] as number).toFixed(1)}${f.unit}`).join(' · ') || row.notes || undefined}
+                  right={row.weight_lbs != null ? `${row.weight_lbs.toFixed(1)} lb` : i === 0 ? 'Latest' : undefined}
+                />
               ))}
-            </div>
+            </LedgerList>
           </>
         )}
 

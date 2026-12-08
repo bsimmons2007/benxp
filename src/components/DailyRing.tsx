@@ -119,12 +119,12 @@ export function DailyRing() {
         </div>
 
         <div style={{ flex: 1, minWidth: 0 }}>
-          <p style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>
-            {t.closed ? 'Day closed' : `${n - doneCount} left: ${segments.filter(x => t[x] < 1).map(x => SEG_META[x].label).join(', ')}`}
+          <p style={{ fontSize: 22, lineHeight: 1.15, fontWeight: 700, letterSpacing: '-0.01em', color: 'var(--text-primary)' }}>
+            {t.closed ? 'Day closed' : `${doneCount} of ${n} closed`}
           </p>
           <p className="flex items-center gap-1.5" style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 3 }}>
             <FlameIcon size={13} color={current > 0 ? 'var(--accent)' : 'var(--text-disabled)'} />
-            <span className="font-mono">{current}</span> day ring streak
+            <span className="font-mono">Ring streak: {current} {current === 1 ? 'day' : 'days'}</span>
             {best > current && <span className="font-mono" style={{ color: 'var(--text-muted)' }}> - best {best}</span>}
           </p>
           {t.closed
@@ -133,26 +133,31 @@ export function DailyRing() {
         </div>
       </div>
 
-      <div className="flex flex-col gap-2" style={{ marginTop: 14 }}>
+      <div style={{ marginTop: 10 }}>
         {segments.map(s => {
           const { label, Icon, color } = SEG_META[s]
           const done = t[s] >= 1
           return (
-            <div key={s} className="flex items-center gap-3" style={{ minHeight: 34, flexWrap: 'wrap' }}>
-              <div style={{
-                width: 30, height: 30, borderRadius: 9, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                background: done ? 'color-mix(in srgb, var(--green) 15%, transparent)' : 'var(--input-bg)',
-                border: `1px solid ${done ? 'color-mix(in srgb, var(--green) 40%, transparent)' : 'var(--border-subtle)'}`,
+            <div key={s} className="flex items-center gap-3" style={{ minHeight: 64, flexWrap: 'wrap', borderBottom: '1px solid var(--border-default)', padding: '6px 0' }}>
+              <span style={{
+                width: 40, height: 40, borderRadius: 13, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                background: done ? 'var(--green)' : color,
               }}>
-                {done ? <CheckIcon size={15} color="var(--green)" /> : <Icon size={15} color={color} />}
-              </div>
-              <span style={{ fontSize: 13, fontWeight: 500, flex: 1, minWidth: 90, color: done ? 'var(--text-secondary)' : 'var(--text-primary)' }}>
-                {label}
-                <span className="font-mono" style={{ marginLeft: 8, fontSize: 11, color: 'var(--text-muted)' }}>
-                  {s === 'sleep' && (t.sleepHours != null ? `${t.sleepHours}h` : '')}
-                  {s === 'water' && `${Math.round(t.waterOz)}/${getWaterGoal()}oz`}
-                </span>
+                <Icon size={20} color="var(--surface-1)" />
               </span>
+              <div style={{ flex: 1, minWidth: 90 }}>
+                <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)' }}>{label}</div>
+                <div className="font-mono" style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)' }}>
+                  {s === 'sleep' && (t.sleepHours != null ? `Logged, ${t.sleepHours}h` : 'Not logged')}
+                  {s === 'water' && `${Math.round(t.waterOz)} of ${getWaterGoal()} oz`}
+                  {s === 'move' && (done ? 'Done' : 'Any workout or sport')}
+                </div>
+              </div>
+              {done && (
+                <span style={{ width: 30, height: 30, borderRadius: 15, background: 'var(--green)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <CheckIcon size={16} color="var(--surface-1)" />
+                </span>
+              )}
               {!done && s === 'sleep' && (
                 <div className="flex gap-1.5" style={{ marginLeft: 'auto' }}>
                   {[6, 7, 8, 9].map(h => (
@@ -169,19 +174,23 @@ export function DailyRing() {
               )}
               {!done && s === 'move' && (
                 <div className="flex gap-1.5" style={{ marginLeft: 'auto' }}>
-                  <Link to="/lifting" style={{ ...chip, textDecoration: 'none' }}>Lift</Link>
+                  <Link to="/lifting" className="font-mono" style={{ ...chip, textDecoration: 'none' }}>Lift</Link>
                   {lastCardio && Number(lastCardio.distance_miles) > 0 && (
                     <button type="button" disabled={busy} onClick={repeatCardio} className="font-mono" style={chip}
                       aria-label={`Repeat last ${lastCardio.activity} of ${lastCardio.distance_miles} miles`}>
                       {lastCardio.activity} {Number(lastCardio.distance_miles)}mi
                     </button>
                   )}
-                  <button type="button" onClick={() => openQuickLog('cardio')} style={chip}>Cardio</button>
+                  <button type="button" onClick={() => openQuickLog('cardio')} className="font-mono" style={chip}>Cardio</button>
                 </div>
               )}
             </div>
           )
         })}
+      </div>
+
+      <div className="font-mono" style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 4 }}>
+        <Link to="/settings" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, fontSize: 13, fontWeight: 600, color: 'var(--accent)', textDecoration: 'none' }}>Edit segments</Link>
       </div>
 
       {celebrate && <Confetti onDone={() => setCelebrate(false)} />}

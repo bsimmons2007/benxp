@@ -14,7 +14,7 @@ import { supabase } from '../lib/supabase'
 import { enqueueWrite } from '../lib/offlineQueue'
 import { deleteWithUndo } from '../lib/deleteWithUndo'
 import { XP_RATES } from '../lib/xp'
-import { CHART_TOOLTIP_STYLE, today, formatDate, formatDateTooltip } from '../lib/utils'
+import { CHART_TOOLTIP_STYLE, today, formatDate, formatDateTooltip, localDateStr } from '../lib/utils'
 import { getLastUsed, setLastUsed } from '../lib/lastUsed'
 import { useStore } from '../store/useStore'
 import { playXPGain } from '../lib/sounds'
@@ -98,11 +98,17 @@ function LogCardioPanel({ onLogged }: { onLogged: () => void }) {
   const refreshXP             = useStore(s => s.refreshXP)
   const refreshActivity       = useStore(s => s.refreshActivity)
   const addOptimisticActivity = useStore(s => s.addOptimisticActivity)
-  const { register, handleSubmit, watch, reset, formState: { isSubmitting } } = useForm<CardioForm>({
+  const { register, handleSubmit, watch, reset, setValue, formState: { isSubmitting } } = useForm<CardioForm>({
     defaultValues: { date: today(), activity: getLastUsed('cardio-type', 'run') as ActivityKey, distance: '', duration_mins: '', fastest_mile: '', notes: '', splits: '' },
   })
   const activity = watch('activity')
   const isSkate  = activity === 'skate'
+  const draftMiles = parseFloat(watch('distance')) || 0
+  const draftMins  = parseFloat(watch('duration_mins')) || 0
+  const draftXP    = Math.round(draftMiles * (isSkate ? XP_RATES.skate_per_mile : cardioRate(activity)))
+  const draftPace  = draftMiles > 0 && draftMins > 0 ? draftMins / draftMiles : 0
+  const paceStr    = draftPace ? `${Math.floor(draftPace)}:${String(Math.round((draftPace % 1) * 60) % 60).padStart(2, '0')}` : null
+  const stepMiles  = (d: number) => setValue('distance', String(Math.max(0, Math.round((draftMiles + d) * 100) / 100)), { shouldDirty: true })
 
   const onSubmit = async (data: CardioForm) => {
     const { data: { user } } = navigator.onLine ? await supabase.auth.getUser() : { data: { user: (await supabase.auth.getSession()).data.session?.user ?? null } }
@@ -213,6 +219,17 @@ function LogCardioPanel({ onLogged }: { onLogged: () => void }) {
                 })}
               </div>
             </div>
+            <div className="font-mono" style={{ fontWeight: 600, fontSize: 15 }}>
+              {draftMiles.toFixed(1)} MI{draftMins ? ` / ${draftMins} MIN` : ''}{paceStr ? ` / ${paceStr} PACE` : ''}
+            </div>
+            <div className="flex gap-3">
+              {[-0.5, 0.5].map(d => (
+                <button key={d} type="button" onClick={() => stepMiles(d)} aria-label={`${d > 0 ? 'Add' : 'Subtract'} half a mile`}
+                  style={{ flex: 1, height: 52, borderRadius: 26, border: '1.5px solid var(--text-primary)', background: 'transparent', color: 'var(--text-primary)', fontWeight: 700, fontSize: 15 }}>
+                  {d > 0 ? '+0.5' : '-0.5'}
+                </button>
+              ))}
+            </div>
             <div className="flex gap-3">
               <Input label="Miles" type="number" step="0.01" placeholder="3.1" className="flex-1" {...register('distance', { required: true })} />
               <Input label="Duration (mins)" type="number" placeholder="30" className="flex-1" {...register('duration_mins')} />
@@ -230,7 +247,7 @@ function LogCardioPanel({ onLogged }: { onLogged: () => void }) {
               <Input label="Notes (optional)" type="text" placeholder="Morning run…" {...register('notes')} />
             )}
             </div>
-            <Button type="submit" fullWidth loading={isSubmitting} disabled={isSubmitting}>{isSubmitting ? 'Logging…' : 'Log Session'}</Button>
+            <Button type="submit" fullWidth loading={isSubmitting} disabled={isSubmitting}>{isSubmitting ? 'Logging…' : `Log ${activityMeta(activity).label.toLowerCase()}${draftXP > 0 ? `, +${draftXP} XP` : ''}`}</Button>
           </form>
         </div>
       )}
@@ -382,6 +399,8 @@ export function Cardio() {
     const week = `${d.getFullYear()}-W${Math.ceil(((d.getTime() - jan1.getTime()) / 86400000 + jan1.getDay() + 1) / 7)}`
     weekTotals[week] = (weekTotals[week] ?? 0) + s.distance
   }
+  const weekStart = (() => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return localDateStr(d) })()
+  const weekMiles = sessions.filter(s => s.date >= weekStart).reduce((sum, s) => sum + s.distance, 0)
   const mostMilesWeek = Object.values(weekTotals).length ? Math.max(...Object.values(weekTotals)) : null
 
   return (
@@ -411,6 +430,11 @@ export function Cardio() {
             ))}
           </div>
         </LogHero>
+
+        <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18, padding: 14, marginBottom: 16 }}>
+          <div className="font-mono" style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>This week</div>
+          <div className="font-mono" style={{ fontSize: 26, fontWeight: 700 }}>{weekMiles.toFixed(1)} mi</div>
+        </div>
 
         {/* Cardio streak */}
         {!streak.loading && (streak.cardioCurrent > 0 || streak.cardioLongest > 0) && (

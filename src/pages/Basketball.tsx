@@ -17,10 +17,12 @@ import { useStore } from '../store/useStore'
 import { playXPGain, playPR } from '../lib/sounds'
 import { XP_RATES } from '../lib/xp'
 import type { BasketballSession } from '../types'
-import { BasketballIcon, TrophyIcon, StarIcon, TrendingIcon, EditIcon } from '../components/ui/Icon'
+import { BasketballIcon, TrophyIcon, StarIcon, TrendingIcon } from '../components/ui/Icon'
 import { EditModal } from '../components/ui/EditModal'
 import { ErrorState } from '../components/ui/ErrorState'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { LedgerList, LedgerRow, ShowMore, Stepper, MONO_LABEL, pillBtn } from '../components/sports/ledgerKit'
+import type { UseFormRegisterReturn } from 'react-hook-form'
 
 const PAGE_SIZE = 10
 const LOAD_MORE = 20
@@ -52,6 +54,28 @@ interface BbForm {
   notes: string
 }
 
+const BOX_FIELDS: { key: 'points' | 'rebounds' | 'assists' | 'steals' | 'blocks' | 'turnovers'; label: string }[] = [
+  { key: 'points', label: 'PTS' }, { key: 'rebounds', label: 'REB' }, { key: 'assists', label: 'AST' },
+  { key: 'steals', label: 'STL' }, { key: 'blocks', label: 'BLK' }, { key: 'turnovers', label: 'TO' },
+]
+
+function ShotField({ label, made, att }: { label: string; made: UseFormRegisterReturn; att: UseFormRegisterReturn }) {
+  const cell: React.CSSProperties = {
+    width: '100%', minWidth: 0, background: 'transparent', border: 0, outline: 'none', textAlign: 'center',
+    color: 'var(--text-primary)', fontSize: 17, fontWeight: 700, padding: 0, height: 44,
+  }
+  return (
+    <div style={{ flex: 1, minWidth: 0 }}>
+      <div style={{ ...MONO_LABEL, color: 'var(--text-tertiary)' }}>{label}</div>
+      <div className="flex items-center font-mono" style={{ marginTop: 4, height: 48, border: '1.5px solid var(--border-default)', background: 'var(--surface-1)', borderRadius: 12, padding: '0 4px' }}>
+        <input type="number" inputMode="numeric" placeholder="0" aria-label={`${label} made`} style={cell} {...made} />
+        <span style={{ color: 'var(--text-tertiary)', fontWeight: 500 }}>/</span>
+        <input type="number" inputMode="numeric" placeholder="0" aria-label={`${label} attempted`} style={cell} {...att} />
+      </div>
+    </div>
+  )
+}
+
 function LogBasketballPanel({ onLogged }: { onLogged: () => void }) {
   const [open,        setOpen]        = useState(false)
   const [toast,       setToast]       = useState<string | null>(null)
@@ -60,7 +84,7 @@ function LogBasketballPanel({ onLogged }: { onLogged: () => void }) {
   const [showBox,      setShowBox]      = useState(true)
   const refreshXP       = useStore(s => s.refreshXP)
   const refreshActivity = useStore(s => s.refreshActivity)
-  const { register, handleSubmit, reset, formState: { isSubmitting } } = useForm<BbForm>({
+  const { register, handleSubmit, reset, watch, setValue, formState: { isSubmitting } } = useForm<BbForm>({
     defaultValues: {
       date: today(), fg_made: '', fg_attempted: '', three_made: '', three_attempted: '',
       ft_made: '', ft_attempted: '', points: '', assists: '', rebounds: '',
@@ -110,14 +134,7 @@ function LogBasketballPanel({ onLogged }: { onLogged: () => void }) {
     onLogged()
   }
 
-  // toggle pill style
-  const pill = (active: boolean) => ({
-    padding: '5px 14px', borderRadius: 20, fontSize: 12, fontWeight: 700, cursor: 'pointer',
-    border: '1px solid var(--accent)',
-    background: active ? 'var(--accent)' : 'transparent',
-    color: active ? 'var(--base-bg)' : 'var(--accent)',
-    transition: 'all 0.15s',
-  } as React.CSSProperties)
+  const pill = (active: boolean) => ({ ...pillBtn(active), padding: '0 16px', minHeight: 44, fontSize: 12 } as React.CSSProperties)
 
   return (
     <div className="mb-5">
@@ -126,9 +143,10 @@ function LogBasketballPanel({ onLogged }: { onLogged: () => void }) {
         onClick={() => setOpen(o => !o)}
         className="w-full flex items-center justify-center gap-2 rounded-full font-bold transition-all"
         style={{
-          background: open ? 'var(--accent)' : 'var(--input-bg)',
-          color: open ? 'var(--base-bg)' : 'var(--accent)',
-          border: '1px solid var(--accent)', fontSize: 15,
+          minHeight: 50,
+          background: open ? 'transparent' : 'var(--text-primary)',
+          color: open ? 'var(--text-primary)' : 'var(--surface-0)',
+          border: '1.5px solid var(--text-primary)', fontSize: 15,
         }}
       >
         {open ? 'Cancel' : 'Log Session'}
@@ -146,32 +164,28 @@ function LogBasketballPanel({ onLogged }: { onLogged: () => void }) {
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
             <Input label="Date" type="date" {...register('date', { required: true })} />
 
-            {showShooting && (
-              <>
-                <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.12em', color: 'var(--text-muted)', textTransform: 'uppercase', fontFamily: 'var(--font-mono)', marginBottom: -8 }}>Shooting</p>
-                <div className="grid grid-cols-2 gap-3">
-                  <Input label="FG Made"       type="number" placeholder="0" {...register('fg_made')} />
-                  <Input label="FG Attempted"  type="number" placeholder="0" {...register('fg_attempted')} />
-                  <Input label="3PT Made"      type="number" placeholder="0" {...register('three_made')} />
-                  <Input label="3PT Attempted" type="number" placeholder="0" {...register('three_attempted')} />
-                  <Input label="FT Made"       type="number" placeholder="0" {...register('ft_made')} />
-                  <Input label="FT Attempted"  type="number" placeholder="0" {...register('ft_attempted')} />
+            {showBox && (
+              <div>
+                <p style={{ ...MONO_LABEL, color: 'var(--text-tertiary)' }}>This game</p>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '8px 0', marginTop: 8 }}>
+                  {BOX_FIELDS.map(f => (
+                    <Stepper
+                      key={f.key}
+                      label={f.label}
+                      value={int(watch(f.key))}
+                      onChange={n => setValue(f.key, String(n), { shouldDirty: true })}
+                    />
+                  ))}
                 </div>
-              </>
+              </div>
             )}
 
-            {showBox && (
-              <>
-                <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.12em', color: 'var(--text-muted)', textTransform: 'uppercase', fontFamily: 'var(--font-mono)', marginBottom: -8 }}>Box Score</p>
-                <div className="grid grid-cols-2 gap-3">
-                  <Input label="Points"    type="number" placeholder="0" {...register('points')} />
-                  <Input label="Assists"   type="number" placeholder="0" {...register('assists')} />
-                  <Input label="Rebounds"  type="number" placeholder="0" {...register('rebounds')} />
-                  <Input label="Steals"    type="number" placeholder="0" {...register('steals')} />
-                  <Input label="Blocks"    type="number" placeholder="0" {...register('blocks')} />
-                  <Input label="Turnovers" type="number" placeholder="0" {...register('turnovers')} />
-                </div>
-              </>
+            {showShooting && (
+              <div className="flex gap-2.5">
+                <ShotField label="FG" made={register('fg_made')} att={register('fg_attempted')} />
+                <ShotField label="3PT" made={register('three_made')} att={register('three_attempted')} />
+                <ShotField label="FT" made={register('ft_made')} att={register('ft_attempted')} />
+              </div>
             )}
 
             <Input label="Notes (optional)" placeholder="e.g. pickup game at the rec" {...register('notes')} />
@@ -187,13 +201,10 @@ function LogBasketballPanel({ onLogged }: { onLogged: () => void }) {
 // ── Stat pill ─────────────────────────────────────────────────────
 function StatPill({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div style={{
-      background: 'var(--input-bg)', border: '1px solid var(--border)',
-      borderRadius: 12, padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 2,
-    }}>
-      <span style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.12em' }}>{label}</span>
-      <span style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.1 }}>{value}</span>
-      {sub && <span style={{ fontSize: 11, color: 'var(--text-dim)' }}>{sub}</span>}
+    <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 14, padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <span style={{ ...MONO_LABEL, color: 'var(--text-tertiary)' }}>{label}</span>
+      <span className="font-mono" style={{ fontSize: 22, fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.1, letterSpacing: '-0.02em' }}>{value}</span>
+      {sub && <span className="font-mono" style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>{sub}</span>}
     </div>
   )
 }
@@ -551,58 +562,23 @@ export function Basketball() {
             )}
 
             {/* ── Session history ── */}
-            <Card>
-              <p style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 12, textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.12em' }}>Session History</p>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {sessions.slice(0, visible).map(s => (
-                  <div key={s.id} style={{
-                    padding: '12px 14px', borderRadius: 10,
-                    background: 'var(--input-bg)',
-                    border: '1px solid var(--border-faint)',
-                  }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                      <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{formatDate(s.date)}</span>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <span style={{ fontSize: 20, fontWeight: 700, color: 'var(--accent)' }}>{s.points} PTS</span>
-                        <button type="button" aria-label="Edit session" onClick={() => setEditing(s)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, opacity: 0.5 }}>
-                          <EditIcon size={14} color="var(--text-muted)" />
-                        </button>
-                      </div>
-                    </div>
-                    <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                      {[
-                        { l: 'AST', v: s.assists },
-                        { l: 'REB', v: s.rebounds },
-                        { l: 'STL', v: s.steals },
-                        { l: 'BLK', v: s.blocks },
-                        { l: 'TO',  v: s.turnovers },
-                        { l: 'FG%', v: `${pct(s.fg_made, s.fg_attempted)}%` },
-                        { l: '3%',  v: `${pct(s.three_made, s.three_attempted)}%` },
-                        { l: 'FT%', v: `${pct(s.ft_made, s.ft_attempted)}%` },
-                      ].map(stat => (
-                        <div key={stat.l} style={{ textAlign: 'center' }}>
-                          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>{stat.v}</div>
-                          <div style={{ fontSize: 11, color: 'var(--text-dim)', textTransform: 'uppercase', fontFamily: 'var(--font-mono)' }}>{stat.l}</div>
-                        </div>
-                      ))}
-                    </div>
-                    {s.notes && (
-                      <p style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 6, fontStyle: 'italic' }}>"{s.notes}"</p>
-                    )}
-                  </div>
-                ))}
-              </div>
-              {sessions.length > visible && (
-                <button
-                  type="button"
-                  onClick={() => setVisible(v => v + LOAD_MORE)}
-                  className="w-full py-3 rounded-xl font-semibold mt-3"
-                  style={{ background: 'var(--input-bg)', color: 'var(--text-secondary)', border: '1px solid var(--border-subtle)', fontSize: 14 }}
+            <LedgerList label="Session History">
+              {sessions.slice(0, visible).map((s, i) => (
+                <LedgerRow
+                  key={s.id}
+                  first={i === 0}
+                  Icon={BasketballIcon}
+                  title={formatDate(s.date)}
+                  sub={`${s.points} pts, ${s.rebounds} reb, ${s.assists} ast${s.fg_attempted > 0 ? ` · FG ${s.fg_made}/${s.fg_attempted}` : ''}`}
+                  right={`${s.points} PTS`}
+                  onEdit={() => setEditing(s)}
+                  editLabel="Edit session"
                 >
-                  Show more ({sessions.length - visible} left)
-                </button>
-              )}
-            </Card>
+                  {s.notes && <p style={{ fontSize: 11, color: 'var(--text-tertiary)', margin: '0 0 4px 48px', fontStyle: 'italic' }}>"{s.notes}"</p>}
+                </LedgerRow>
+              ))}
+            </LedgerList>
+            {sessions.length > visible && <ShowMore left={sessions.length - visible} onClick={() => setVisible(v => v + LOAD_MORE)} />}
             {editing && <EditBbModal session={editing} onClose={() => setEditing(null)} onSaved={load} />}
           </>
         )}
