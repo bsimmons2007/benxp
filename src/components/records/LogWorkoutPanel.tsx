@@ -12,7 +12,7 @@ import type { PrHistory } from '../../types'
 import { useStore } from '../../store/useStore'
 import { ExerciseRow } from './ExerciseRow'
 import type { ExerciseMeta } from './ExercisePicker'
-import { TIMED_EXERCISES, ASSISTED_EXERCISES, WEIGHTED_EXERCISES, assistedLoad, weightedLoad, FIELD_STYLE, parseDuration, newEntry, expandSetLog, getTemplates, addTemplate, deleteTemplate } from './workoutSession'
+import { TIMED_EXERCISES, ASSISTED_EXERCISES, WEIGHTED_EXERCISES, assistedLoad, weightedLoad, FIELD_STYLE, parseDuration, newEntry, expandSetLog, seedStarterTemplates, getTemplates, addTemplate, deleteTemplate } from './workoutSession'
 import type { SessionEntry, WorkoutTemplate } from './workoutSession'
 
 const DRAFT_KEY = 'youxp-workout-draft'
@@ -38,6 +38,7 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
   const [undo,       setUndo]       = useState<(() => void) | null>(null)
   const [milestone,      setMilestone]      = useState<import('../../lib/xp').StrengthMilestone | null>(null)
   const [milestoneLift,  setMilestoneLift]  = useState('')
+  const liftCount       = useStore(s => s.rawRows?.liftingRows.length)
   const refreshXP       = useStore(s => s.refreshXP)
   const refreshActivity = useStore(s => s.refreshActivity)
   const [lastWorkout, setLastWorkout] = useState<Omit<SessionEntry, 'uid'>[] | null>(null)
@@ -68,6 +69,11 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
     const id = setInterval(() => setNowTick(Date.now()), 15000)
     return () => clearInterval(id)
   }, [open])
+
+  // A brand-new lifter (store loaded, zero lifts ever) gets starter sessions once
+  useEffect(() => {
+    if (liftCount === 0 && seedStarterTemplates()) setTemplates(getTemplates())
+  }, [liftCount])
 
   useEffect(() => { if (openSignal) { setOpen(true); setTmplOpen(false) } }, [openSignal])
 

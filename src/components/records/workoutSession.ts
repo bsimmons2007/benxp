@@ -24,6 +24,31 @@ export function addTemplate(name: string, exercises: Omit<SessionEntry, 'uid'>[]
   saveTemplates([t, ...getTemplates()])
   return t
 }
+const STARTER_FLAG = 'youxp-starter-templates'
+const starter = (liftName: string, sets = '3', reps = '10'): Omit<SessionEntry, 'uid'> => ({
+  liftName, isBodyweight: false, isTimed: false, weight: '', sets, reps, duration: '', rpe: '', bodyweight: '',
+})
+
+/** Gives a brand-new lifter four ready-made sessions to start from. Runs once per device. */
+export function seedStarterTemplates(): boolean {
+  try {
+    if (localStorage.getItem(STARTER_FLAG)) return false
+    localStorage.setItem(STARTER_FLAG, '1')
+  } catch { return false }
+  if (getTemplates().length > 0) return false
+  const make = (name: string, lifts: string[]): WorkoutTemplate => ({
+    id: crypto.randomUUID(), name, createdAt: new Date().toISOString(),
+    exercises: lifts.map(l => starter(l)),
+  })
+  saveTemplates([
+    make('Beginner full body', ['Goblet Squat', 'Machine Chest Press', 'Lat Pulldown', 'DB Shoulder Press', 'Romanian Deadlift']),
+    make('Push day', ['Machine Chest Press', 'DB Shoulder Press', 'Lateral Raise', 'Tricep Pushdown']),
+    make('Pull day', ['Lat Pulldown', 'Seated Cable Row', 'Face Pull', 'DB Curl']),
+    make('Leg day', ['Leg Press', 'Romanian Deadlift', 'Leg Extension', 'Calf Raise']),
+  ])
+  return true
+}
+
 export function deleteTemplate(id: string) { saveTemplates(getTemplates().filter(t => t.id !== id)) }
 
 // ── Session logging ───────────────────────────────────────────────

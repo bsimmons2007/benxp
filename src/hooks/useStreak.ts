@@ -2,6 +2,9 @@ import { useEffect, useMemo } from 'react'
 import { useStore } from '../store/useStore'
 import { localDateStr, today as appToday, isNextCalendarDay } from '../lib/utils'
 import { tokensEarned, getSpentDates, recordSpend } from '../lib/streakTokens'
+
+// Everyone starts with one freeze token so a first missed day does not erase an early streak
+const STARTER_TOKENS = 1
 import { walkStreak } from '../lib/streakWalk'
 
 export interface StreakData {
@@ -96,7 +99,7 @@ export function useStreak(): StreakData {
     ])
     const spent = getSpentDates()
     const { current, freezeTokens, tokenSaving, toCover } =
-      walkStreak(allDates, today, earned, spent)
+      walkStreak(allDates, today, earned + STARTER_TOKENS, spent)
 
     const { cur: sleepCurrent,  long: sleepLongest }   = calcStreakPair(sleepDates,  today)
     const { cur: gymCurrent,    long: gymLongest }     = calcStreakPair(gymDates,    today)

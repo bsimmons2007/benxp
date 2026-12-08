@@ -132,6 +132,16 @@ export function Privacy() {
           </p>
         </Section>
 
+        <Section title="2a. Health Information">
+          <p>
+            Sleep, mood, weight, body measurements, meals and workouts can reveal health information.
+            Logging any of it is entirely optional, and it is only used to show you your own stats.
+            By choosing to log it you consent to us storing it in your account. You can stop at any
+            time, delete individual entries, export everything as CSV, or delete your account to
+            remove all of it. We never share it with third parties or use it for advertising.
+          </p>
+        </Section>
+
         <Section title="3. Legal Basis for Processing (GDPR)">
           <p>
             For users in the European Economic Area (EEA) or United Kingdom, we process your personal
