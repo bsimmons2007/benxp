@@ -30,7 +30,7 @@ export function RankBadge({ rank, size = 'md' }: { rank: RankMeta; size?: 'sm' |
       background: 'var(--surface-2)', border: `1px solid var(--border-default)`,
       color, fontSize: sz, fontWeight: 700, letterSpacing: '0.04em',
     }}>
-      {rank.label}
+      {rank.icon} {rank.label}
     </span>
   )
 }
@@ -198,6 +198,9 @@ function GroupRow({ group, results, selected, onSelect }: {
               }}
             >
               {muscle.name}
+              {tier > 0 && (
+                <span style={{ marginLeft: 3, fontSize: 11 }}>{result!.rank.icon}</span>
+              )}
             </button>
           )
         })}
@@ -265,6 +268,7 @@ function RankDropdown() {
               border: `1px solid ${rank.glow !== 'none' ? `${rank.glow}33` : 'var(--border-subtle)'}`,
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span style={{ fontSize: 14 }}>{rank.icon}</span>
                 <span style={{ fontSize: 12, fontWeight: 700, color }}>{rank.label}</span>
               </div>
               <span style={{ fontSize: 11, color: `${color}99`, fontFamily: 'var(--font-mono)', fontVariantNumeric: 'tabular-nums' }}>
