@@ -16,6 +16,9 @@ export interface QueuedInsert {
   owner?: string
 }
 
+// Tables without a uuid `id` column: never inject a client id or upsert on it
+export const NO_ID_TABLES = new Set(['user_privacy_settings', 'user_preferences', 'cron_auth'])
+
 export const FAILED_KEY = 'youxp-offline-failed'
 
 /** Signed-in user id read from the stored Supabase session (works offline, no imports). */
@@ -61,7 +64,7 @@ export function writeQueue(q: QueuedInsert[]): boolean {
 
 export function enqueueWrite(table: string, payload: Record<string, unknown>, clientId?: string): void {
   const q = readQueue()
-  q.push({ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, table, payload: { ...payload, id: payload.id ?? crypto.randomUUID() }, timestamp: Date.now(), clientId, owner: currentUserId() })
+  q.push({ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, table, payload: NO_ID_TABLES.has(table) ? payload : { ...payload, id: payload.id ?? crypto.randomUUID() }, timestamp: Date.now(), clientId, owner: currentUserId() })
   writeQueue(q)
 }
 

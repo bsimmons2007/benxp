@@ -3,6 +3,7 @@
 
 import { useState, useCallback } from 'react'
 import type { MuscleScoreResult } from '../lib/muscleScore'
+import { getMuscle } from '../lib/muscleScore'
 import { FRONT_SHAPES, BACK_SHAPES } from '../lib/bodyShapes'
 
 export type MapMode = 'rank' | 'fresh'
@@ -74,6 +75,12 @@ function Body({ shapes, label, scores, sel, hov, mode, imb, onSel, onHov }: Body
             stroke="var(--card-bg)" strokeWidth={2.2} strokeLinejoin="round"
             style={{ cursor: 'pointer', transition: 'fill-opacity 0.12s' }}
             {...handlers}
+            {...(i === 0 ? {
+              role: 'button', tabIndex: 0, 'aria-pressed': sel === k,
+              'aria-label': `${getMuscle(k)?.name ?? k}${scores.find(r => r.muscleKey === k)?.rank.label ? ', ' + scores.find(r => r.muscleKey === k)!.rank.label : ''}`,
+              onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSel(k) } },
+              onFocus: () => onHov(k), onBlur: () => onHov(null),
+            } : { 'aria-hidden': true })}
           />
           {small && <path d={d} fill="none" stroke="transparent" strokeWidth={11} strokeLinejoin="round" style={{ pointerEvents: 'stroke', cursor: 'pointer' }} {...handlers} />}
         </g>

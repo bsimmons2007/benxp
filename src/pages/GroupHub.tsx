@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { loadHiddenSections, SECTION_DEFS } from '../lib/sections'
 import { TopBar } from '../components/layout/TopBar'
 import { PageWrapper } from '../components/layout/PageWrapper'
 import { useStats } from '../hooks/useStats'
@@ -49,6 +51,10 @@ export function GroupHub({ group }: { group: GroupId }) {
   usePageTitle(g.label)
   const isYou = group === 'you'
   const desktop = useIsDesktop()
+  const [showHidden, setShowHidden] = useState(false)
+  const hiddenPaths = new Set(loadHiddenSections().map(k => SECTION_DEFS[k]?.path).filter(Boolean))
+  const visibleItems = showHidden ? g.items : g.items.filter(item => !hiddenPaths.has(item.to))
+  const hiddenCount = g.items.length - g.items.filter(item => !hiddenPaths.has(item.to)).length
   const cols = group === 'train' ? 4 : group === 'life' ? 5 : group === 'you' ? 4 : 4
   return (
     <>
@@ -57,7 +63,7 @@ export function GroupHub({ group }: { group: GroupId }) {
         {desktop && group === 'play' ? <PlayDesktop /> : <>
         {isYou ? <YouCard /> : <HubHeading title={g.label} sub={g.blurb} />}
         <HubGrid desktopCols={cols}>
-          {g.items.map((item, i) => {
+          {visibleItems.map((item, i) => {
             const isPlayLink = item.to === '/play' || item.to === '/hobbies'
             return (
               <HubTile
@@ -74,6 +80,16 @@ export function GroupHub({ group }: { group: GroupId }) {
             )
           })}
         </HubGrid>
+        {hiddenCount > 0 && (
+          <button
+            type="button"
+            onClick={() => setShowHidden(v => !v)}
+            className="font-mono"
+            style={{ marginTop: 12, minHeight: 44, background: 'none', border: 0, cursor: 'pointer', color: 'var(--text-secondary)', fontSize: 12, fontWeight: 600, letterSpacing: '0.06em' }}
+          >
+            {showHidden ? 'Hide hidden sections' : `Show ${hiddenCount} hidden`}
+          </button>
+        )}
         {desktop && group === 'train' && <TrainExtras />}
         {desktop && group === 'life' && <LifeExtras />}
         {desktop && isYou && <YouExtras />}

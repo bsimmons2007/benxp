@@ -635,3 +635,12 @@ button[style*="width: 28px"][style*="height: 28px"]::after,
 button[style*="width: 30px"][style*="height: 30px"]::after,
 button[style*="width: 32px"][style*="height: 32px"]::after,
 button[style*="width: 36px"][style*="height: 36px"]::after { content: ''; position: absolute; inset: -8px; }
+
+/* iOS Safari zooms the page when a focused field is under 16px. Raise small fields on phones;
+   fields that already set a large inline size (the big set-entry boxes) are left alone. */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([style*="font-size: 16"]):not([style*="font-size: 17"]):not([style*="font-size: 18"]):not([style*="font-size: 2"]):not([style*="font-size: 3"]):not([style*="font-size: 4"]),
+  select, textarea {
+    font-size: 16px !important;
+  }
+}

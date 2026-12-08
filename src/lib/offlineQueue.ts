@@ -1,6 +1,6 @@
 import { supabase } from './supabase'
 import { useStore } from '../store/useStore'
-import { enqueueWrite, readQueue, writeQueue, currentUserId, recordFailed, type QueuedInsert } from './offlineStore'
+import { enqueueWrite, readQueue, writeQueue, currentUserId, recordFailed, NO_ID_TABLES, type QueuedInsert } from './offlineStore'
 
 export { enqueueWrite }
 
@@ -40,7 +40,9 @@ async function flushOnce(): Promise<void> {
         error = (await q).error
       } else {
         // upsert on the client-generated id: a retry after a half-finished flush cannot duplicate the row
-        error = (await supabase.from(item.table).upsert(item.payload, { onConflict: 'id', ignoreDuplicates: true })).error
+        error = NO_ID_TABLES.has(item.table)
+          ? (await supabase.from(item.table).insert(item.payload)).error
+          : (await supabase.from(item.table).upsert(item.payload, { onConflict: 'id', ignoreDuplicates: true })).error
       }
       if (error) {
         if (isPermanentError(error)) { recordFailed(item, String((error as { message?: string }).message ?? 'rejected')); continue }

@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
-import { enqueueWrite, enqueueMutation } from './offlineStore'
+import { enqueueWrite, enqueueMutation, NO_ID_TABLES } from './offlineStore'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
@@ -67,7 +67,30 @@ const rawFrom = supabase.from.bind(supabase)
       list.forEach(v => enqueueWrite(table, v, id))
       return offlineInsertResult(list.length, id)
     }
-    return (rawInsert as (v: unknown, o?: unknown) => unknown)(values, options)
+    // Online but the request never reached the server (flaky connection): queue it instead of losing it.
+    // Rows get a client-side id first so a retry after a lost response cannot duplicate them.
+    const isArray = Array.isArray(values)
+    const withIds = ((isArray ? values : [values]) as Record<string, unknown>[]).map(v => (v.id || NO_ID_TABLES.has(table) ? v : { ...v, id: crypto.randomUUID() }))
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const b = (rawInsert as (v: unknown, o?: unknown) => any)(isArray ? withIds : withIds[0], options)
+    let wantsRows = false, wantsSingle = false
+    const rawSelect = b.select?.bind(b)
+    const rawSingle = b.single?.bind(b)
+    const rawMaybeSingle = b.maybeSingle?.bind(b)
+    if (rawSelect) b.select = (...a: unknown[]) => { wantsRows = true; return rawSelect(...a) }
+    if (rawSingle) b.single = () => { wantsSingle = true; return rawSingle() }
+    if (rawMaybeSingle) b.maybeSingle = () => { wantsSingle = true; return rawMaybeSingle() }
+    const rawThen = b.then.bind(b)
+    b.then = (res?: (v: unknown) => unknown, rej?: (e: unknown) => unknown) => rawThen((r: { error?: { code?: string }; status?: number }) => {
+      if (r && r.error && r.status === 0 && !r.error.code) {
+        const clientId = `offline-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+        withIds.forEach(v => enqueueWrite(table, v, clientId))
+        const data = wantsRows ? (wantsSingle ? { id: withIds[0].id } : withIds.map(v => ({ id: v.id }))) : null
+        r = { data, error: null, count: null, status: 201, statusText: 'Queued after network failure' } as never
+      }
+      return res ? res(r) : r
+    }, rej)
+    return b
   }
   return builder
 }) as typeof supabase.from
