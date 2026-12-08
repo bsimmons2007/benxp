@@ -151,7 +151,7 @@ Not done yet (Effort/Impact):
 - [x] phase16 SQL applied. phase17 applied too.
 - Leaderboard XP is still client-written (any user can forge their own). Needs server-side XP or a plausibility cap. M/High
 - [x] Pending-sync banner + rejected-writes list (`SyncBanner.tsx`, Retry + dismiss).
-- Ring rest-day tap, 2-of-3 default, multi-day freeze bridge, lapsed-user push track. Ring math is copied in dailyRing.ts, extension/lib.js and the edge function, so change all together. The edge function streak does not know about the starter token. M/High
+- [x] Ring: mood is now a segment (from 2026-12-08); a capped rest day (2 per Mon-Sun week, enforced in computeRing, extension and edge function) waives Move. Decided NO: 2-of-3 default, multi-day freeze bridge. Open: redeploy `send-notifications` (source updated, live copy still the pre-mood version; ring push is off by default), lapsed-user push, edge streak vs starter token.
 - Baseline schema dump + exercise seed; commit sources of log-audit-event, upload-avatar, rate-limit-login; server-side auth rate limit/CAPTCHA. M/Med
 - Time boundaries: pass jan1 into get_xp_aggregates, route all "now" through today(), one week helper. M/Med
 - Units pref (lb/kg, mi/km): switchable display+entry, data stays stored in lb/mi. About 24 files / 330 mentions of lb/mi to route through one helper. L/High
