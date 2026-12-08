@@ -1,6 +1,16 @@
 -- Map exercises to the four new muscle tiles: adductors, glute_med, serratus, tibialis.
 -- Activations are renormalised to the phase13 convention (compound 1.4 / isolation 1.0).
 
+insert into public.muscles (key, name, group_name, body_side, size_weight)
+select v.k, v.n, v.g, v.s, v.w
+from (values
+  ('adductors', 'Adductors',    'legs',  'front', 0.45),
+  ('glute_med', 'Glute Medius', 'legs',  'back',  0.45),
+  ('tibialis',  'Tibialis',     'legs',  'front', 0.25),
+  ('serratus',  'Serratus',     'chest', 'front', 0.30)
+) as v(k, n, g, s, w)
+where not exists (select 1 from public.muscles m where m.key = v.k);
+
 insert into public.exercises (name, muscle_group, equipment, type, weight_multiplier)
 select v.name, v.grp, v.eq, v.typ, v.wm
 from (values
