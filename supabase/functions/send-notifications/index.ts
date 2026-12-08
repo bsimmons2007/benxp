@@ -62,12 +62,12 @@ interface Sub {
 
 interface Settings {
   evening: boolean; streak: boolean; quest: boolean; weekly: boolean
-  meals: boolean; pr: boolean; ring: boolean
+  meals: boolean; pr: boolean; ring: boolean; lapsed: boolean
   quietStart: string; quietEnd: string; timezone: string
 }
 
 const DEFAULT_SETTINGS: Settings = {
-  evening: false, streak: true, quest: false, weekly: true, meals: false, pr: false, ring: false,
+  evening: false, streak: true, quest: false, weekly: true, meals: false, pr: false, ring: false, lapsed: true,
   quietStart: '22:00', quietEnd: '08:00', timezone: 'America/Chicago',
 }
 
@@ -117,6 +117,24 @@ async function anyActivityOn(userId: string, date: string, forStreak = false): P
   const books = await admin.from('books').select('id', { count: 'exact', head: true })
     .eq('user_id', userId).eq('date_finished', date).then((r) => r.count ?? 0).catch(() => 0)
   return checks.some((c) => c > 0) || books > 0
+}
+
+async function daysSinceActivity(userId: string, tz: string): Promise<number | null> {
+  // Latest logged day across the streak tables over the last 14 days; null when nothing in that window.
+  const since = dayIn(tz, 14)
+  const tables = [
+    'lifting_log', 'cardio_sessions', 'sleep_log', 'mood_log', 'skate_sessions', 'fortnite_games', 'basketball_sessions',
+    'pickleball_games', 'golf_rounds', 'disc_golf_rounds', 'hiking_sessions', 'table_tennis_games', 'chess_games',
+    'pool_games', 'volleyball_sessions', 'spikeball_games',
+  ]
+  const res = await Promise.all(tables.map((t) =>
+    admin.from(t).select('date').eq('user_id', userId).gte('date', since).order('date', { ascending: false }).limit(1)
+      .then((r) => (r.data?.[0] as { date?: string } | undefined)?.date ?? null).catch(() => null)
+  ))
+  const latest = res.filter((d): d is string => !!d).sort().pop()
+  if (!latest) return null
+  const today = dayIn(tz, 0)
+  return Math.round((new Date(today + 'T12:00:00Z').getTime() - new Date(latest + 'T12:00:00Z').getTime()) / 86400000)
 }
 
 async function overallStreak(userId: string, tz: string): Promise<number> {
@@ -514,6 +532,15 @@ Deno.serve(async (req: Request) => {
         if (streak >= 3) {
           await send(sub, 'Keep your streak', `Your ${streak}-day streak ends at midnight. Log anything to keep it (a freeze token may cover it).`, '/', 'streak')
           await markSent(sub, 'streak', date); sent++
+          continue
+        }
+      }
+
+      if (settings.lapsed && lastSent.lapsed !== date) {
+        const gap = await daysSinceActivity(sub.user_id, tz)
+        if (gap === 5) {
+          await send(sub, 'Miss you', 'Five days since your last log. One quick entry gets you back on the board.', '/', 'lapsed')
+          await markSent(sub, 'lapsed', date); sent++
           continue
         }
       }

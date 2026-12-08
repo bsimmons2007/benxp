@@ -30,6 +30,7 @@ function Pill({ value, onToggle, label }: { value: boolean; onToggle: () => void
 }
 
 const TYPES: { key: keyof NotificationSettings; label: string; desc: string }[] = [
+  { key: 'lapsed',  label: 'Come-back nudge',   desc: 'One message after 5 days with nothing logged' },
   { key: 'ring',    label: 'Ring reminder',     desc: 'Evening: what is still open on your daily ring' },
   { key: 'evening', label: 'Evening reminder',  desc: 'If you haven\'t logged anything by ~8pm' },
   { key: 'streak',  label: 'Streak at risk',    desc: 'When a 3+ day streak could break' },
