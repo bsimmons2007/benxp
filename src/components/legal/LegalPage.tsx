@@ -1,3 +1,4 @@
+import '../overlays/desktopPages.css'
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Wordmark } from '../brand/Wordmark'
@@ -33,7 +34,7 @@ export function LegalPage({ word, bg, updated, cards, closing, children }: {
   const pad = desktop ? 80 : 20
 
   return (
-    <main style={{ minHeight: '100dvh', background: 'var(--surface-0)', color: 'var(--text-primary)', paddingBottom: 48 }}>
+    <main className="legal-main" style={{ minHeight: '100dvh', background: 'var(--surface-0)', color: 'var(--text-primary)', paddingBottom: 48 }}>
       <header style={{ background: bg, color: 'var(--color-ink)', padding: `calc(${desktop ? 44 : 20}px + env(safe-area-inset-top)) ${pad}px ${desktop ? 44 : 26}px`, boxSizing: 'border-box' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>

@@ -16,3 +16,6 @@
   .dl-word { font-size: 130px; }
   .dl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+@media (min-width: 768px) { .legal-main { padding-left: 64px; } }
+@media (min-width: 1280px) { .legal-main { padding-left: 220px; } }

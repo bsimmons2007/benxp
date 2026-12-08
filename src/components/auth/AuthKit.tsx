@@ -86,7 +86,7 @@ export function LoginBackdrop() {
         display: 'flex', alignItems: 'center', overflow: 'hidden', fontSize: 21, fontWeight: 700,
       }}>
         <div className="auth-ticker-track" style={{ paddingLeft: 30 }}>
-          {[0, 1].flatMap(k => TICKER.map(t => <span key={`${k}-${t}`} style={{ marginRight: 46 }}>{t}</span>))}
+          {[0, 1].flatMap(k => TICKER.map((t, i) => <span key={`${k}-${i}`} style={{ marginRight: 46 }}>{t}</span>))}
         </div>
       </div>
     </div>
