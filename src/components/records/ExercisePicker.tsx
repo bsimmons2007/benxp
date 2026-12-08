@@ -59,6 +59,9 @@ export function ExercisePicker({ value, onChange, exercises }: ExercisePickerPro
     setActiveGrp(null)
   }
 
+  // Typed text that was never picked reverts to the selected exercise
+  useEffect(() => { if (!open) setQuery(value) }, [open, value])
+
   // Close on outside click
   useEffect(() => {
     function handle(e: MouseEvent) {
@@ -123,17 +126,9 @@ export function ExercisePicker({ value, onChange, exercises }: ExercisePickerPro
 
           {filtered.length === 0 && (
             <div style={{ padding: '12px 14px' }}>
-              {query.length >= 1 ? (
-                <button
-                  type="button"
-                  onClick={() => { onChange(query, false); setOpen(false) }}
-                  style={{ width: '100%', textAlign: 'left', color: 'var(--accent)', fontSize: 13, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
-                >
-                  + Use "{query}" as custom exercise
-                </button>
-              ) : (
-                <p style={{ color: 'var(--text-muted)', fontSize: 12 }}>Select a group or type to search</p>
-              )}
+              <p style={{ color: 'var(--text-muted)', fontSize: 12 }}>
+                {query.length >= 1 ? 'No matching exercise. Pick one from the list.' : 'Select a group or type to search'}
+              </p>
             </div>
           )}
 

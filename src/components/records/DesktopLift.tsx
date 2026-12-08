@@ -64,7 +64,7 @@ export function DesktopLift({ history, today, groupByLift, onAddSet }: Props) {
                   style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr', alignItems: 'center', minHeight: 50, borderBottom: '1px solid var(--border-default)', fontSize: 14, fontWeight: 600 }}
                 >
                   <span style={{ fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.lift}</span>
-                  <span className="font-mono">{r.weight ?? '-'}</span>
+                  <span className="font-mono">{r.assist_lbs != null && r.assist_lbs > 0 ? `-${r.assist_lbs}` : r.weight ?? '-'}</span>
                   <span className="font-mono">{r.reps ?? '-'}{(r.sets ?? 1) > 1 ? ` x${r.sets}` : ''}</span>
                   <span className="font-mono" style={{ color: 'color-mix(in srgb, var(--accent) 80%, var(--color-ink))' }}>{r.is_pr ? 'PR' : ''}</span>
                 </div>

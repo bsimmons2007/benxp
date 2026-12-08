@@ -33,7 +33,7 @@ describe('computeMuscleScores — load estimation fallback branches', () => {
     expect(chest.topExercise).toBe('Bench Press')
   })
 
-  it('falls back to logged/default bodyweight as load for bodyweight exercises (weight null)', () => {
+  it('scores bodyweight exercises on reps, not 1RM (weight null)', () => {
     const liftingLog: LiftRow[] = [
       { lift: 'PullUps', weight: null, reps: 10, sets: 1, est_1rm: null, bodyweight: 170, duration_secs: null, date: daysAgoStr(0) },
     ]
@@ -47,9 +47,9 @@ describe('computeMuscleScores — load estimation fallback branches', () => {
     const results = computeMuscleScores(liftingLog, exercises, activations, 160)
     const lats = results.find(r => r.muscleKey === 'lats')!
 
-    const expectedLoad = Math.round((1 + Math.min(10, 12) / 30) * 170 * 10) / 10   // uses row.bodyweight, not fallback 160
+    // bodyweight exercises are rep-based: 8 reps = 1x bodyweight (current bodyweight, not the row's)
+    const normalised = 10 / 8
     const confidence = 0.55 + (1 / 8) * 0.45
-    const normalised = expectedLoad / 160   // still normalised against the passed-in current bodyweight
     const expectedScore = normalised * 0.9 * 1 * confidence
 
     expect(lats.score).toBeCloseTo(expectedScore, 6)
@@ -69,9 +69,8 @@ describe('computeMuscleScores — load estimation fallback branches', () => {
     const results = computeMuscleScores(liftingLog, exercises, activations, 0)
     const chest = results.find(r => r.muscleKey === 'chest_mid')!
 
-    const expectedLoad = Math.round((1 + Math.min(8, 12) / 30) * 160 * 10) / 10
     const confidence = 0.55 + (1 / 8) * 0.45
-    const normalised = expectedLoad / 160
+    const normalised = 8 / 8
     const expectedScore = normalised * 0.8 * 1 * confidence
 
     expect(chest.score).toBeCloseTo(expectedScore, 6)

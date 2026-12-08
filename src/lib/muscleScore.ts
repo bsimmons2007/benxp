@@ -170,6 +170,7 @@ export interface ActivationRow {
 export interface ContributionItem {
   exerciseName:       string
   oneRM:              number
+  bestReps?:          number      // bodyweight exercises are scored on reps, not 1RM
   activationPct:      number      // 0–1
   rawContribution:    number      // before multiplier
   weightedContrib:    number      // final contribution to score
@@ -239,8 +240,10 @@ export function computeMuscleScores(
 
     const weightMult = exDef?.weight_multiplier ?? 0.45
 
-    // Best est_1rm across all sessions for this exercise
+    // Bodyweight exercises (no added load) are rep-based: 8 clean reps in a set = 1x bodyweight, capped at 3x.
+    const repBased = exDef?.equipment === 'bodyweight'
     let best1rm = 0
+    let bestReps = 0
     let lastDate: Date = new Date(0)
     const sessionDates = new Set<string>()
 
@@ -250,22 +253,24 @@ export function computeMuscleScores(
       if (rowDate > lastDate) lastDate = rowDate
 
       let load = row.est_1rm
+      if (repBased && !(row.weight && row.weight > 0) && row.reps && row.reps > 0) {
+        if (row.reps > bestReps) bestReps = row.reps
+        continue
+      }
       if (!load && row.weight && row.reps) {
         load = Math.round((1 + Math.min(row.reps, 12) / 30) * row.weight * 10) / 10
       }
-      // Bodyweight exercises: use bodyweight as load if weight is null
-      if (!load && row.reps && (row.weight === null || row.weight === 0)) {
-        const bwLoad = row.bodyweight ?? bw
-        load = Math.round((1 + Math.min(row.reps, 12) / 30) * bwLoad * 10) / 10
-      }
-      // Timed exercises: duration_secs proxy — 60s hold ≈ 1× bodyweight load, capped at 3×
+      // Timed exercises: duration_secs proxy, 60s hold = 1x bodyweight load, capped at 3x
       if (!load && row.duration_secs && row.duration_secs > 0) {
-        const bwLoad = row.bodyweight ?? bw
-        load = Math.round(bwLoad * Math.min(3, row.duration_secs / 60) * 10) / 10
+        load = Math.round(bw * Math.min(3, row.duration_secs / 60) * 10) / 10
       }
       if (load && load > best1rm) {
         best1rm = load
       }
+    }
+
+    if (bestReps > 0) {
+      best1rm = Math.max(best1rm, Math.round(bw * Math.min(3, bestReps / 8) * 10) / 10)
     }
 
     if (best1rm === 0) continue
@@ -285,6 +290,7 @@ export function computeMuscleScores(
       const contrib: ContributionItem = {
         exerciseName:    exName,
         oneRM:           best1rm,
+        bestReps:        bestReps > 0 ? bestReps : undefined,
         activationPct:   act.activation,
         rawContribution: raw,
         weightedContrib: weighted,

@@ -143,7 +143,7 @@ function MuscleDetail({ result }: { result: MuscleScoreResult }) {
                     </div>
                   </div>
                   <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                    <p style={{ fontSize: 11, color: 'var(--text-tertiary)', fontFamily: 'var(--font-mono)' }}>{c.oneRM.toFixed(0)} lbs</p>
+                    <p style={{ fontSize: 11, color: 'var(--text-tertiary)', fontFamily: 'var(--font-mono)' }}>{c.bestReps ? `${c.bestReps} reps` : `${c.oneRM.toFixed(0)} lbs`}</p>
                     {c.isStale && <p style={{ fontSize: 11, color: 'var(--warning)' }}>{c.daysAgo}d ago</p>}
                   </div>
                 </div>

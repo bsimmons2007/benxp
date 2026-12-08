@@ -5,7 +5,7 @@ import { epleyEst1RM } from '../../lib/xp'
 import type { LiftType, LiftingLog, PrHistory } from '../../types'
 import { EditLiftModal } from './EditLiftModal'
 import { liftIcon } from './ExercisePicker'
-import { TIMED_EXERCISES } from './workoutSession'
+import { TIMED_EXERCISES, WEIGHTED_EXERCISES } from './workoutSession'
 
 // ── Mini stat block ───────────────────────────────────────────────
 
@@ -223,7 +223,12 @@ export function LiftCard({ lift, pr, history, onSaved }: { lift: LiftType; pr: P
                     <div className="flex items-center gap-2 flex-wrap">
                       {!isTimedLift && !isBWLift && row.weight && (
                         <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
-                          {row.weight} lbs
+                          {WEIGHTED_EXERCISES.has(lift) ? '+' : ''}{row.weight} lbs
+                        </span>
+                      )}
+                      {row.assist_lbs != null && row.assist_lbs > 0 && (
+                        <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
+                          -{row.assist_lbs} lbs assist
                         </span>
                       )}
                       <span style={{ fontSize: 13, color: isTimedLift || isBWLift ? 'var(--accent)' : 'var(--text-secondary)' }}>

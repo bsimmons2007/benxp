@@ -5,6 +5,7 @@ import { MilestoneOverlay } from '../ui/MilestoneOverlay'
 import { BookmarkIcon, CloseIcon } from '../ui/Icon'
 import { supabase } from '../../lib/supabase'
 import { today } from '../../lib/utils'
+import { getLatestBodyweight } from '../../lib/bodyweight'
 import { checkForPR, getMilestoneHit, LIFT_MILESTONES, XP_RATES, epleyEst1RM } from '../../lib/xp'
 import type { PrHistory } from '../../types'
 import { useStore } from '../../store/useStore'
@@ -126,12 +127,7 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
     // Assisted/weighted lifts score on bodyweight -/+ the logged amount, so we need a current bodyweight
     let userBW = 0
     if (valid.some(e => ASSISTED_EXERCISES.has(e.liftName) || WEIGHTED_EXERCISES.has(e.liftName))) {
-      const { data: bwRow } = await supabase.from('bodyweight_log').select('weight_lbs').eq('user_id', user.id).order('date', { ascending: false }).limit(1)
-      userBW = Number(bwRow?.[0]?.weight_lbs) || 0
-      if (!userBW) {
-        const { data: lr } = await supabase.from('lifting_log').select('bodyweight').eq('user_id', user.id).gt('bodyweight', 50).order('date', { ascending: false }).limit(1)
-        userBW = Number(lr?.[0]?.bodyweight) || 160
-      }
+      userBW = (await getLatestBodyweight(user.id)) ?? 160
     }
 
     // ── Step 2: Batch-insert all exercises in one query ───────────────
