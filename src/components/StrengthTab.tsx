@@ -5,7 +5,10 @@ import { useEffect, useState, useMemo } from 'react'
 import { supabase } from '../lib/supabase'
 import { useStore } from '../store/useStore'
 import { Card } from './ui/Card'
-import { BodyMap } from './BodyMap'
+import { createPortal } from 'react-dom'
+import { Link } from 'react-router-dom'
+import { BodyMap, MapLegend, type MapMode } from './BodyMap'
+import { useIsDesktop } from '../hooks/useMediaQuery'
 import { playRankUp } from '../lib/sounds'
 import { loadStrengthData } from '../lib/strengthData'
 import { ChevronIcon } from './ui/Icon'
@@ -348,7 +351,8 @@ interface StrengthTabProps {
 }
 
 export function StrengthTab({ triggerLoad }: StrengthTabProps) {
-  const [view,     setView]      = useState<'front' | 'back'>('front')
+  const [mode,     setMode]      = useState<MapMode>('rank')
+  const isDesktop = useIsDesktop()
   const [selected, setSelected]  = useState<string | null>(null)
   const [loading,  setLoading]   = useState(false)
   const [loaded,   setLoaded]    = useState(false)
@@ -409,9 +413,6 @@ export function StrengthTab({ triggerLoad }: StrengthTabProps) {
 
   function handleSelect(key: string) {
     setSelected(prev => prev === key ? null : key)
-    const muscle = MUSCLES.find(m => m.key === key)
-    if (muscle?.side === 'back'  && view === 'front') setView('back')
-    if (muscle?.side === 'front' && view === 'back')  setView('front')
   }
 
   if (!triggerLoad && !loaded) {
@@ -430,108 +431,179 @@ export function StrengthTab({ triggerLoad }: StrengthTabProps) {
     )
   }
 
+  const ranked   = results.filter(r => r.rank.tier > 0).sort((x, y) => y.score - x.score)
+  const strongest = ranked.slice(0, 5)
+  const needsWork = [...results].sort((x, y) => x.score - y.score).slice(0, 5)
+
+  const modeToggle = (
+    <div style={{ display: 'flex', gap: 6 }}>
+      {([['rank', 'Rank'], ['fresh', 'Fresh']] as const).map(([v, l]) => (
+        <button
+          key={v}
+          onClick={() => setMode(v)}
+          style={{
+            flex: 1, padding: '5px 0', borderRadius: 8, fontSize: 12, fontWeight: 600,
+            background: mode === v ? 'var(--text-primary)' : 'var(--surface-2)',
+            color:      mode === v ? 'var(--base-bg)' : 'var(--text-secondary)',
+            border:     mode === v ? '1px solid var(--text-primary)' : '1px solid var(--border-subtle)',
+            cursor: 'pointer',
+          }}
+        >
+          {l}
+        </button>
+      ))}
+    </div>
+  )
+
+  const physiqueHeader = (
+    <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 12 }}>
+      <div>
+        <h2 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.2 }}>Physique</h2>
+        <p style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 2 }}>Overall physique ranking</p>
+      </div>
+      {topRank
+        ? <RankBadge rank={topRank} size="md" />
+        : <span style={{ fontSize: 11, color: 'var(--text-disabled)', paddingTop: 2 }}>Unranked</span>
+      }
+    </div>
+  )
+
+  const map = (
+    <BodyMap
+      scores={results}
+      selected={selected}
+      onSelect={handleSelect}
+      mode={mode}
+      maxWidth={isDesktop ? 560 : 460}
+      imbalancedKeys={lagKeys.size > 0 ? lagKeys : undefined}
+    />
+  )
+
+  const muscleList = (title: string, list: MuscleScoreResult[]) => (
+    <Card style={{ marginBottom: 12 }}>
+      <p className="font-mono" style={{ fontSize: 11, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 8 }}>{title}</p>
+      {list.length === 0 && <p style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>Nothing ranked yet.</p>}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+        {list.map(r => {
+          const m = MUSCLES.find(x => x.key === r.muscleKey)
+          return (
+            <button key={r.muscleKey} onClick={() => handleSelect(r.muscleKey)} style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '7px 10px', borderRadius: 8, cursor: 'pointer',
+              background: selected === r.muscleKey ? 'var(--surface-2)' : 'transparent', border: '1px solid var(--border-subtle)',
+            }}>
+              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>{m?.name ?? r.muscleKey}</span>
+              <span style={{ fontSize: 11, fontWeight: 700, color: r.rank.glow !== 'none' ? r.rank.glow : 'var(--text-tertiary)' }}>{r.rank.tier > 0 ? r.rank.label : 'Unranked'}</span>
+            </button>
+          )
+        })}
+      </div>
+    </Card>
+  )
+
+  const detailPanel = (
+    <Card style={{ marginBottom: 12 }}>
+      {selectedResult
+        ? (
+          <>
+            <MuscleDetail result={selectedResult} />
+            <Link to="/lifting" className="font-mono" style={{ display: 'inline-block', marginTop: 12, fontSize: 12, fontWeight: 700, color: 'var(--accent)', textDecoration: 'none' }}>
+              Lift history
+            </Link>
+          </>
+        )
+        : <p style={{ fontSize: 13, color: 'var(--text-tertiary)', textAlign: 'center', padding: '24px 0' }}>Select a muscle to inspect it.</p>
+      }
+    </Card>
+  )
+
+  const lowerCards = (
+    <>
+      <Card style={{ marginBottom: 12 }}>
+        <p style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 12 }}>All Muscles</p>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {GROUPS.map(group => (
+            <GroupRow key={group} group={group} results={results} selected={selected} onSelect={handleSelect} />
+          ))}
+        </div>
+      </Card>
+      <Card><RankDropdown /></Card>
+    </>
+  )
+
+  const sqCard = (
+    <Card style={{ marginBottom: 12 }}>
+      <SQMedal sq={sq} topRank={topRank} rankedCount={rankedCount} setCount={liftLog.length} />
+    </Card>
+  )
+  const weakCard = imbalances.length > 0 && (
+    <Card style={{ marginBottom: 12 }}>
+      <WeakLinksCard warnings={imbalances} />
+    </Card>
+  )
+
+  if (isDesktop) {
+    return (
+      <div className="fade-in">
+        <div style={{ display: 'grid', gridTemplateColumns: '220px minmax(0,1fr) 300px', gap: 16, alignItems: 'start' }}>
+          <div>
+            {muscleList('Strongest', strongest)}
+            {muscleList('Needs work', needsWork)}
+          </div>
+          <div>
+            <Card style={{ marginBottom: 12, padding: '14px 16px' }}>
+              {physiqueHeader}
+              <div style={{ maxWidth: 220, marginBottom: 12 }}>{modeToggle}</div>
+              {map}
+              <MapLegend mode={mode} />
+            </Card>
+            {lowerCards}
+          </div>
+          <div>
+            {detailPanel}
+            {weakCard}
+            {sqCard}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="fade-in">
-      <div className="md:flex md:gap-4 md:items-start">
+      <Card style={{ padding: '14px 12px 12px', marginBottom: 12 }}>
+        {physiqueHeader}
+        <div style={{ marginBottom: 12 }}>{modeToggle}</div>
+        {map}
+        <MapLegend mode={mode} />
+        {!selectedResult && (
+          <p style={{ textAlign: 'center', fontSize: 11, color: 'var(--text-tertiary)', marginTop: 8 }}>Tap a muscle to inspect</p>
+        )}
+      </Card>
+      {sqCard}
+      {weakCard}
+      {lowerCards}
 
-        {/* ── Left: body map ── */}
-        <div className="md:w-[42%] md:sticky md:top-[84px]">
-          <Card style={{ padding: '14px 10px 10px', marginBottom: 12 }}>
-
-            {/* Physique header */}
-            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 12 }}>
-              <div>
-                <h2 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.2 }}>
-                  Physique
-                </h2>
-                <p style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 2 }}>Overall physique ranking</p>
-              </div>
-              {topRank
-                ? <RankBadge rank={topRank} size="md" />
-                : <span style={{ fontSize: 11, color: 'var(--text-disabled)', paddingTop: 2 }}>Unranked</span>
-              }
-            </div>
-
-            {/* View toggle */}
-            <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
-              {(['front', 'back'] as const).map(v => (
-                <button
-                  key={v}
-                  onClick={() => setView(v)}
-                  style={{
-                    flex: 1, padding: '5px 0', borderRadius: 8, fontSize: 12, fontWeight: 600,
-                    background: view === v ? 'var(--accent)' : 'var(--surface-2)',
-                    color:      view === v ? 'var(--base-bg)' : 'var(--text-secondary)',
-                    border:     view === v ? '1px solid var(--accent)' : '1px solid var(--border-subtle)',
-                    cursor: 'pointer', transition: 'all 0.12s', textTransform: 'capitalize',
-                  }}
-                >
-                  {v}
-                </button>
-              ))}
-            </div>
-
-            <BodyMap
-              view={view}
-              scores={results}
-              selected={selected}
-              onSelect={handleSelect}
-              imbalancedKeys={lagKeys.size > 0 ? lagKeys : undefined}
-            />
-
-            {selectedResult && (
-              <div style={{ borderTop: '1px solid var(--border-subtle)', marginTop: 8 }}>
-                <MuscleDetail result={selectedResult} />
-              </div>
-            )}
-          </Card>
-        </div>
-
-        {/* ── Right: stats + muscles + tiers ── */}
-        <div className="md:flex-1">
-
-          {/* SQ medal */}
-          <Card style={{ marginBottom: 12 }}>
-            <SQMedal
-              sq={sq}
-              topRank={topRank}
-              rankedCount={rankedCount}
-              setCount={liftLog.length}
-            />
-          </Card>
-
-          {/* Weak links */}
-          {imbalances.length > 0 && (
-            <Card style={{ marginBottom: 12 }}>
-              <WeakLinksCard warnings={imbalances} />
-            </Card>
-          )}
-
-          {/* Muscle group breakdown */}
-          <Card style={{ marginBottom: 12 }}>
-            <p style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 12 }}>
-              All Muscles
-            </p>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              {GROUPS.map(group => (
-                <GroupRow
-                  key={group}
-                  group={group}
-                  results={results}
-                  selected={selected}
-                  onSelect={handleSelect}
-                />
-              ))}
-            </div>
-          </Card>
-
-          {/* Rank tiers — collapsable */}
-          <Card>
-            <RankDropdown />
-          </Card>
-        </div>
-
-      </div>
+      {selectedResult && createPortal(
+        <>
+          <div onClick={() => setSelected(null)} style={{ position: 'fixed', inset: 0, background: 'var(--overlay)', zIndex: 60 }} />
+          <div
+            role="dialog"
+            aria-label="Muscle detail"
+            style={{
+              position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 61, maxHeight: '75vh', overflowY: 'auto',
+              background: 'var(--surface-1)', borderTopLeftRadius: 22, borderTopRightRadius: 22,
+              borderTop: '1px solid var(--border-default)', padding: '10px 18px 28px',
+            }}
+          >
+            <div style={{ width: 40, height: 4, borderRadius: 2, background: 'var(--border-strong)', margin: '0 auto 6px' }} />
+            <MuscleDetail result={selectedResult} />
+            <Link to="/lifting" className="font-mono" style={{ display: 'inline-block', marginTop: 12, fontSize: 12, fontWeight: 700, color: 'var(--accent)', textDecoration: 'none' }}>
+              Lift history
+            </Link>
+          </div>
+        </>,
+        document.body,
+      )}
     </div>
   )
 }

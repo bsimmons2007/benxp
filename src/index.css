@@ -521,7 +521,8 @@ input:focus, select:focus, textarea:focus {
   .desktop-side { width: 220px !important; align-items: stretch !important; padding-left: 12px; padding-right: 12px; }
   .desktop-side nav { align-items: stretch !important; }
   .desktop-side .sidenav-item { justify-content: flex-start; align-items: center; gap: 10px; border-radius: 10px; }
-  .desktop-side .sidenav-item:hover { background: var(--surface-2); }
+  .desktop-side .sidenav-item:hover { background: var(--surface-2); cursor: pointer; }
+  .desktop-side .sidenav-icon-btn::after { content: ''; position: absolute; inset: 0; border-radius: 10px; }
   .desktop-side .sidenav-flyout {
     position: static; opacity: 1; transform: none; pointer-events: auto;
     background: none; border: none; box-shadow: none; padding: 0;

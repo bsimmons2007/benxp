@@ -7,7 +7,7 @@ import { supabase } from '../../lib/supabase'
 import { getProgress } from '../../lib/challenges'
 import { localDateStr } from '../../lib/utils'
 
-const HIDDEN_ON = ['/challenges', '/quests', '/leaderboard', '/settings', '/login', '/reset-password', '/auth/callback', '/terms', '/privacy', '/dev']
+const HIDDEN_ON = ['/strength', '/challenges', '/quests', '/leaderboard', '/settings', '/login', '/reset-password', '/auth/callback', '/terms', '/privacy', '/dev']
 
 function Panel({ label, children }: { label: string; children: React.ReactNode }) {
   return (
