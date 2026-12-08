@@ -1,3 +1,4 @@
+import { LockupVertical } from '../brand/Wordmark'
 import type { CSSProperties, ReactNode } from 'react'
 import { DumbbellIcon, BookIcon, DropletIcon, MoonIcon } from '../ui/Icon'
 
@@ -45,9 +46,7 @@ export function AuthPage({ children, justify = 'flex-start' }: { children: React
 
 export function AuthWordmark({ size = 24 }: { size?: number }) {
   return (
-    <span style={{ fontSize: size, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--text-primary)', lineHeight: 1 }}>
-      You<span style={{ color: 'var(--accent)' }}>XP</span>
-    </span>
+    <LockupVertical size={size * 1.6} />
   )
 }
 

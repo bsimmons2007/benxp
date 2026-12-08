@@ -21,7 +21,7 @@ export function Wordmark({
       <span style={{
         display:       'block',
         fontFamily:    '"Space Grotesk", system-ui, sans-serif',
-        fontWeight:    700,
+        fontWeight:    800,
         fontSize:      size,
         letterSpacing: '-0.08em',
         lineHeight:    0.9,
@@ -48,6 +48,53 @@ export function Wordmark({
           />
         </svg>
       )}
+    </span>
+  )
+}
+
+interface MarkProps {
+  size?:  number
+  color?: string
+}
+
+export function Mark({ size = 24, color = 'var(--color-coral)' }: MarkProps) {
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: size * 0.02, lineHeight: 1, whiteSpace: 'nowrap' }}>
+      <span style={{
+        fontFamily:    '"Space Grotesk", system-ui, sans-serif',
+        fontWeight:    800,
+        fontStyle:     'italic',
+        fontSize:      size,
+        letterSpacing: '-0.08em',
+        color,
+        lineHeight:    1,
+      }}>XP</span>
+      <span style={{
+        width:         size * 0.22,
+        height:        size * 0.22,
+        borderRadius:  '50%',
+        background:    color,
+        display:       'inline-block',
+        verticalAlign: 'baseline',
+      }} />
+    </span>
+  )
+}
+
+export function LockupHorizontal({ size = 22, showPulse = false }: { size?: number; showPulse?: boolean }) {
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: size * 0.5 }}>
+      <Mark size={size} />
+      <Wordmark size={size} showPulse={showPulse} />
+    </span>
+  )
+}
+
+export function LockupVertical({ size = 48 }: { size?: number }) {
+  return (
+    <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center', gap: size * 0.4 }}>
+      <Mark size={size * 1.6} />
+      <Wordmark size={size} />
     </span>
   )
 }

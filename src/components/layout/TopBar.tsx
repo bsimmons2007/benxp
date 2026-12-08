@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { useEffect, useState, useMemo } from 'react'
 import { useNavStore } from '../../store/useNavStore'
-import { Wordmark } from '../brand/Wordmark'
+import { LockupHorizontal } from '../brand/Wordmark'
 
 const LOGO_ANIMATED_KEY = 'youxp-logo-animated'
 
@@ -119,11 +119,11 @@ export function TopBar({ title, back = false, backTo }: TopBarProps) {
               onMouseEnter={() => { setLogoShimmer(true); setLogoShimmerKey(k => k + 1) }}
               onMouseLeave={() => setLogoShimmer(false)}
             >
-              <Wordmark size={20} showPulse={false} />
+              <LockupHorizontal size={20} />
               {logoShimmer && <span key={logoShimmerKey} className="logo-shimmer-sweep" />}
             </span>
             <span className="hidden md:inline-block">
-              <Wordmark size={18} showPulse={false} color="var(--text-secondary)" />
+              <LockupHorizontal size={18} />
             </span>
           </>
         )}

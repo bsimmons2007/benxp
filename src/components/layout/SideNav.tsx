@@ -8,7 +8,7 @@ import { SectionIcon, HomeIcon, PersonIcon, TargetIcon, CalendarIcon, DotsIcon, 
 import { loadNavLayout, groupForPath } from '../../lib/navGroups'
 import { DumbbellIcon, MoonIcon, TrendingIcon } from '../ui/Icon'
 import { Mark } from '../brand/Mark'
-import { Wordmark } from '../brand/Wordmark'
+import { LockupHorizontal } from '../brand/Wordmark'
 
 const SECONDARY_LINKS = [
   { to: '/profile',  label: 'Profile',  iconKey: '__person'   },
@@ -210,7 +210,7 @@ export function SideNav() {
           }}
         >
           <div style={{ marginBottom: 6 }}>
-            <Wordmark size={20} showPulse={false} />
+            <LockupHorizontal size={20} />
           </div>
           <p style={{ color: 'var(--text-muted)', fontSize: 11, marginBottom: 6, letterSpacing: '0.04em' }}>
             Lv {level} · {getLevelTitle(level)}

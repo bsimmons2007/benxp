@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="7" fill="#e5443f"/>
-  <text
-    x="16" y="23"
-    text-anchor="middle"
-    font-family="'Space Grotesk', system-ui, sans-serif"
-    font-weight="700"
-    font-size="17"
-    letter-spacing="-0.5"
-    fill="#ffffff"
-  >XP</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><rect width="256" height="256" rx="56" fill="#f3efe6"/><g transform="translate(128,128) scale(0.88) translate(-141,-116)"><path d="M47.52 172 94.44 115.52 75.84 60H99.84L111.96 100.48H114.84L147.2 60H171.2L124.84 115.52L143.52 172H119.52L107.32 130.56H104.44L71.52 172ZM145.6 172 173.6 60H219.68Q230.24 60 237.26 64.24Q244.28 68.48 246.92 76.16Q249.56 83.84 246.92 94.4L246.36 96.64Q243.76 107.04 237.1 114.8Q230.44 122.56 221.3 126.8Q212.16 131.04 201.92 131.04H176.96L166.72 172ZM181.76 111.84H204.64Q212.16 111.84 217.84 107.68Q223.52 103.52 225.32 96.32L225.72 94.72Q227.52 87.52 223.92 83.36Q220.32 79.2 212.8 79.2H189.92Z" fill="#e5443f"/><circle cx="220" cy="172" r="18" fill="#e5443f"/></g></svg>

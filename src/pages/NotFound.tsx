@@ -1,3 +1,4 @@
+import { Wordmark } from '../components/brand/Wordmark'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AuthPage, AuthWordmark, PrimaryPill, OutlinePill } from '../components/auth/AuthKit'
@@ -17,7 +18,7 @@ export function NotFound() {
           background: 'var(--accent)', color: 'var(--text-primary)', minHeight: 300, boxSizing: 'border-box',
           padding: 'calc(48px + env(safe-area-inset-top)) 28px 0', borderRadius: '0 0 40px 40px',
         }}>
-          <div style={{ fontSize: 24, fontWeight: 700 }}>YouXP</div>
+          <Wordmark size={26} showPulse={false} />
           <h1 className="font-mono" style={{ fontSize: 50, fontWeight: 700, lineHeight: 0.95, letterSpacing: '-0.05em', marginTop: 30 }}>
             404.<br />Lost?
           </h1>
