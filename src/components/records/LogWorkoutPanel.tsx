@@ -5,6 +5,7 @@ import { MilestoneOverlay } from '../ui/MilestoneOverlay'
 import { BookmarkIcon, CloseIcon } from '../ui/Icon'
 import { supabase } from '../../lib/supabase'
 import { today } from '../../lib/utils'
+import { liftKey, liftNamesFor } from '../../lib/liftNames'
 import { getLatestBodyweight } from '../../lib/bodyweight'
 import { checkForPR, getMilestoneHit, LIFT_MILESTONES, XP_RATES, epleyEst1RM } from '../../lib/xp'
 import type { PrHistory } from '../../types'
@@ -109,13 +110,13 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
     const prevBestMap: Record<string, number> = {}
     await Promise.all(
       valid
-        .filter(e => LIFT_MILESTONES[e.liftName] && !(e.isTimed || TIMED_EXERCISES.has(e.liftName)))
+        .filter(e => LIFT_MILESTONES[liftKey(e.liftName)] && !(e.isTimed || TIMED_EXERCISES.has(e.liftName)))
         .map(async e => {
           const isBW = e.isBodyweight
           const { data } = await supabase
             .from('lifting_log')
             .select(isBW ? 'reps' : 'est_1rm')
-            .eq('lift', e.liftName)
+            .in('lift', liftNamesFor(liftKey(e.liftName)))
             .order(isBW ? 'reps' : 'est_1rm', { ascending: false })
             .limit(1)
           prevBestMap[e.liftName] = isBW
@@ -215,10 +216,10 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
         }
 
         let milestone: import('../../lib/xp').StrengthMilestone | null = null
-        if (LIFT_MILESTONES[entry.liftName] && !isTimed) {
+        if (LIFT_MILESTONES[liftKey(entry.liftName)] && !isTimed) {
           const newVal    = entry.isBodyweight ? reps : (est1rm ?? 0)
           const prevBest  = prevBestMap[entry.liftName] ?? 0
-          milestone       = getMilestoneHit(entry.liftName, prevBest, newVal) ?? null
+          milestone       = getMilestoneHit(liftKey(entry.liftName), prevBest, newVal) ?? null
         }
 
         rowResults.push({

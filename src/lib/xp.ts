@@ -1,4 +1,5 @@
 import { fetchAll } from './fetchAll'
+import { liftKey, liftNamesFor } from './liftNames'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { localDateStr } from './utils'
 import { computeRing, loadRingSegments, RING_START } from './dailyRing'
@@ -43,6 +44,7 @@ const LEVEL_TITLES: [number, string][] = [
 
 /** Epley 1RM formula — capped at 12 reps; beyond that the formula overestimates badly */
 export function epleyEst1RM(weight: number, reps: number): number {
+  if (reps <= 1) return Math.round(weight * 10) / 10
   return Math.round((1 + Math.min(reps, 12) / 30) * weight * 10) / 10
 }
 
@@ -558,7 +560,8 @@ export async function fetchXPAndStats(supabase: SupabaseClient, userId: string):
   // ── Stats ────────────────────────────────────────────────────
   const prMap: Record<string, number> = {}
   prRows.forEach((r: { lift: string; est_1rm: number }) => {
-    if (!prMap[r.lift] || r.est_1rm > prMap[r.lift]) prMap[r.lift] = r.est_1rm
+    const k = liftKey(r.lift)
+    if (!prMap[k] || r.est_1rm > prMap[k]) prMap[k] = r.est_1rm
   })
 
   // Sleep: avg of last 7 nights
@@ -717,7 +720,7 @@ export function deriveTrendsFromRawRows(rawRows: RawActivityData): TrendResult {
   const prsPrev   = rawRows.prRows.filter(r => r.date >= sixtyDaysAgo && r.date < thirtyDaysAgo)
 
   const bestPR = (rows: { lift: string; est_1rm: number }[], lift: string) =>
-    rows.filter(r => r.lift === lift).reduce((m, r) => Math.max(m, r.est_1rm), 0)
+    rows.filter(r => liftKey(r.lift) === lift).reduce((m, r) => Math.max(m, r.est_1rm), 0)
 
   const calcDelta = (lift: string): number | null => {
     const recent = bestPR(prsRecent, lift)
@@ -830,14 +833,15 @@ export async function checkForPR(
     .from('lifting_log')
     .select('est_1rm')
     .eq('user_id', userId)
-    .eq('lift', lift)
+    .in('lift', liftNamesFor(liftKey(lift)))
     .neq('id', currentRowId)
     .order('est_1rm', { ascending: false })
     .limit(1)
 
   const previousBest = existing?.[0]?.est_1rm ?? 0
 
-  if (newEst1RM > previousBest) {
+  // First-ever log of a lift sets the baseline; it is not a PR worth bonus XP
+  if (previousBest > 0 && newEst1RM > previousBest) {
     await supabase.from('pr_history').insert({ user_id: userId, date, lift, est_1rm: newEst1RM })
     return true
   }

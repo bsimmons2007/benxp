@@ -1,3 +1,4 @@
+import { liftNamesFor } from './liftNames'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getPref, setPref } from './prefs'
 import {
@@ -659,7 +660,7 @@ export async function syncBossChallenges(supabase: SupabaseClient, userId: strin
         target = Math.ceil(Math.max(total, 1) / 100) * 100
       } else {
         const lift = BOSS_CONFIGS[key].lift!
-        const { data } = await supabase.from('pr_history').select('est_1rm').eq('user_id', userId).eq('lift', lift).order('est_1rm', { ascending: false }).limit(1)
+        const { data } = await supabase.from('pr_history').select('est_1rm').eq('user_id', userId).in('lift', liftNamesFor(lift)).order('est_1rm', { ascending: false }).limit(1)
         const pr = (data as { est_1rm: number }[] | null)?.[0]?.est_1rm
         if (pr) target = roundToNearest5(pr * 1.1)
       }
@@ -685,15 +686,15 @@ export async function getBossProgress(
 ): Promise<{ current: number; target: number }> {
   const t = targetValue
   if (poolKey === 'boss_bench') {
-    const { data } = await supabase.from('pr_history').select('est_1rm').eq('user_id', userId).eq('lift', 'Bench').order('est_1rm', { ascending: false }).limit(1)
+    const { data } = await supabase.from('pr_history').select('est_1rm').eq('user_id', userId).in('lift', liftNamesFor('Bench')).order('est_1rm', { ascending: false }).limit(1)
     return { current: Math.round(((data as { est_1rm: number }[] | null)?.[0]?.est_1rm ?? 0) * 10) / 10, target: t }
   }
   if (poolKey === 'boss_squat') {
-    const { data } = await supabase.from('pr_history').select('est_1rm').eq('user_id', userId).eq('lift', 'Squat').order('est_1rm', { ascending: false }).limit(1)
+    const { data } = await supabase.from('pr_history').select('est_1rm').eq('user_id', userId).in('lift', liftNamesFor('Squat')).order('est_1rm', { ascending: false }).limit(1)
     return { current: Math.round(((data as { est_1rm: number }[] | null)?.[0]?.est_1rm ?? 0) * 10) / 10, target: t }
   }
   if (poolKey === 'boss_deadlift') {
-    const { data } = await supabase.from('pr_history').select('est_1rm').eq('user_id', userId).eq('lift', 'Deadlift').order('est_1rm', { ascending: false }).limit(1)
+    const { data } = await supabase.from('pr_history').select('est_1rm').eq('user_id', userId).in('lift', liftNamesFor('Deadlift')).order('est_1rm', { ascending: false }).limit(1)
     return { current: Math.round(((data as { est_1rm: number }[] | null)?.[0]?.est_1rm ?? 0) * 10) / 10, target: t }
   }
   if (poolKey === 'boss_skate') {

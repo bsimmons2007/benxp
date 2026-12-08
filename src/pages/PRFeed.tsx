@@ -1,3 +1,4 @@
+import { liftKey } from '../lib/liftNames'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { EmptyState } from '../components/ui/EmptyState'
@@ -180,7 +181,7 @@ export function PRFeedContent() {
       .select('*')
       .order('date', { ascending: false })
       .then(({ data }) => {
-        setPrs(data ?? [])
+        setPrs((data ?? []).map((r: PrHistory) => ({ ...r, lift: liftKey(r.lift) as PrHistory['lift'] })))
         setLoading(false)
       })
   }, [])

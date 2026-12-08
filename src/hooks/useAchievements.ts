@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useStore } from '../store/useStore'
+import { liftKey } from '../lib/liftNames'
 import { localDateStr, isNextCalendarDay } from '../lib/utils'
 
 export interface Badge {
@@ -69,9 +70,9 @@ function evaluate(data: RawData): Badge[] {
   const perfectSleep      = sleepRows.filter(r => (r.hours_slept ?? 0) >= 9).length
   const bestKills         = gameRows.reduce((best, r) => Math.max(best, r.kills ?? 0), 0)
 
-  const benchPRs    = prRows.filter(r => r.lift === 'Bench')
-  const squatPRs    = prRows.filter(r => r.lift === 'Squat')
-  const deadliftPRs = prRows.filter(r => r.lift === 'Deadlift')
+  const benchPRs    = prRows.filter(r => liftKey(r.lift) === 'Bench')
+  const squatPRs    = prRows.filter(r => liftKey(r.lift) === 'Squat')
+  const deadliftPRs = prRows.filter(r => liftKey(r.lift) === 'Deadlift')
   const topBench    = benchPRs.reduce((m, r) => Math.max(m, r.est_1rm), 0)
   const topSquat    = squatPRs.reduce((m, r) => Math.max(m, r.est_1rm), 0)
   const topDeadlift = deadliftPRs.reduce((m, r) => Math.max(m, r.est_1rm), 0)
@@ -82,8 +83,8 @@ function evaluate(data: RawData): Badge[] {
     return s
   }, 0)
 
-  const maxPullupReps = liftingRows.filter(r => r.lift === 'PullUps').reduce((m, r) => Math.max(m, r.reps ?? 0), 0)
-  const maxPushupReps = liftingRows.filter(r => r.lift === 'PushUps').reduce((m, r) => Math.max(m, r.reps ?? 0), 0)
+  const maxPullupReps = liftingRows.filter(r => liftKey(r.lift) === 'PullUps').reduce((m, r) => Math.max(m, r.reps ?? 0), 0)
+  const maxPushupReps = liftingRows.filter(r => liftKey(r.lift) === 'PushUps').reduce((m, r) => Math.max(m, r.reps ?? 0), 0)
   const plTotal       = topBench + topSquat + topDeadlift
   // Count how many distinct activity categories have at least one entry.
   // Requires 8 of 16 to earn the Renaissance badge — achievable but meaningful (P1-7 fix).

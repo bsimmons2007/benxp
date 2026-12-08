@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { localDateStr } from '../lib/utils'
+import { liftKey } from '../lib/liftNames'
 import type { Goal } from '../types'
 
 export interface MetricValues {
@@ -50,7 +51,7 @@ export function useMetricValues() {
 
       const bestPR = (lift: string) =>
         (prs.data ?? [])
-          .filter((r: { lift: string; est_1rm: number }) => r.lift === lift)
+          .filter((r: { lift: string; est_1rm: number }) => liftKey(r.lift) === lift)
           .reduce((m: number, r: { lift: string; est_1rm: number }) => Math.max(m, r.est_1rm), 0)
 
       const sleepRows = sleep.data ?? []
