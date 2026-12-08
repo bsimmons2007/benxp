@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { SECTION_DEFS, loadSectionOrder, loadHiddenSections } from '../../lib/sections'
-import { useStore } from '../../store/useStore'
+import { useXP } from '../../hooks/useXP'
 import { useNavStore } from '../../store/useNavStore'
 import { getLevelTitle } from '../../lib/xp'
 import { SectionIcon, HomeIcon, PersonIcon, TargetIcon, CalendarIcon, DotsIcon, SettingsIcon } from '../ui/Icon'
@@ -68,7 +68,7 @@ export function SideNav() {
   const [order,  setOrder]  = useState(() => loadSectionOrder())
   const [hidden, setHidden] = useState(() => loadHiddenSections())
   const [layout, setLayout] = useState(() => loadNavLayout())
-  const { level, progress } = useStore()
+  const { level, progress } = useXP()
   const isOpen   = useNavStore(s => s.navOpen)
   const closeNav = useNavStore(s => s.closeNav)
 
