@@ -150,7 +150,7 @@ Also done (second pass): inserts queue on network failure (client ids), keyboard
 Not done yet (Effort/Impact):
 - [x] phase16 SQL applied. phase17 applied too.
 - Leaderboard XP is still client-written (any user can forge their own). Needs server-side XP or a plausibility cap. M/High
-- Pending-sync banner + failed-writes viewer for the offline queue (failed list is stored under youxp-offline-failed). S/Med
+- [x] Pending-sync banner + rejected-writes list (`SyncBanner.tsx`, Retry + dismiss).
 - Ring rest-day tap, 2-of-3 default, multi-day freeze bridge, lapsed-user push track. Ring math is copied in dailyRing.ts, extension/lib.js and the edge function, so change all together. The edge function streak does not know about the starter token. M/High
 - Baseline schema dump + exercise seed; commit sources of log-audit-event, upload-avatar, rate-limit-login; server-side auth rate limit/CAPTCHA. M/Med
 - Time boundaries: pass jan1 into get_xp_aggregates, route all "now" through today(), one week helper. M/Med

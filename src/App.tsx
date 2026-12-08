@@ -49,6 +49,7 @@ const Badges = lazy(() => import('./pages/Badges').then(m => ({ default: m.Badge
 const Skills = lazy(() => import('./pages/Skills').then(m => ({ default: m.Skills })))
 const Leaderboard  = lazy(() => import('./pages/Leaderboard').then(m => ({ default: m.Leaderboard })))
 const NotFound     = lazy(() => import('./pages/NotFound').then(m => ({ default: m.NotFound })))
+import { SyncBanner } from './components/SyncBanner'
 const LevelUpOverlay  = lazy(() => import('./components/ui/LevelUpOverlay').then(m => ({ default: m.LevelUpOverlay })))
 const TutorialOverlay = lazy(() => import('./components/ui/TutorialOverlay').then(m => ({ default: m.TutorialOverlay })))
 const OnboardingPicker = lazy(() => import('./components/OnboardingPicker').then(m => ({ default: m.OnboardingPicker })))
@@ -433,6 +434,7 @@ function AppInner() {
       {showNav && <SideNav />}
       {showNav && <DesktopRail />}
       {showNav && <QuickLogHost />}
+      {showNav && <SyncBanner />}
 
     </>
   )
