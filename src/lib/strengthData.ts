@@ -11,6 +11,7 @@ export interface StrengthLoadResult {
   exercises:   ExerciseDef[]
   activations: ActivationRow[]
   bodyweight:  number
+  bodyweightLogged: boolean
   results:     MuscleScoreResult[]
   sq:          number
 }
@@ -37,5 +38,5 @@ export async function loadStrengthData(userId: string): Promise<StrengthLoadResu
   const results   = computeMuscleScores(liftLog, exercises, activations, bodyweight)
   const sq        = computeStrengthQuotient(results)
 
-  return { liftLog, exercises, activations, bodyweight, results, sq }
+  return { liftLog, exercises, activations, bodyweight, bodyweightLogged: latestBW != null, results, sq }
 }

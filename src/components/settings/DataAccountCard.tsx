@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom'
 import { TrashIcon, ChevronRightIcon } from '../ui/Icon'
 import { useStore } from '../../store/useStore'
 import { supabase } from '../../lib/supabase'
-import { logAuditEvent } from '../../lib/audit'
 import { resetTutorial } from '../../lib/tutorial'
 import { LedgerCard, CardHead, Row, MONO_LABEL, FIELD_STYLE } from './ledgerParts'
 
@@ -69,21 +68,16 @@ async function handleDeleteAccount() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) { setDeleting(false); return }
 
-  // Delete all user data first — only sign out if every delete succeeds (P0-4)
-  const results = await Promise.all(
-    ALL_TABLES.map(t => supabase.from(t).delete().eq('user_id', user.id))
-  )
-  // 42P01 = table missing (phase7 migration not run yet) — nothing to delete there
-  const failed = results.filter(r => r.error && r.error.code !== '42P01')
-  if (failed.length > 0) {
-    console.error('[deleteAccount] Some deletions failed:', failed.map(r => r.error))
+  // Deletes the auth user itself; every table cascades (migrations/phase15-account-delete-cascade.sql)
+  const { error: rpcError } = await supabase.rpc('delete_my_account')
+  if (rpcError) {
+    console.error('[deleteAccount] failed:', rpcError)
     setDeleting(false)
     setDeleteStep('idle')
-    onNotice('Failed to delete some data. Please try again or contact support.')
+    onNotice('Could not delete your account. Please try again or contact support.')
     return
   }
 
-  await logAuditEvent('account_delete')
   await supabase.auth.signOut()
   resetStore()
   navigate('/login')

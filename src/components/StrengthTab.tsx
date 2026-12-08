@@ -322,6 +322,7 @@ export function StrengthTab({ triggerLoad }: StrengthTabProps) {
   const [exercises,   setExercises]   = useState<ExerciseDef[]>([])
   const [activations, setActivations] = useState<ActivationRow[]>([])
   const [bodyweight,  setBodyweight]  = useState(160)
+  const [bwLogged,    setBwLogged]    = useState(true)
 
   const totalXP = useStore(s => s.totalXP)
 
@@ -337,6 +338,7 @@ export function StrengthTab({ triggerLoad }: StrengthTabProps) {
       setExercises(d.exercises)
       setActivations(d.activations)
       setBodyweight(d.bodyweight)
+      setBwLogged(d.bodyweightLogged)
       setLoaded(true)
       setLoading(false)
       if (d.liftLog.length > 0 && !loaded) setTimeout(() => playRankUp(), 600)
@@ -518,6 +520,17 @@ export function StrengthTab({ triggerLoad }: StrengthTabProps) {
   )
   const weakCard = imbalances.length > 0 && (
     <Card style={{ marginBottom: 12 }}>
+      {!bwLogged && liftLog.length > 0 && (
+        <Link to="/measurements" style={{
+          display: 'block', marginBottom: 12, padding: '10px 12px', borderRadius: 10, textDecoration: 'none',
+          background: 'var(--surface-2)', border: '1px solid var(--border-subtle)',
+        }}>
+          <p style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)' }}>Log your weight for accurate ranks</p>
+          <p style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>
+            Ranks use your bodyweight. Until you log it in Measurements, we assume 160 lb.
+          </p>
+        </Link>
+      )}
       <WeakLinksCard warnings={imbalances} />
     </Card>
   )

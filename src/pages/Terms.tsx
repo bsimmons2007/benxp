@@ -3,7 +3,7 @@ import { ShieldIcon, PersonIcon, TrophyIcon, HeartIcon, AlertIcon, EditIcon } fr
 import { useNavigate } from 'react-router-dom'
 import { usePageTitle } from '../hooks/usePageTitle'
 
-const EFFECTIVE_DATE = 'May 29, 2026'
+const EFFECTIVE_DATE = 'December 8, 2026'
 const APP_NAME       = 'YouXP'
 const CONTACT_EMAIL  = 'TeamYouXP@gmail.com'
 
@@ -142,7 +142,8 @@ export function Terms() {
             <li>We do not sell, license, or monetize Your Content to any third party</li>
             <li>We do not use Your Content for advertising or marketing purposes</li>
             <li>Your Content is not shared with other users except features you explicitly opt into
-              (such as the leaderboard, which exposes only your display name and total XP)</li>
+              (such as the leaderboard, which exposes only your display name and total XP, or a
+              connector link you create for an AI assistant, which you can revoke at any time)</li>
           </ul>
           <p style={{ marginTop: 8 }}>
             See our{' '}
@@ -226,7 +227,7 @@ export function Terms() {
           <p>
             <strong style={{ color: 'var(--text-primary)' }}>By you:</strong> You may delete your account
             at any time from Settings → Data &amp; Account. Upon deletion, your personal data and activity
-            logs will be permanently removed in accordance with our Privacy Policy.
+            logs, and login will be permanently removed immediately, as described in our Privacy Policy.
           </p>
           <p style={{ marginTop: 8 }}>
             <strong style={{ color: 'var(--text-primary)' }}>By us:</strong> We reserve the right to

@@ -2,7 +2,7 @@ import { LegalPage, LEGAL_TINTS } from '../components/legal/LegalPage'
 import { ShieldIcon, TrophyIcon, BellIcon, TargetIcon, SearchIcon, CheckIcon } from '../components/ui/Icon'
 import { usePageTitle } from '../hooks/usePageTitle'
 
-const EFFECTIVE_DATE = 'May 29, 2026'
+const EFFECTIVE_DATE = 'December 8, 2026'
 const APP_NAME       = 'YouXP'
 const CONTACT_EMAIL  = 'TeamYouXP@gmail.com'
 
@@ -86,7 +86,8 @@ export function Privacy() {
           <ul style={{ marginTop: 8, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
             <li>
               <strong style={{ color: 'var(--text-primary)' }}>Account info</strong> â€” your email address
-              and display name, used solely for authentication and identity within the app
+              and display name, used solely for authentication and identity within the app. If you sign in
+              with Google or Apple, we receive only the name and email that provider shares with us
             </li>
             <li>
               <strong style={{ color: 'var(--text-primary)' }}>Activity data</strong> â€” workouts, cardio
@@ -99,6 +100,20 @@ export function Privacy() {
             <li>
               <strong style={{ color: 'var(--text-primary)' }}>App preferences</strong> â€” theme choices,
               settings, and display name stored locally on your device or in your account
+            </li>
+            <li>
+              <strong style={{ color: 'var(--text-primary)' }}>Push notifications</strong> — if you turn
+              them on: your browser's push subscription and your time zone, used only to send you
+              reminders at sensible local times. You can turn them off at any time
+            </li>
+            <li>
+              <strong style={{ color: 'var(--text-primary)' }}>Social features</strong> — if you use
+              them: who you follow and who you block
+            </li>
+            <li>
+              <strong style={{ color: 'var(--text-primary)' }}>Connector link</strong> — if you create
+              one: a hashed access token that lets an AI assistant you choose read your logs. You can
+              revoke it in Settings at any time
             </li>
             <li>
               <strong style={{ color: 'var(--text-primary)' }}>Leaderboard profile</strong> â€” if you opt
@@ -194,8 +209,11 @@ export function Privacy() {
             We retain your data for as long as your account is active. When you delete your account:
           </p>
           <ul style={{ marginTop: 8, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <li>All personal data and activity logs are permanently deleted within 30 days</li>
+            <li>Your login, all personal data, activity logs, preferences and push subscriptions are
+              permanently deleted immediately and cannot be recovered</li>
             <li>Leaderboard entries are removed immediately</li>
+            <li>Backups held by our database provider may keep copies for a short time before they
+              expire on their own schedule</li>
             <li>Anonymized, aggregate-only data (e.g., total number of app users) may be retained
               indefinitely as it cannot be linked back to you</li>
           </ul>
@@ -234,6 +252,10 @@ export function Privacy() {
               <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer"
                 style={{ color: 'var(--accent)' }}>Google's Privacy Policy</a>{' '}
               for details. No font request data is accessible to {APP_NAME}.
+            </li>
+            <li>
+              <strong style={{ color: 'var(--text-primary)' }}>Google and Apple sign-in</strong> — optional
+              ways to log in. Subject to each provider's own privacy policy
             </li>
           </ul>
           <p style={{ marginTop: 8 }}>No advertising networks, data brokers, or analytics platforms that
