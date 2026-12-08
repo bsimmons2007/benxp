@@ -22,6 +22,7 @@ import { ZapIcon, SkateIcon } from '../components/ui/Icon'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { LedgerCard, BigStat, LedgerList, LedgerRow, ShowMore } from '../components/sports/ledgerKit'
 import { Pill } from '../components/stats-pages/ledger'
+import { DeskCard, DeskRow, DeskBars, weeklyBars } from '../components/logs/desktopCharts'
 
 const PAGE_SIZE = 10
 const LOAD_MORE = 20
@@ -152,6 +153,7 @@ export function Skate() {
   const [editing, setEditing] = useState<SkateSession | null>(null)
   const [visible, setVisible] = useState(PAGE_SIZE)
   const [loadError, setLoadError] = useState(false)
+  const [bossTarget, setBossTarget] = useState<number | null>(null)
 
   async function load() {
     setLoadError(false)
@@ -164,6 +166,18 @@ export function Skate() {
   }
 
   useEffect(() => { load() }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) return
+      const { data } = await supabase.from('challenges').select('target').eq('user_id', user.id).eq('notes', 'boss_skate').eq('status', 'active').limit(1)
+      const t = parseFloat((data?.[0] as { target: string | null } | undefined)?.target ?? '')
+      if (!cancelled && isFinite(t) && t > 0) setBossTarget(t)
+    })()
+    return () => { cancelled = true }
+  }, [])
 
   const totalMiles = sessions.reduce((sum, s) => sum + s.miles, 0)
   const fastestMile = sessions.reduce((best, s) => {
@@ -201,9 +215,23 @@ export function Skate() {
             { label: 'This month', value: monthMiles.toFixed(0), unit: 'mi', color: 'var(--green)' },
             { label: 'Sessions', value: monthSessions },
             { label: 'Longest', value: longest !== null ? longest.toFixed(1) : '—', unit: longest !== null ? 'mi' : undefined },
-            { label: 'Fastest', value: fastestMile ? fastestMile.toFixed(2) : '—', unit: fastestMile ? 'min' : undefined },
+            bossTarget
+              ? { label: 'Boss', value: `${Math.round(seasonMiles).toLocaleString()}/${bossTarget.toLocaleString()}` }
+              : { label: 'Fastest', value: fastestMile ? fastestMile.toFixed(2) : '—', unit: fastestMile ? 'min' : undefined },
           ]}
         />
+
+        <DeskRow marginTop={0}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <DeskCard label="Miles per week">
+              <DeskBars
+                color="var(--green)"
+                ariaLabel="Skate miles per week, last 8 weeks"
+                data={weeklyBars(sessions.map(x => ({ date: x.date, value: x.miles })), today(), 8)}
+              />
+            </DeskCard>
+          </div>
+        </DeskRow>
 
         <PhoneOnly>
         {/* This-week hero */}

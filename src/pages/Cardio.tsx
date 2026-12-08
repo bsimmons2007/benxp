@@ -3,6 +3,8 @@ import { useForm } from 'react-hook-form'
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine, CartesianGrid } from 'recharts'
 import { TopBar } from '../components/layout/TopBar'
 import { LogHero } from '../components/logs/LogHero'
+import { CardioWeekQuestCard } from '../components/logs/CardioQuest'
+import { DeskCard, DeskRow, DeskBars, weeklyBars } from '../components/logs/desktopCharts'
 import { DesktopLogHeader, PhoneOnly, LogColumns } from '../components/logs/desktopLog'
 import { PageWrapper } from '../components/layout/PageWrapper'
 import { Card } from '../components/ui/Card'
@@ -438,6 +440,18 @@ export function Cardio() {
           ]}
         />
 
+        <DeskRow marginTop={0}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <DeskCard label="Miles per week">
+              <DeskBars
+                color="var(--cat-cardio)"
+                ariaLabel="Cardio miles per week, last 8 weeks"
+                data={weeklyBars(sessions.map(x => ({ date: x.date, value: x.distance })), today(), 8)}
+              />
+            </DeskCard>
+          </div>
+        </DeskRow>
+
         <PhoneOnly>
         <LogHero color="var(--cat-cardio)" label="Cardio / all time" value={totalMiles.toFixed(1)} unit="mi">
           <div className="grid grid-cols-2 gap-2" style={{ marginTop: 16 }}>
@@ -453,10 +467,7 @@ export function Cardio() {
           </div>
         </LogHero>
 
-        <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18, padding: 14, marginBottom: 16 }}>
-          <div className="font-mono" style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>This week</div>
-          <div className="font-mono" style={{ fontSize: 26, fontWeight: 700 }}>{weekMiles.toFixed(1)} mi</div>
-        </div>
+        <CardioWeekQuestCard weekMiles={weekMiles} refreshKey={sessions.length} />
         </PhoneOnly>
 
         <LogColumns

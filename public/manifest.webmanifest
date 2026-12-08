@@ -4,8 +4,8 @@
   "description": "Level up your life.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0d0d1a",
-  "theme_color": "#0d0d1a",
+  "background_color": "#f3efe6",
+  "theme_color": "#f3efe6",
   "icons": [
     {
       "src": "/icon-192.png",
@@ -79,7 +79,7 @@
       "url": "/?quicklog=nutrition",
       "icons": [
         {
-          "src": "/icon-192.png",
+          "src": "/shortcut-quicklog.png",
           "sizes": "192x192",
           "type": "image/png"
         }

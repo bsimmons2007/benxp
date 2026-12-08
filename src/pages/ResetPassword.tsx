@@ -6,7 +6,8 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { CheckIcon } from '../components/ui/Icon'
-import { AuthPage, AuthWordmark, AuthLabel, AuthError, PrimaryPill, OutlinePill, AUTH_INPUT, authFocus, authBlur } from '../components/auth/AuthKit'
+import { AuthLabel, AuthError, PrimaryPill, OutlinePill, AUTH_INPUT, authFocus, authBlur } from '../components/auth/AuthKit'
+import { ResetShell } from '../components/auth/ResetShell'
 
 export function ResetPassword() {
   const [password,   setPassword]   = useState('')
@@ -59,22 +60,19 @@ export function ResetPassword() {
   }
 
   return (
-    <AuthPage>
-      <div style={{ paddingTop: 30 }}>
-        <AuthWordmark size={26} />
-      </div>
+    <ResetShell headline={<>Pick a new one.<br />Make it good.</>}>
 
       {status === 'done' ? (
-        <div className="fade-in" style={{ textAlign: 'center', marginTop: 40 }}>
+        <div className="fade-in" style={{ textAlign: 'center' }}>
           <span style={{
             width: 96, height: 96, borderRadius: 30, background: 'var(--gold)',
             border: '3px solid var(--text-primary)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
           }}>
             <CheckIcon size={44} color="var(--text-primary)" />
           </span>
-          <h1 style={{ fontSize: 34, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-0.03em', marginTop: 18, color: 'var(--text-primary)' }}>
+          <h2 style={{ fontSize: 30, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-0.03em', marginTop: 18, color: 'var(--text-primary)' }}>
             Password updated.
-          </h1>
+          </h2>
           <p style={{ fontSize: 15, lineHeight: 1.4, fontWeight: 500, color: 'var(--text-secondary)', margin: '8px 0 22px' }}>
             Taking you back to sign in.
           </p>
@@ -82,9 +80,9 @@ export function ResetPassword() {
         </div>
       ) : (
         <>
-          <h1 style={{ fontSize: 32, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-0.03em', marginTop: 26, color: 'var(--text-primary)' }}>
+          <h2 style={{ fontSize: 24, fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
             Choose a new password
-          </h1>
+          </h2>
 
           {!ready && (
             <p className="font-mono" style={{ color: 'var(--text-secondary)', fontSize: 12, marginTop: 14 }}>
@@ -143,13 +141,13 @@ export function ResetPassword() {
 
               {error && <AuthError>{error}</AuthError>}
 
-              <PrimaryPill type="submit" height={48} disabled={status === 'loading'} style={{ marginTop: 6 }}>
+              <PrimaryPill type="submit" ink height={54} disabled={status === 'loading'} style={{ marginTop: 6 }}>
                 {status === 'loading' ? 'Updating…' : 'Save password'}
               </PrimaryPill>
             </form>
           )}
         </>
       )}
-    </AuthPage>
+    </ResetShell>
   )
 }

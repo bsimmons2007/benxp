@@ -4,13 +4,13 @@ import { usePageTitle } from '../hooks/usePageTitle'
 import { formatDate } from '../lib/utils'
 import { XP_RATES } from '../lib/xp'
 import { ChessIcon } from '../components/ui/Icon'
-import type { ChessGame } from '../types'
+import type { ChessRow } from '../components/gamelog/rowTypes'
 
 const TIME_CONTROLS = ['Bullet', 'Blitz', 'Rapid', 'Classical']
 
-const count = (rows: ChessGame[], r: ChessGame['result']) => rows.filter(g => g.result === r).length
+const count = (rows: ChessRow[], r: ChessRow['result']) => rows.filter(g => g.result === r).length
 
-const config: GameLogConfig<ChessGame> = {
+const config: GameLogConfig<ChessRow> = {
   table: 'chess_games',
   title: 'Chess',
   backTo: '/hobbies',
@@ -18,12 +18,17 @@ const config: GameLogConfig<ChessGame> = {
   emptyTitle: 'No games logged yet',
   emptySub: 'Log games and your rating to track your ELO progression over time.',
   logButtonLabel: 'Log Game',
+  saveLabel: 'Save game',
   resultMode: 'wdl',
+  alwaysOpen: true,
+  tone: 'color-mix(in srgb, var(--cat-gaming) 70%, var(--color-ink))',
   lastUsedPrefix: 'chess',
   essentialSelects: [
-    { key: 'time_control', label: 'Time Control', options: TIME_CONTROLS },
-    { key: 'color', label: 'Color', options: ['White', 'Black'] },
+    { key: 'time_control', label: 'Time', options: TIME_CONTROLS },
   ],
+  essentialText: [{ key: 'opponent_rating', label: 'Opponent ELO', placeholder: '1310', type: 'number' }],
+  optionalColumns: ['opponent_rating'],
+  selectField: { key: 'color', label: 'Color', options: ['White', 'Black'] },
   filterField: 'time_control',
   ratingField: {
     key: 'rating_after',
@@ -40,7 +45,7 @@ const config: GameLogConfig<ChessGame> = {
     { key: 'notes', label: 'Notes (optional)', placeholder: 'Blundered the queen on move 22…' },
   ],
   buildInsert: (d) => ({
-    color: d.color || null,
+    opponent_rating: d.opponent_rating ? parseInt(d.opponent_rating) : null,
     opponent: d.opponent || null,
     opening: d.opening || null,
     notes: d.notes || null,
@@ -59,6 +64,27 @@ const config: GameLogConfig<ChessGame> = {
     { label: 'Losses', value: (rows) => count(rows, 'loss'), color: 'var(--red)' },
     { label: 'Win %',  value: (rows) => rows.length ? `${Math.round((count(rows, 'win') / rows.length) * 100)}%` : '—', color: 'var(--accent)' },
   ],
+  heroSub: (all) => { const r = all.find(g => g.rating_after != null)?.rating_after; return r ? `rating ${r}` : `${all.length} games` },
+  desktopStats: (all) => {
+    const rated = all.filter(g => g.rating_after != null)
+    const w = count(all, 'win'), l = count(all, 'loss'), d = count(all, 'draw')
+    let streak = 0
+    for (const g of all) { if (g.result === 'win') streak++; else break }
+    return [
+      { label: 'Rating', value: rated[0]?.rating_after ?? '—', color: 'var(--cat-gaming)' },
+      { label: 'Record', value: all.length ? `${w}-${l}${d ? `-${d}` : ''}` : '—' },
+      { label: 'Streak', value: streak ? `W${streak}` : '—', color: 'var(--accent)' },
+      { label: 'Peak', value: rated.length ? Math.max(...rated.map(g => g.rating_after as number)) : '—' },
+    ]
+  },
+  rowTitle: (g, label) => (g.opponent_rating ? `${label} vs ${g.opponent_rating}` : label),
+  rowRight: (g, all) => {
+    if (g.rating_after == null) return undefined
+    const older = all.slice(all.findIndex(x => x.id === g.id) + 1).find(x => x.rating_after != null)
+    if (!older) return g.rating_after
+    const delta = g.rating_after - (older.rating_after as number)
+    return delta > 0 ? `+${delta}` : String(delta)
+  },
   summary: (all) => {
     if (all.length === 0) return null
     let streak = 0

@@ -15,26 +15,18 @@ export function ErrorState({ icon, title = 'Could not load', sub, onRetry }: Err
   return (
     <div
       role="alert"
-      className="flex flex-col items-center justify-center text-center py-10 px-6 fade-in"
-      style={{ border: '1.5px dashed var(--border)', borderRadius: 14 }}
+      className="dx-empty fade-in"
+      style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18, boxSizing: 'border-box', textAlign: 'center', padding: '36px 20px' }}
     >
-      {icon && (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 16, opacity: 0.25 }}>
-          {icon}
-        </div>
-      )}
-      <p className="font-bold mb-2" style={{ color: 'var(--text-secondary)', fontSize: 15, letterSpacing: '0.04em' }}>
-        {title}
-      </p>
-      <p className="text-sm" style={{ color: 'var(--text-muted)', maxWidth: 230, lineHeight: 1.6 }}>
-        {message}
-      </p>
+      {icon && <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{icon}</div>}
+      <p className="dx-empty-title" style={{ fontSize: 22, fontWeight: 700, color: 'var(--text-primary)', marginTop: 10, letterSpacing: '-0.01em' }}>{title}</p>
+      <p className="dx-empty-sub" style={{ fontSize: 14, fontWeight: 500, lineHeight: 1.4, color: 'var(--text-secondary)', maxWidth: 320, margin: '4px auto 0' }}>{message}</p>
       <button
+        type="button"
         onClick={onRetry}
-        className="mt-6 px-6 py-2.5 rounded-xl font-semibold text-sm"
-        style={{ background: 'var(--accent)', color: 'var(--base-bg)', boxShadow: 'var(--shadow-sm)', letterSpacing: '0.03em', border: 'none', cursor: 'pointer' }}
+        style={{ minWidth: 140, minHeight: 46, height: 46, marginTop: 16, padding: '0 28px', borderRadius: 23, border: '1.5px solid var(--text-primary)', background: 'transparent', color: 'var(--text-primary)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}
       >
-        Try again
+        Retry
       </button>
     </div>
   )

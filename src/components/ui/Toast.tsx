@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import '../overlays/desktopOverlays.css'
 import { playXPGain, playPR } from '../../lib/sounds'
+import { buzz } from '../../lib/feedback'
 import { XPCoins } from './XPCoins'
 import { PlusIcon, TrophyIcon } from './Icon'
 
@@ -24,8 +25,8 @@ export function Toast({ message, onDone, onUndo, duration, kind }: ToastProps) {
 
   useEffect(() => {
     const cue = kind ?? (message.includes('PR') ? 'pr' : message.includes('XP') ? 'xp' : 'silent')
-    if (cue === 'pr') playPR()
-    else if (cue === 'xp') playXPGain()
+    if (cue === 'pr') { playPR(); buzz('pr') }
+    else if (cue === 'xp') { playXPGain(); buzz('log') }
 
     timerRef.current = setTimeout(() => {
       setVis(false)

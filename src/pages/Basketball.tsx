@@ -16,7 +16,11 @@ import { CHART_TOOLTIP_STYLE, today, formatDate, localDateStr } from '../lib/uti
 import { useStore } from '../store/useStore'
 import { playXPGain, playPR } from '../lib/sounds'
 import { XP_RATES } from '../lib/xp'
-import type { BasketballSession } from '../types'
+import type { BasketballRow as BasketballSession } from '../components/gamelog/rowTypes'
+import { isMissingColumn } from '../components/gamelog/rowTypes'
+import { LedgerBarsCard } from '../components/gamelog/charts'
+import { DesktopLogHeader } from '../components/logs/desktopLog'
+import { useIsDesktop } from '../hooks/useMediaQuery'
 import { BasketballIcon, TrophyIcon, StarIcon, TrendingIcon } from '../components/ui/Icon'
 import { EditModal } from '../components/ui/EditModal'
 import { ErrorState } from '../components/ui/ErrorState'
@@ -52,6 +56,7 @@ interface BbForm {
   assists: string; rebounds: string
   steals: string; blocks: string; turnovers: string
   notes: string
+  my_score: string; opp_score: string
 }
 
 const BOX_FIELDS: { key: 'points' | 'rebounds' | 'assists' | 'steals' | 'blocks' | 'turnovers'; label: string }[] = [
@@ -76,30 +81,48 @@ function ShotField({ label, made, att }: { label: string; made: UseFormRegisterR
   )
 }
 
-function LogBasketballPanel({ onLogged }: { onLogged: () => void }) {
+function NumField({ label, reg }: { label: string; reg: UseFormRegisterReturn }) {
+  return (
+    <div style={{ minWidth: 0 }}>
+      <div style={{ ...MONO_LABEL, color: 'var(--text-tertiary)' }}>{label}</div>
+      <input
+        type="number" inputMode="numeric" placeholder="0" aria-label={label}
+        className="font-mono w-full outline-none"
+        style={{ marginTop: 4, height: 48, border: '1.5px solid var(--border-default)', background: 'var(--surface-1)', borderRadius: 12, padding: '0 12px', fontSize: 17, fontWeight: 700, color: 'var(--text-primary)' }}
+        {...reg}
+      />
+    </div>
+  )
+}
+
+type BbResult = 'win' | 'loss' | null
+
+function LogBasketballPanel({ onLogged, isDesktop }: { onLogged: () => void; isDesktop: boolean }) {
   const [open,        setOpen]        = useState(false)
   const [toast,       setToast]       = useState<string | null>(null)
   const [undo,        setUndo]        = useState<(() => void) | null>(null)
   const [showShooting, setShowShooting] = useState(true)
   const [showBox,      setShowBox]      = useState(true)
+  const [result,       setResult]       = useState<BbResult>(null)
   const refreshXP       = useStore(s => s.refreshXP)
   const refreshActivity = useStore(s => s.refreshActivity)
-  const { register, handleSubmit, reset, watch, setValue, formState: { isSubmitting } } = useForm<BbForm>({
-    defaultValues: {
-      date: today(), fg_made: '', fg_attempted: '', three_made: '', three_attempted: '',
-      ft_made: '', ft_attempted: '', points: '', assists: '', rebounds: '',
-      steals: '', blocks: '', turnovers: '', notes: '',
-    },
-  })
+  const blank: BbForm = {
+    date: today(), fg_made: '', fg_attempted: '', three_made: '', three_attempted: '',
+    ft_made: '', ft_attempted: '', points: '', assists: '', rebounds: '',
+    steals: '', blocks: '', turnovers: '', notes: '', my_score: '', opp_score: '',
+  }
+  const { register, handleSubmit, reset, watch, setValue, formState: { isSubmitting } } = useForm<BbForm>({ defaultValues: blank })
 
   const int = (v: string) => parseInt(v) || 0
+  const forceOpen = isDesktop
+  const isOpen = forceOpen || open
 
-  const onSubmit = async (data: BbForm) => {
+  const save = async (data: BbForm, res: BbResult) => {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return
     if (!showShooting && !showBox) { setToast('Enable at least one section'); return }
     const pts = int(data.points)
-    const { data: inserted, error } = await supabase.from('basketball_sessions').insert({
+    const base: Record<string, unknown> = {
       user_id:         user.id,
       date:            data.date,
       fg_made:         showShooting ? int(data.fg_made)        : 0,
@@ -115,7 +138,14 @@ function LogBasketballPanel({ onLogged }: { onLogged: () => void }) {
       blocks:          showBox ? int(data.blocks)   : 0,
       turnovers:       showBox ? int(data.turnovers): 0,
       notes:           data.notes || null,
-    }).select('id').single()
+    }
+    const withResult = res ? {
+      ...base, win: res === 'win',
+      ...(data.my_score && data.opp_score ? { my_score: int(data.my_score), opp_score: int(data.opp_score) } : {}),
+    } : base
+    const insertRow = (pl: Record<string, unknown>) => supabase.from('basketball_sessions').insert(pl).select('id').single()
+    let { data: inserted, error } = await insertRow(withResult)
+    if (error && res && isMissingColumn(error)) ({ data: inserted, error } = await insertRow(base))
     if (error || !inserted) { setToast('Error saving session'); return }
     const xp = XP_RATES.basketball_session + pts * XP_RATES.basketball_per_point
     const insertedId = inserted.id
@@ -123,43 +153,68 @@ function LogBasketballPanel({ onLogged }: { onLogged: () => void }) {
       await supabase.from('basketball_sessions').delete().eq('id', insertedId)
       await refreshXP(); refreshActivity(); onLogged()
     })
-    if (pts >= 20) playPR(); else playXPGain()
-    setToast(`+${xp} XP · session logged!`)
+    if (pts >= 20 || res === 'win') playPR(); else playXPGain()
+    setToast(`+${xp} XP · ${res === 'win' ? 'win logged!' : res === 'loss' ? 'loss logged' : 'session logged!'}`)
     await refreshXP()
     refreshActivity()
-    reset({ date: today(), fg_made: '', fg_attempted: '', three_made: '', three_attempted: '',
-      ft_made: '', ft_attempted: '', points: '', assists: '', rebounds: '',
-      steals: '', blocks: '', turnovers: '', notes: '' })
+    reset(blank)
+    setResult(null)
     setOpen(false)
     onLogged()
   }
+  const onSubmit = (data: BbForm) => save(data, result)
 
   const pill = (active: boolean) => ({ ...pillBtn(active), padding: '0 16px', minHeight: 44, fontSize: 12 } as React.CSSProperties)
 
-  return (
-    <div className="mb-5">
+  const winLossBtn = (r: 'win' | 'loss') => {
+    const active = result === r
+    return (
       <button
+        key={r}
         type="button"
-        onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center justify-center gap-2 rounded-full font-bold transition-all"
+        aria-pressed={active}
+        onClick={() => setResult(cur => (cur === r ? null : r))}
         style={{
-          minHeight: 50,
-          background: open ? 'transparent' : 'var(--text-primary)',
-          color: open ? 'var(--text-primary)' : 'var(--surface-0)',
-          border: '1.5px solid var(--text-primary)', fontSize: 15,
+          flex: 1, height: 46, borderRadius: 23, fontWeight: 700, fontSize: 15, cursor: 'pointer',
+          background: active ? 'var(--text-primary)' : 'transparent',
+          color: active ? 'var(--surface-0)' : 'var(--text-primary)',
+          border: `1.5px solid ${active ? 'var(--text-primary)' : 'var(--border-default)'}`,
         }}
       >
-        {open ? 'Cancel' : 'Log Session'}
+        {r === 'win' ? 'Win' : 'Loss'}
       </button>
+    )
+  }
 
-      {open && (
-        <div className="mt-3 p-4 pop-in" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18 }}>
+  return (
+    <div className="mb-5">
+      {!forceOpen && (
+        <button
+          type="button"
+          onClick={() => setOpen(o => !o)}
+          className="w-full flex items-center justify-center gap-2 rounded-full font-bold transition-all"
+          style={{
+            minHeight: 50,
+            background: open ? 'transparent' : 'var(--text-primary)',
+            color: open ? 'var(--text-primary)' : 'var(--surface-0)',
+            border: '1.5px solid var(--text-primary)', fontSize: 15,
+          }}
+        >
+          {open ? 'Cancel' : 'Log Session'}
+        </button>
+      )}
+
+      {isOpen && (
+        <div className={forceOpen ? undefined : 'mt-3 pop-in'} style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18, padding: isDesktop ? 20 : 16 }}>
+          {isDesktop && <div style={{ ...MONO_LABEL, color: 'var(--text-secondary)', letterSpacing: '0.12em', marginBottom: 10 }}>Add</div>}
 
           {/* Section toggles */}
-          <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-            <button type="button" style={pill(showShooting)} onClick={() => setShowShooting(s => !s)}>Shooting</button>
-            <button type="button" style={pill(showBox)}      onClick={() => setShowBox(s => !s)}>Box Score</button>
-          </div>
+          {!isDesktop && (
+            <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+              <button type="button" style={pill(showShooting)} onClick={() => setShowShooting(s => !s)}>Shooting</button>
+              <button type="button" style={pill(showBox)}      onClick={() => setShowBox(s => !s)}>Box Score</button>
+            </div>
+          )}
 
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
             <Input label="Date" type="date" {...register('date', { required: true })} />
@@ -167,16 +222,22 @@ function LogBasketballPanel({ onLogged }: { onLogged: () => void }) {
             {showBox && (
               <div>
                 <p style={{ ...MONO_LABEL, color: 'var(--text-tertiary)' }}>This game</p>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '8px 0', marginTop: 8 }}>
-                  {BOX_FIELDS.map(f => (
-                    <Stepper
-                      key={f.key}
-                      label={f.label}
-                      value={int(watch(f.key))}
-                      onChange={n => setValue(f.key, String(n), { shouldDirty: true })}
-                    />
-                  ))}
-                </div>
+                {isDesktop ? (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, marginTop: 8 }}>
+                    {BOX_FIELDS.map(f => <NumField key={f.key} label={f.label} reg={register(f.key)} />)}
+                  </div>
+                ) : (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '8px 0', marginTop: 8 }}>
+                    {BOX_FIELDS.map(f => (
+                      <Stepper
+                        key={f.key}
+                        label={f.label}
+                        value={int(watch(f.key))}
+                        onChange={n => setValue(f.key, String(n), { shouldDirty: true })}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
@@ -189,7 +250,42 @@ function LogBasketballPanel({ onLogged }: { onLogged: () => void }) {
             )}
 
             <Input label="Notes (optional)" placeholder="e.g. pickup game at the rec" {...register('notes')} />
-            <Button type="submit" fullWidth loading={isSubmitting} disabled={isSubmitting}>{isSubmitting ? 'Logging...' : 'Log Session'}</Button>
+
+            {isDesktop ? (
+              <>
+                <div>
+                  <p style={{ ...MONO_LABEL, color: 'var(--text-tertiary)', marginBottom: 6 }}>Result (optional)</p>
+                  <div className="flex gap-2">{winLossBtn('win')}{winLossBtn('loss')}</div>
+                </div>
+                {result && (
+                  <div className="flex gap-3">
+                    <Input label="My score" type="number" placeholder="21" className="flex-1" {...register('my_score')} />
+                    <Input label="Opp score" type="number" placeholder="17" className="flex-1" {...register('opp_score')} />
+                  </div>
+                )}
+                <Button type="submit" fullWidth loading={isSubmitting} disabled={isSubmitting}>{isSubmitting ? 'Saving...' : 'Save box score'}</Button>
+              </>
+            ) : (
+              <>
+                <div className="flex gap-3">
+                  <Input label="My score" type="number" placeholder="21" className="flex-1" {...register('my_score')} />
+                  <Input label="Opp score" type="number" placeholder="17" className="flex-1" {...register('opp_score')} />
+                </div>
+                <div className="flex gap-2.5">
+                  <button
+                    type="button" disabled={isSubmitting}
+                    onClick={handleSubmit(d => save(d, 'win'))}
+                    style={{ flex: 1, height: 50, borderRadius: 25, border: 0, background: 'var(--green)', color: 'var(--surface-0)', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}
+                  >Win</button>
+                  <button
+                    type="button" disabled={isSubmitting}
+                    onClick={handleSubmit(d => save(d, 'loss'))}
+                    style={{ flex: 1, height: 50, borderRadius: 25, background: 'transparent', color: 'var(--text-primary)', border: '1.5px solid var(--text-primary)', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}
+                  >Loss</button>
+                </div>
+                <Button type="submit" variant="ghost" fullWidth loading={isSubmitting} disabled={isSubmitting}>{isSubmitting ? 'Logging...' : 'Log practice (no result)'}</Button>
+              </>
+            )}
           </form>
         </div>
       )}
@@ -253,13 +349,16 @@ function EditBbModal({ session, onClose, onSaved }: { session: BasketballSession
     rebounds: String(session.rebounds), steals: String(session.steals),
     blocks: String(session.blocks), turnovers: String(session.turnovers),
     notes: session.notes ?? '',
+    my_score: session.my_score != null ? String(session.my_score) : '',
+    opp_score: session.opp_score != null ? String(session.opp_score) : '',
   })
+  const [res, setRes] = useState<'win' | 'loss' | 'none'>(session.win == null ? 'none' : session.win ? 'win' : 'loss')
   const [saving, setSaving] = useState(false)
   const int = (v: string) => parseInt(v) || 0
 
   async function save() {
     setSaving(true)
-    const { error } = await supabase.from('basketball_sessions').update({
+    const core = {
       date: vals.date,
       fg_made: int(vals.fg_made), fg_attempted: int(vals.fg_attempted),
       three_made: int(vals.three_made), three_attempted: int(vals.three_attempted),
@@ -268,7 +367,11 @@ function EditBbModal({ session, onClose, onSaved }: { session: BasketballSession
       rebounds: int(vals.rebounds), steals: int(vals.steals),
       blocks: int(vals.blocks), turnovers: int(vals.turnovers),
       notes: vals.notes || null,
-    }).eq('id', session.id)
+    }
+    const hadResult = session.win != null || res !== 'none'
+    const withResult = { ...core, win: res === 'none' ? null : res === 'win', my_score: res !== 'none' && vals.my_score ? int(vals.my_score) : null, opp_score: res !== 'none' && vals.opp_score ? int(vals.opp_score) : null }
+    let { error } = await supabase.from('basketball_sessions').update(hadResult ? withResult : core).eq('id', session.id)
+    if (error && hadResult && isMissingColumn(error)) ({ error } = await supabase.from('basketball_sessions').update(core).eq('id', session.id))
     setSaving(false)
     if (!error) { onSaved(); onClose() }
   }
@@ -309,6 +412,19 @@ function EditBbModal({ session, onClose, onSaved }: { session: BasketballSession
           {field('Rebounds', 'rebounds')}{field('Steals', 'steals')}
           {field('Blocks', 'blocks')}{field('Turnovers', 'turnovers')}
         </div>
+        <p style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', fontFamily: 'var(--font-mono)', letterSpacing: '0.12em' }}>Result</p>
+        <div style={{ display: 'flex', gap: 8 }}>
+          {(['none', 'win', 'loss'] as const).map(r => (
+            <button key={r} type="button" aria-pressed={res === r} onClick={() => setRes(r)} style={{ ...pillBtn(res === r), flex: 1, minHeight: 44 }}>
+              {r === 'none' ? 'Practice' : r === 'win' ? 'Win' : 'Loss'}
+            </button>
+          ))}
+        </div>
+        {res !== 'none' && (
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            {field('My score', 'my_score')}{field('Opp score', 'opp_score')}
+          </div>
+        )}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <label style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.12em', fontFamily: 'var(--font-mono)', fontWeight: 700 }}>Notes</label>
           <input value={vals.notes} onChange={e => setVals(v => ({ ...v, notes: e.target.value }))}
@@ -328,6 +444,7 @@ export function Basketball() {
   const [loadError, setLoadError] = useState(false)
   const [editing,  setEditing]  = useState<BasketballSession | null>(null)
   const [visible,  setVisible]  = useState(PAGE_SIZE)
+  const isDesktop = useIsDesktop()
 
   const load = async () => {
     setLoading(true)
@@ -409,13 +526,29 @@ export function Basketball() {
   const ftTrend   = chartSessions.map((s, i) => ({ label: String(i + 1), ft: pct(s.ft_made, s.ft_attempted) }))
   const shotVolume = chartSessions.map((s, i) => ({ label: String(i + 1), shots: s.fg_attempted }))
 
+  const gamesPlayed = sessions.filter(r => r.win != null)
+  const gameWins = gamesPlayed.filter(r => r.win).length
+  const rpg = totalSessions ? totalRebounds / totalSessions : 0
+  const apg = totalSessions ? totalAssists / totalSessions : 0
+  const pointsBars = [...sessions].reverse().slice(-12).map(r => ({ label: formatDate(r.date).slice(0, 6), value: r.points }))
+
   return (
     <>
       <TopBar title="Basketball" back backTo="/hobbies" />
       <PageWrapper>
+        <DesktopLogHeader
+          title="Basketball"
+          sub={totalSessions ? `${totalSessions} game${totalSessions === 1 ? '' : 's'}${gamesPlayed.length ? ` · ${gameWins}-${gamesPlayed.length - gameWins}` : ''}` : undefined}
+          stats={[
+            { label: 'PPG', value: totalSessions ? fmt(ppg) : '—', color: 'var(--accent)' },
+            { label: 'RPG', value: totalSessions ? fmt(rpg) : '—' },
+            { label: 'APG', value: totalSessions ? fmt(apg) : '—' },
+            { label: 'FG', value: totalFGA ? Math.round(fgPct) : '—', unit: totalFGA ? '%' : undefined },
+          ]}
+        />
         <div className="xl:grid xl:items-start xl:gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="xl:col-start-2 xl:row-start-1 xl:sticky xl:top-6 min-w-0">
-        <LogBasketballPanel onLogged={load} />
+        <LogBasketballPanel onLogged={load} isDesktop={isDesktop} />
 
         </div>
         <div className="xl:col-start-1 xl:row-start-1 min-w-0">
@@ -441,6 +574,8 @@ export function Basketball() {
 
         {!loading && totalSessions > 0 && (
           <>
+            {isDesktop && <LedgerBarsCard title="Points per game" color="var(--cat-cardio)" data={pointsBars} />}
+
             {/* ── Quick summary bar ── */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 20 }}>
               <StatPill label="Sessions" value={String(totalSessions)} />
@@ -572,9 +707,14 @@ export function Basketball() {
                   key={s.id}
                   first={i === 0}
                   Icon={BasketballIcon}
-                  title={formatDate(s.date)}
-                  sub={`${s.points} pts, ${s.rebounds} reb, ${s.assists} ast${s.fg_attempted > 0 ? ` · FG ${s.fg_made}/${s.fg_attempted}` : ''}`}
-                  right={`${s.points} PTS`}
+                  title={s.win == null
+                    ? formatDate(s.date)
+                    : isDesktop
+                      ? `${s.win ? 'Win' : 'Loss'}${s.my_score != null && s.opp_score != null ? ` ${s.my_score}-${s.opp_score}` : ''}`
+                      : `${formatDate(s.date)}, ${s.win ? 'win' : 'loss'}`}
+                  sub={`${isDesktop && s.win != null ? `${formatDate(s.date)} · ` : ''}${s.points} pts, ${s.rebounds} reb, ${s.assists} ast${s.fg_attempted > 0 ? ` · FG ${s.fg_made}/${s.fg_attempted}` : ''}`}
+                  right={isDesktop ? `+${XP_RATES.basketball_session + s.points * XP_RATES.basketball_per_point}` : `${s.points} PTS`}
+                  tone="var(--cat-cardio)"
                   onEdit={() => setEditing(s)}
                   editLabel="Edit session"
                 >

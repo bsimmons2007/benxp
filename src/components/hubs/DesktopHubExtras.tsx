@@ -2,7 +2,12 @@ import { useMemo, type ReactNode } from 'react'
 import { useStore } from '../../store/useStore'
 import { useXP } from '../../hooks/useXP'
 import { seasonLevel, XP_RATES } from '../../lib/xp'
-import { DumbbellIcon, RunIcon, SkateIcon } from '../ui/Icon'
+import { DumbbellIcon, RunIcon, SkateIcon, TargetIcon, CheckIcon } from '../ui/Icon'
+import { BadgeIcon } from '../ui/Icon'
+import { computeRing, loadRingSegments, type RingSegment } from '../../lib/dailyRing'
+import { today as appToday } from '../../lib/utils'
+import { useAchievements } from '../../hooks/useAchievements'
+import { useGoalsList } from '../../hooks/useGoals'
 import { MONO_LABEL, LedgerCard, BIG_NUM } from '../stats-pages/ledger'
 
 function Panel({ label, children, flex = 1 }: { label: string; children: ReactNode; flex?: number }) {
@@ -64,6 +69,43 @@ export function TrainExtras() {
   )
 }
 
+const RING_COLOR: Record<RingSegment, string> = { sleep: 'var(--cat-sleep)', water: 'var(--cat-wellness)', move: 'var(--accent)' }
+
+function DailyRingPanel() {
+  const raw = useStore(s => s.rawRows)
+  const ring = useMemo(() => (raw ? computeRing(raw, appToday(), loadRingSegments()) : null), [raw])
+  const segs = ring?.segments ?? []
+  const n = Math.max(1, segs.length)
+  const R = 47, C = 2 * Math.PI * R
+  const gap = n > 1 ? 8 : 0
+  const len = C / n - gap
+  const done = ring ? segs.filter(sg => ring.today[sg] >= 1).length : 0
+  return (
+    <Panel label="Daily ring">
+      <div style={{ display: 'flex', alignItems: 'center', gap: 20, marginTop: 10 }}>
+        <svg width={120} height={120} viewBox="0 0 120 120" aria-hidden="true">
+          {segs.map((sg, i) => {
+            const common = { cx: 60, cy: 60, r: R, fill: 'none', strokeWidth: 13, strokeLinecap: 'round' as const, transform: 'rotate(-90 60 60)', strokeDashoffset: -(i * (C / n)) }
+            const frac = ring ? Math.min(1, ring.today[sg]) : 0
+            return (
+              <g key={sg}>
+                <circle {...common} stroke="var(--border-default)" strokeDasharray={`${len} ${C - len}`} />
+                {frac > 0 && <circle {...common} stroke={RING_COLOR[sg]} strokeDasharray={`${len * frac} ${C - len * frac}`} />}
+              </g>
+            )
+          })}
+        </svg>
+        <div>
+          <div style={{ fontSize: 28, fontWeight: 700, color: 'var(--text-primary)' }}>{ring?.today.closed ? 'Day closed' : `${done} of ${n} closed`}</div>
+          <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+            {ring?.today.closed ? `+${XP_RATES.ring_day} XP bonus earned` : `Close all for +${XP_RATES.ring_day} XP`}
+          </div>
+        </div>
+      </div>
+    </Panel>
+  )
+}
+
 export function LifeExtras() {
   const raw = useStore(s => s.rawRows)
   const days = useMemo(() => {
@@ -78,8 +120,9 @@ export function LifeExtras() {
   }, [raw])
   const max = Math.max(9, ...days.map(d => d.h))
   return (
-    <div style={{ marginTop: 14 }}>
-      <Panel label="Sleep, 7 days">
+    <div style={{ display: 'flex', gap: 14, marginTop: 14 }}>
+      <DailyRingPanel />
+      <Panel label="Sleep, 7 days" flex={1.4}>
         <div style={{ display: 'flex', alignItems: 'flex-end', gap: 14, height: 130, marginTop: 14 }}>
           {days.map((d, i) => (
             <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, height: '100%', justifyContent: 'flex-end' }}>
@@ -95,8 +138,29 @@ export function LifeExtras() {
 
 export function YouExtras() {
   const { seasonXP } = useXP()
+  const { earned } = useAchievements()
+  const { goals } = useGoalsList()
+  const recent = useMemo(() => {
+    const out: { key: string; icon: ReactNode; bg: string; title: string; sub: string; right?: string; sort: string }[] = []
+    earned.filter(b => b.earnedDate).sort((a, b) => (b.earnedDate ?? '').localeCompare(a.earnedDate ?? '')).slice(0, 2).forEach(b => {
+      out.push({ key: `b-${b.id}`, icon: <BadgeIcon icon={b.icon} size={18} color="var(--color-ink)" />, bg: 'var(--gold)', title: `Badge: ${b.name}`, sub: b.description, sort: b.earnedDate ?? '' })
+    })
+    goals.filter(g => g.status === 'active').slice(0, 2).forEach(g => {
+      out.push({ key: `g-${g.id}`, icon: <TargetIcon size={18} color="var(--color-ink)" />, bg: 'var(--accent)', title: g.title, sub: `Target ${g.target_value} ${g.target_unit}`.trim(), sort: '0' })
+    })
+    goals.filter(g => g.status === 'completed').slice(0, 1).forEach(g => {
+      out.push({ key: `gc-${g.id}`, icon: <CheckIcon size={18} color="var(--surface-1)" />, bg: 'var(--green)', title: `Goal done: ${g.title}`, sub: 'Completed', right: g.xp_reward ? `+${g.xp_reward}` : undefined, sort: '1' })
+    })
+    return out.slice(0, 4)
+  }, [earned, goals])
   return (
-    <div style={{ marginTop: 14 }}>
+    <div style={{ display: 'flex', gap: 14, marginTop: 14 }}>
+      <Panel label="Recent">
+        {recent.length === 0 && <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 10 }}>Earn a badge or start a goal and it lands here.</div>}
+        {recent.map((r, i) => (
+          <Row key={r.key} icon={r.icon} bg={r.bg} title={r.title} sub={r.sub} right={r.right} last={i === recent.length - 1} />
+        ))}
+      </Panel>
       <Panel label={`Season ${new Date().getFullYear()}`}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 20, marginTop: 8 }}>
           <div style={{ ...BIG_NUM, fontSize: 80, lineHeight: 0.9, letterSpacing: '-0.05em', color: 'var(--accent)' }}>{seasonLevel(seasonXP)}</div>

@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
-import type { IconComponent } from '../ui/Icon'
+import { CloseIcon, type IconComponent } from '../ui/Icon'
+
+export const BANNER_ACTION_COLOR = 'color-mix(in srgb, var(--accent) 78%, var(--text-primary))'
 
 export type BannerTone = 'ink' | 'green' | 'accent' | 'gold'
 
@@ -17,11 +19,12 @@ interface BannerCardProps {
   sub?: string
   actionLabel?: string
   onAction?: () => void
+  onDismiss?: () => void
   children?: ReactNode
 }
 
 /** Calm Ledger banner: paper card, tinted icon tile, title + sub, optional mono action. */
-export function BannerCard({ Icon, tone = 'ink', title, sub, actionLabel, onAction }: BannerCardProps) {
+export function BannerCard({ Icon, tone = 'ink', title, sub, actionLabel, onAction, onDismiss }: BannerCardProps) {
   const t = TONES[tone]
   return (
     <div
@@ -41,8 +44,14 @@ export function BannerCard({ Icon, tone = 'ink', title, sub, actionLabel, onActi
       </div>
       {actionLabel && onAction && (
         <button type="button" onClick={onAction} className="font-mono"
-          style={{ minHeight: 44, minWidth: 44, padding: '0 6px', background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 700, color: 'var(--accent)' }}>
+          style={{ minHeight: 44, minWidth: 44, padding: '0 6px', background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 700, color: BANNER_ACTION_COLOR }}>
           {actionLabel}
+        </button>
+      )}
+      {onDismiss && (
+        <button type="button" onClick={onDismiss} aria-label="Dismiss"
+          style={{ minHeight: 44, minWidth: 36, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <CloseIcon size={14} />
         </button>
       )}
     </div>
@@ -63,7 +72,7 @@ export function AchievementCard({ Icon, name, desc, xp }: AchievementCardProps) 
         <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--text-primary)' }}>{name}</div>
         {desc && <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)' }}>{desc}</div>}
       </div>
-      {xp != null && <span className="font-mono" style={{ fontSize: 14, fontWeight: 700, color: 'var(--accent)' }}>+{xp}</span>}
+      {xp != null && <span className="font-mono" style={{ fontSize: 14, fontWeight: 700, color: BANNER_ACTION_COLOR }}>+{xp}</span>}
     </div>
   )
 }

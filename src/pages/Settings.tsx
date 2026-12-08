@@ -129,7 +129,7 @@ export function Settings() {
             {legal}
           </nav>
           <PanelContext.Provider value>
-            <div style={{ flex: 1, minWidth: 0, maxWidth: 760 }}>
+            <div style={{ flex: 1, minWidth: 0, maxWidth: panel === 'xp' || panel === 'privacy' ? undefined : 760 }}>
               {panel === 'appearance' && <AppearanceCard level={level} levelStyle={levelStyle} onLevelStyle={handleLevelStyle} />}
               {panel === 'sections' && <SectionsCard open onToggleOpen={noop} />}
               {panel === 'sound' && <SoundCard open onToggleOpen={noop} />}

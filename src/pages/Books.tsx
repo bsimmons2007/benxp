@@ -22,6 +22,8 @@ import { usePageTitle } from '../hooks/usePageTitle'
 import { FirstUseTip } from '../components/ui/EmptyState'
 import { DesktopLogHeader, PhoneOnly, LogColumns } from '../components/logs/desktopLog'
 import { HistoryControls, useHistoryFilter } from '../components/ui/HistoryControls'
+import { DeskCard, DeskRow } from '../components/logs/desktopCharts'
+import { getPref, setPref } from '../lib/prefs'
 
 // ── Types ────────────────────────────────────────────────────
 type SortKey = 'date_desc' | 'date_asc' | 'title_asc' | 'title_desc' | 'rating_desc' | 'rating_asc' | 'pages_desc' | 'pages_asc'
@@ -704,6 +706,120 @@ function ToReadSection() {
   )
 }
 
+// ── Desktop: cover tiles, reading-now hero ───────────────────
+function coverColor(genre: string | null): string {
+  return (genre && GENRE_COLORS[genre]) || '#555'
+}
+
+function BookCover({ book, w, h, fs, onClick }: { book: Book; w: number; h: number; fs: number; onClick?: () => void }) {
+  const bg = coverColor(book.genre)
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={`${book.title}${book.author ? ` by ${book.author}` : ''}. Edit`}
+      style={{
+        width: w, height: h, borderRadius: 8, background: bg, color: hexContrast(bg), padding: Math.round(w / 10),
+        font: `700 ${fs}px/1.1 var(--font-sans)`, textAlign: 'left', border: 0, cursor: onClick ? 'pointer' : 'default',
+        overflow: 'hidden', flex: 'none', display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
+      }}
+    >
+      <span style={{ overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical' }}>{book.title}</span>
+      {book.rating ? <span className="font-mono" style={{ fontSize: 11, fontWeight: 700, opacity: 0.85 }}>{book.rating.toFixed(1)}</span> : null}
+    </button>
+  )
+}
+
+function DesktopBooks({ reading, finished, onChanged }: { reading: Book[]; finished: Book[]; onChanged: () => void }) {
+  const [progress, setProgress] = useState<Record<string, number>>(() => getPref<Record<string, number>>('bookProgress', {}))
+  const [finishing, setFinishing] = useState<Book | null>(null)
+  const [editing, setEditing] = useState<Book | null>(null)
+  const current = reading[0]
+
+  function setPage(id: string, v: number) {
+    const next = { ...progress, [id]: Math.max(0, v) }
+    setProgress(next)
+    setPref('bookProgress', next)
+  }
+
+  const recent = [...finished].sort((a, b) => (b.date_finished ?? '').localeCompare(a.date_finished ?? '')).slice(0, 14)
+  const page = current ? Math.min(progress[current.id] ?? 0, current.pages ?? Infinity) : 0
+  const pct = current?.pages ? Math.min(100, Math.round((page / current.pages) * 100)) : 0
+  const heroColor = coverColor(current?.genre ?? null)
+
+  return (
+    <>
+      <DeskRow marginTop={0}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <DeskCard label="Reading now">
+            {current ? (
+              <div style={{ display: 'flex', gap: 16, marginTop: 10 }}>
+                <BookCover book={current} w={100} h={150} fs={15} onClick={() => setEditing(current)} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 20, fontWeight: 700, lineHeight: 1.15 }}>{current.title}</div>
+                  <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)', margin: '2px 0 12px' }}>
+                    {current.pages
+                      ? <>{page} of {current.pages} pages</>
+                      : current.author ?? 'In progress'}
+                  </div>
+                  {current.pages ? (
+                    <div style={{ height: 10, borderRadius: 5, background: 'var(--border-default)' }}>
+                      <div style={{ width: `${pct}%`, height: 10, borderRadius: 5, background: heroColor, transition: 'width 0.3s' }} />
+                    </div>
+                  ) : null}
+                  <div style={{ display: 'flex', gap: 8, marginTop: 14, alignItems: 'center', flexWrap: 'wrap' }}>
+                    {current.pages ? (
+                      <label className="font-mono" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 600, letterSpacing: '0.08em', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
+                        Page
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          max={current.pages}
+                          value={page || ''}
+                          onChange={e => setPage(current.id, parseInt(e.target.value, 10) || 0)}
+                          style={{ width: 76, height: 40, borderRadius: 12, border: '1.5px solid var(--border-default)', background: 'var(--surface-1)', padding: '0 10px', fontFamily: 'var(--font-mono)', fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}
+                        />
+                      </label>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => setFinishing(current)}
+                      style={{ height: 40, padding: '0 16px', borderRadius: 20, border: 0, background: 'var(--accent)', color: 'var(--color-ink)', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}
+                    >
+                      Mark finished
+                    </button>
+                  </div>
+                  {reading.length > 1 && (
+                    <div className="font-mono" style={{ fontSize: 11, color: 'var(--text-tertiary)', marginTop: 10 }}>+{reading.length - 1} more in progress</div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-secondary)', padding: '24px 0' }}>
+                Nothing in progress. Start a book from the form below.
+              </div>
+            )}
+          </DeskCard>
+        </div>
+        <div style={{ flex: 1.6, minWidth: 0 }}>
+          <DeskCard label="Finished">
+            {recent.length > 0 ? (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 10 }}>
+                {recent.map(b => <BookCover key={b.id} book={b} w={90} h={132} fs={13} onClick={() => setEditing(b)} />)}
+              </div>
+            ) : (
+              <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-secondary)', padding: '24px 0' }}>Finished books show up here as covers.</div>
+            )}
+          </DeskCard>
+        </div>
+      </DeskRow>
+      {finishing && <MarkFinishedModal book={finishing} onClose={() => setFinishing(null)} onSaved={onChanged} />}
+      {editing && <EditBookModal book={editing} onClose={() => setEditing(null)} onSaved={onChanged} />}
+    </>
+  )
+}
+
 // ── Main page ────────────────────────────────────────────────
 export function Books() {
   usePageTitle('Books')
@@ -787,14 +903,10 @@ export function Books() {
 
         <DesktopLogHeader
           title="Books"
-          sub={`${finished.length} finished`}
-          stats={[
-            { label: 'Finished', value: finished.length, color: 'var(--chart-alt)' },
-            { label: 'Reading', value: reading.length },
-            { label: 'Avg rating', value: avgRating ? avgRating.toFixed(1) : '—' },
-            { label: 'Pages', value: totalPages.toLocaleString() },
-          ]}
+          sub={`${finished.filter(b => (b.date_finished ?? '').startsWith(String(new Date().getFullYear()))).length} finished in ${new Date().getFullYear()}`}
         />
+
+        <DesktopBooks reading={reading} finished={finished} onChanged={load} />
 
         <PhoneOnly>
         <div className="mb-5">
@@ -867,7 +979,7 @@ export function Books() {
 
         {/* Currently reading */}
         {reading.length > 0 && (
-          <div className="mb-5">
+          <div className="mb-5 xl:hidden">
             <p className="text-xs uppercase tracking-widest font-mono font-semibold mb-3" style={{ color: 'var(--accent)' }}>
               Currently Reading ({reading.length})
             </p>

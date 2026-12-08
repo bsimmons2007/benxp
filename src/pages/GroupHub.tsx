@@ -8,6 +8,7 @@ import { HUB_GROUPS, type GroupId } from '../lib/navGroups'
 import { getLevelTitle } from '../lib/xp'
 import { useIsDesktop } from '../hooks/useMediaQuery'
 import { TrainExtras, LifeExtras, YouExtras } from '../components/hubs/DesktopHubExtras'
+import { PlayDesktop } from '../components/hubs/DesktopPlay'
 import { HubHeading, HubGrid, HubTile, HUB_TONES, INK_TONE } from '../components/hubs/HubTiles'
 
 function YouCard() {
@@ -53,6 +54,7 @@ export function GroupHub({ group }: { group: GroupId }) {
     <>
       <TopBar title={g.label} />
       <PageWrapper>
+        {desktop && group === 'play' ? <PlayDesktop /> : <>
         {isYou ? <YouCard /> : <HubHeading title={g.label} sub={g.blurb} />}
         <HubGrid desktopCols={cols}>
           {g.items.map((item, i) => {
@@ -75,6 +77,7 @@ export function GroupHub({ group }: { group: GroupId }) {
         {desktop && group === 'train' && <TrainExtras />}
         {desktop && group === 'life' && <LifeExtras />}
         {desktop && isYou && <YouExtras />}
+        </>}
       </PageWrapper>
     </>
   )

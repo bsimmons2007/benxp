@@ -1,5 +1,5 @@
 import { formatDate } from '../../lib/utils'
-import { MONO_LABEL } from '../stats-pages/ledger'
+import { MONO_LABEL, LedgerCard } from '../stats-pages/ledger'
 
 export interface RatingLabels {
   heroLabel: string
@@ -16,8 +16,8 @@ export function ratingSeries(rows: Record<string, unknown>[], key: string) {
     .map(g => ({ label: formatDate(g.date as string).slice(0, 6), rating: g[key] as number }))
 }
 
-function Line({ series }: { series: { rating: number }[] }) {
-  const W = 350, H = 90, PAD = 6
+export function RatingLine({ series, H = 90 }: { series: { rating: number }[]; H?: number }) {
+  const W = 350, PAD = 6
   const vals = series.map(d => d.rating)
   const lo = Math.min(...vals), hi = Math.max(...vals)
   const span = hi - lo || 1
@@ -49,7 +49,18 @@ export function RatingHero({ series, heroLabel }: { series: { rating: number }[]
       <div className="font-mono" style={{ fontSize: 12, fontWeight: 600, marginTop: 8, color: peak === current ? 'var(--green)' : 'var(--text-tertiary)' }}>
         {peak === current ? 'PERSONAL BEST' : `PEAK ${peak?.toLocaleString()}`}
       </div>
-      {series.length >= 2 && <Line series={series} />}
+      {series.length >= 2 && <RatingLine series={series} />}
     </div>
+  )
+}
+
+/** Desktop: rating line in a ledger card (the big number lives in the page header stats instead). */
+export function RatingCard({ series, title }: { series: { rating: number }[]; title: string }) {
+  if (series.length < 2) return null
+  return (
+    <LedgerCard style={{ padding: 20, marginBottom: 14 }}>
+      <div style={{ ...MONO_LABEL, color: 'var(--text-secondary)', letterSpacing: '0.12em' }}>{title}</div>
+      <div style={{ marginTop: 8 }}><RatingLine series={series} H={190} /></div>
+    </LedgerCard>
   )
 }

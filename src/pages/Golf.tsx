@@ -18,6 +18,10 @@ import { useStore } from '../store/useStore'
 import { playXPGain, playPR } from '../lib/sounds'
 import { XP_RATES } from '../lib/xp'
 import { GolfIcon, TrophyIcon, ChevronIcon, ChevronRightIcon } from '../components/ui/Icon'
+import { DesktopLogHeader } from '../components/logs/desktopLog'
+import { LedgerLineCard } from '../components/gamelog/charts'
+import { MONO_LABEL } from '../components/stats-pages/ledger'
+import { useIsDesktop } from '../hooks/useMediaQuery'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { StatBand, LedgerList, LedgerRow, ShowMore } from '../components/sports/ledgerKit'
 import type { GolfRound } from '../types'
@@ -51,6 +55,31 @@ function deleteScorecardForRound(id: string) {
   localStorage.setItem(SCORECARDS_KEY, JSON.stringify(m))
 }
 
+const PARS_KEY = 'youxp-golf-pars'
+const COURSE_PARS_KEY = 'youxp-golf-coursepars'
+const DEFAULT_PARS = [4, 4, 3, 5, 4, 4, 3, 4, 5, 4, 4, 3, 5, 4, 4, 3, 4, 5]
+
+function readMap<T>(key: string): Record<string, T> {
+  try { return JSON.parse(localStorage.getItem(key) ?? '{}') } catch { return {} }
+}
+function getParsMap(): Record<string, number[]> { return readMap<number[]>(PARS_KEY) }
+function saveParsForRound(id: string, pars: number[]) {
+  const m = getParsMap(); m[id] = pars; localStorage.setItem(PARS_KEY, JSON.stringify(m))
+}
+function deleteParsForRound(id: string) {
+  const m = getParsMap(); delete m[id]; localStorage.setItem(PARS_KEY, JSON.stringify(m))
+}
+function getCoursePars(course: string): number[] | null {
+  return readMap<number[]>(COURSE_PARS_KEY)[course.trim().toLowerCase()] ?? null
+}
+function saveCoursePars(course: string, pars: number[]) {
+  if (!course.trim()) return
+  const m = readMap<number[]>(COURSE_PARS_KEY)
+  m[course.trim().toLowerCase()] = pars
+  localStorage.setItem(COURSE_PARS_KEY, JSON.stringify(m))
+}
+const sumPars = (pars: number[], n: number) => pars.slice(0, n).reduce((a, b) => a + b, 0)
+
 // ── Helpers ───────────────────────────────────────────────────────
 
 function vsParLabel(diff: number): string {
@@ -64,6 +93,65 @@ function vsParColor(diff: number): string {
 }
 function defaultPar(holes: number) {
   return holes === 9 ? 36 : 72
+}
+
+// ── Per-hole scorecard ─────────────────────────────────────────────
+
+function Scorecard({ holeCount, scores, pars, onScore, onPar }: {
+  holeCount: number
+  scores: (number | '')[]
+  pars: number[]
+  onScore: (i: number, v: number | '') => void
+  onPar: (i: number) => void
+}) {
+  const nines = holeCount > 9 ? [0, 9] : [0]
+  const scored = scores.slice(0, holeCount).map((v, i) => (typeof v === 'number' ? { v, par: pars[i] } : null)).filter(Boolean) as { v: number; par: number }[]
+  const total = scored.reduce((a, h) => a + h.v, 0)
+  const diff = total - scored.reduce((a, h) => a + h.par, 0)
+  return (
+    <div style={{ background: 'var(--surface-0)', border: '1px solid var(--border-default)', borderRadius: 18, padding: 14 }}>
+      <div className="flex items-center justify-between" style={{ marginBottom: 8 }}>
+        <p className="font-mono" style={{ fontSize: 10, fontWeight: 600, letterSpacing: '0.12em', color: 'var(--text-tertiary)', textTransform: 'uppercase' }}>Hole / Par / Score</p>
+        <span className="font-mono" style={{ display: 'inline-flex', alignItems: 'center', height: 26, padding: '0 10px', borderRadius: 13, background: 'var(--text-primary)', color: 'var(--surface-0)', fontSize: 12, fontWeight: 700 }}>{holeCount} holes</span>
+      </div>
+      {nines.map((start, ni) => (
+        <div key={start} className="flex" style={{ gap: 3, marginTop: ni ? 10 : 0 }}>
+          {Array.from({ length: Math.min(9, holeCount - start) }, (_, j) => {
+            const i = start + j
+            return (
+              <div key={i} style={{ flex: 1, minWidth: 0, textAlign: 'center' }}>
+                <div className="font-mono" style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-tertiary)' }}>{i + 1}</div>
+                <button
+                  type="button"
+                  onClick={() => onPar(i)}
+                  aria-label={`Hole ${i + 1} par ${pars[i]}, tap to change`}
+                  className="font-mono"
+                  style={{ display: 'block', width: '100%', margin: '2px 0', minHeight: 24, background: 'transparent', border: 0, padding: 0, fontSize: 11, fontWeight: 500, color: 'var(--text-secondary)', cursor: 'pointer' }}
+                >
+                  {pars[i]}
+                </button>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min="1"
+                  max="20"
+                  aria-label={`Hole ${i + 1} score`}
+                  value={scores[i] === '' ? '' : String(scores[i])}
+                  onChange={e => onScore(i, e.target.value === '' ? '' : parseInt(e.target.value))}
+                  className="w-full text-center font-mono outline-none"
+                  style={{ height: 34, borderRadius: 9, fontSize: 14, fontWeight: 700, background: 'var(--surface-1)', border: '1.5px solid var(--border-default)', color: 'var(--text-primary)', padding: 0 }}
+                />
+              </div>
+            )
+          })}
+        </div>
+      ))}
+      <div className="flex items-center justify-between font-mono" style={{ marginTop: 12, fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>
+        <span>Total {total}</span>
+        {scored.length > 0 && <span style={{ color: vsParColor(diff) }}>{vsParLabel(diff)}</span>}
+      </div>
+    </div>
+  )
 }
 
 // ── Log form ──────────────────────────────────────────────────────
@@ -80,13 +168,13 @@ interface GolfForm {
   notes: string
 }
 
-function LogGolfPanel({ onLogged }: { onLogged: () => void }) {
+function LogGolfPanel({ onLogged, isDesktop }: { onLogged: () => void; isDesktop: boolean }) {
   const [open,  setOpen]  = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const [undo,  setUndo]  = useState<(() => void) | null>(null)
   const [showScorecard, setShowScorecard] = useState(false)
-  const [nine, setNine] = useState<0 | 1>(0)
   const [holeScores, setHoleScores] = useState<(number | '')[]>(Array(18).fill(''))
+  const [pars, setPars] = useState<number[]>(DEFAULT_PARS)
   const [savedCourses, setSavedCourses] = useState<string[]>(() => getSavedCourses())
   const [showSuggestions, setShowSuggestions] = useState(false)
   const refreshXP       = useStore(s => s.refreshXP)
@@ -101,8 +189,19 @@ function LogGolfPanel({ onLogged }: { onLogged: () => void }) {
   useEffect(() => {
     setValue('par', String(defaultPar(parseInt(holes) || 18)))
     setHoleScores(Array(holeCount).fill(''))
-    setNine(0)
   }, [holes, setValue]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Reuse the per-hole pars last saved for this course
+  const courseWatch = watch('course')
+  useEffect(() => {
+    const saved = courseWatch ? getCoursePars(courseWatch) : null
+    if (saved && saved.length === 18) setPars(saved)
+  }, [courseWatch])
+
+  // With a scorecard open, the round par is the sum of the per-hole pars
+  useEffect(() => {
+    if (showScorecard) setValue('par', String(sumPars(pars, holeCount)))
+  }, [pars, showScorecard, holeCount, setValue])
 
   // Auto-sum hole scores to score field
   useEffect(() => {
@@ -135,6 +234,8 @@ function LogGolfPanel({ onLogged }: { onLogged: () => void }) {
     if (showScorecard) {
       const filled = holeScores.map(v => typeof v === 'number' ? v : 0)
       saveScorecardForRound(inserted.id, filled)
+      saveParsForRound(inserted.id, pars.slice(0, holeCount))
+      saveCoursePars(data.course, pars)
     }
     const underParBonus = diff < 0 ? Math.abs(diff) * XP_RATES.golf_under_par : 0
     const xp = XP_RATES.golf_round + underParBonus
@@ -142,6 +243,7 @@ function LogGolfPanel({ onLogged }: { onLogged: () => void }) {
     setUndo(() => async () => {
       await supabase.from('golf_rounds').delete().eq('id', insertedId)
       deleteScorecardForRound(insertedId)
+      deleteParsForRound(insertedId)
       await refreshXP(); refreshActivity(); onLogged()
     })
     if (diff < 0) { playPR(); setToast(`+${xp} XP · ${vsParLabel(diff)} Under par!`) }
@@ -155,16 +257,19 @@ function LogGolfPanel({ onLogged }: { onLogged: () => void }) {
 
   return (
     <div className="mb-5">
-      <button
-        type="button"
-        onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center justify-center gap-2 rounded-full font-bold transition-all"
-        style={{ minHeight: 48, background: open ? 'transparent' : 'var(--accent)', color: open ? 'var(--text-primary)' : 'var(--surface-0)', border: `1.5px solid ${open ? 'var(--text-primary)' : 'var(--accent)'}`, fontSize: 15 }}
-      >
-        {open ? 'Cancel' : 'Log Round'}
-      </button>
-      {open && (
-        <div className="mt-3 p-4 pop-in" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18 }}>
+      {!isDesktop && (
+        <button
+          type="button"
+          onClick={() => setOpen(o => !o)}
+          className="w-full flex items-center justify-center gap-2 rounded-full font-bold transition-all"
+          style={{ minHeight: 48, background: open ? 'transparent' : 'var(--accent)', color: open ? 'var(--text-primary)' : 'var(--surface-0)', border: `1.5px solid ${open ? 'var(--text-primary)' : 'var(--accent)'}`, fontSize: 15 }}
+        >
+          {open ? 'Cancel' : 'Log Round'}
+        </button>
+      )}
+      {(open || isDesktop) && (
+        <div className={isDesktop ? undefined : 'mt-3 pop-in'} style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18, padding: isDesktop ? 20 : 16 }}>
+          {isDesktop && <div style={{ ...MONO_LABEL, color: 'var(--text-secondary)', letterSpacing: '0.12em', marginBottom: 10 }}>Add</div>}
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
             <Input label="Date" type="date" {...register('date', { required: true })} />
 
@@ -197,8 +302,9 @@ function LogGolfPanel({ onLogged }: { onLogged: () => void }) {
               )}
             </div>
 
-            {/* Holes + Par */}
+            {/* Score + Holes + Par */}
             <div className="flex gap-3">
+              <Input label="Score" type="number" placeholder="82" className="flex-1" {...register('score', { required: true })} />
               <div className="flex flex-col gap-1 flex-1">
                 <label className="section-label">Holes</label>
                 <select {...register('holes')} className="px-3 py-2.5 rounded-lg outline-none" style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
@@ -207,7 +313,6 @@ function LogGolfPanel({ onLogged }: { onLogged: () => void }) {
                 </select>
               </div>
               <Input label="Par" type="number" placeholder="72" className="flex-1" {...register('par')} />
-              <Input label="Score" type="number" placeholder="82" className="flex-1" {...register('score', { required: true })} />
             </div>
 
             {/* Per-hole scorecard toggle */}
@@ -222,50 +327,13 @@ function LogGolfPanel({ onLogged }: { onLogged: () => void }) {
                 : <><ChevronRightIcon size={14} color="var(--text-muted)" /> Enter per-hole scores</>}
             </button>
             {showScorecard && (
-              <div style={{ background: 'var(--surface-0)', border: '1px solid var(--border-default)', borderRadius: 18, padding: 14 }}>
-                {holeCount > 9 && (
-                  <div className="flex gap-2" style={{ marginBottom: 6 }}>
-                    {(['Front 9', 'Back 9'] as const).map((l, i) => (
-                      <button key={l} type="button" onClick={() => setNine(i as 0 | 1)} aria-pressed={nine === i} style={{ minHeight: 44, background: 'transparent', border: 0, padding: 0 }}>
-                        <span style={{
-                          display: 'inline-flex', alignItems: 'center', height: 36, padding: '0 14px', borderRadius: 18, fontSize: 13, fontWeight: 700,
-                          background: nine === i ? 'var(--text-primary)' : 'transparent',
-                          color: nine === i ? 'var(--surface-0)' : 'var(--text-primary)',
-                          border: `1.5px solid ${nine === i ? 'var(--text-primary)' : 'var(--border-default)'}`,
-                        }}>{l}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-                <p className="font-mono" style={{ fontSize: 10, fontWeight: 600, letterSpacing: '0.12em', color: 'var(--text-tertiary)', textTransform: 'uppercase', marginBottom: 8 }}>Hole / Score</p>
-                <div className="grid gap-1" style={{ gridTemplateColumns: 'repeat(9, minmax(0, 1fr))' }}>
-                  {Array.from({ length: Math.min(9, holeCount - nine * 9) }, (_, j) => {
-                    const i = nine * 9 + j
-                    return (
-                      <div key={i} className="flex flex-col items-center gap-1">
-                        <span className="font-mono" style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-tertiary)' }}>{i + 1}</span>
-                        <input
-                          type="number"
-                          inputMode="numeric"
-                          min="1"
-                          max="20"
-                          aria-label={`Hole ${i + 1} score`}
-                          value={holeScores[i] === '' ? '' : String(holeScores[i])}
-                          onChange={e => {
-                            const v = e.target.value === '' ? '' : parseInt(e.target.value)
-                            setHoleScores(prev => { const next = [...prev]; next[i] = v as number | ''; return next })
-                          }}
-                          className="w-full text-center font-mono outline-none"
-                          style={{ height: 44, borderRadius: 9, fontSize: 14, fontWeight: 700, background: 'var(--surface-1)', border: '1.5px solid var(--border-default)', color: 'var(--text-primary)', padding: 0 }}
-                        />
-                      </div>
-                    )
-                  })}
-                </div>
-                <p className="font-mono" style={{ fontSize: 15, fontWeight: 700, marginTop: 10, textAlign: 'right', color: 'var(--text-primary)' }}>
-                  Total {holeScores.reduce((s: number, v) => s + (typeof v === 'number' ? v : 0), 0)}
-                </p>
-              </div>
+              <Scorecard
+                holeCount={holeCount}
+                scores={holeScores}
+                pars={pars}
+                onScore={(i, v) => setHoleScores(prev => { const next = [...prev]; next[i] = v; return next })}
+                onPar={i => setPars(prev => { const next = [...prev]; next[i] = next[i] >= 5 ? 3 : next[i] + 1; return next })}
+              />
             )}
 
             {/* Optional stats */}
@@ -276,7 +344,14 @@ function LogGolfPanel({ onLogged }: { onLogged: () => void }) {
             </div>
 
             <Input label="Notes (optional)" type="text" placeholder="Windy, back nine was tough…" {...register('notes')} />
-            <Button type="submit" fullWidth loading={isSubmitting} disabled={isSubmitting}>{isSubmitting ? 'Logging...' : 'Log Round'}</Button>
+            {isDesktop && !showScorecard ? (
+              <div className="flex flex-col gap-2">
+                <Button type="button" fullWidth onClick={() => setShowScorecard(true)}>Open scorecard</Button>
+                <Button type="submit" variant="secondary" fullWidth loading={isSubmitting} disabled={isSubmitting}>{isSubmitting ? 'Logging...' : 'Log round'}</Button>
+              </div>
+            ) : (
+              <Button type="submit" fullWidth loading={isSubmitting} disabled={isSubmitting}>{isSubmitting ? 'Logging...' : 'Log round'}</Button>
+            )}
           </form>
         </div>
       )}
@@ -335,6 +410,8 @@ export function Golf() {
   const [visible, setVisible] = useState(PAGE_SIZE)
   const [loadError, setLoadError] = useState(false)
   const [scorecardMap, setScorecardMap] = useState<Record<string, number[]>>(() => getScorecardsMap())
+  const [parsMap, setParsMap] = useState<Record<string, number[]>>(() => getParsMap())
+  const isDesktop = useIsDesktop()
 
   async function load() {
     setLoadError(false)
@@ -344,6 +421,7 @@ export function Golf() {
     if (error) { setLoadError(true); return }
     setRounds(data ?? [])
     setScorecardMap(getScorecardsMap())
+    setParsMap(getParsMap())
   }
   useEffect(() => { load() }, [])
 
@@ -366,26 +444,51 @@ export function Golf() {
     ? Math.round((latestWithFwy.fairways_hit! / latestWithFwy.fairways_possible!) * 100)
     : null
 
+  const bestScore = rounds.length ? Math.min(...rounds.map(r => r.score)) : null
+  const avgScore = rounds.length ? Math.round(rounds.reduce((a, r) => a + r.score, 0) / rounds.length) : null
+  // Birdies come from saved per-hole scorecards (device-local), against saved or default pars
+  const birdies = rounds.reduce((n, r) => {
+    const card = scorecardMap[r.id]
+    if (!card) return n
+    const pp = parsMap[r.id] ?? DEFAULT_PARS
+    return n + card.filter((sc, i) => sc > 0 && sc < (pp[i] ?? 4)).length
+  }, 0)
+  const scoreSeries = [...rounds].reverse().slice(-12).map(r => ({ label: formatDate(r.date).slice(0, 6), value: r.score }))
+
   return (
     <>
       <TopBar title="Golf" back backTo="/hobbies" />
       <PageWrapper>
 
+        <DesktopLogHeader
+          title="Golf"
+          sub={bestScore !== null ? `best ${bestScore}` : undefined}
+          stats={[
+            { label: 'Best', value: bestScore ?? '—', color: 'var(--green)' },
+            { label: 'Average', value: avgScore ?? '—' },
+            { label: 'Rounds', value: rounds.length || '—' },
+            { label: 'Birdies', value: birdies || '—' },
+          ]}
+        />
+
+        <div className="xl:hidden">
         <StatBand stats={[
           { label: 'Rounds', value: rounds.length || '—' },
           { label: 'Best', value: bestDiff !== null ? vsParLabel(bestDiff) : '—', color: bestDiff !== null ? vsParColor(bestDiff) : undefined },
           { label: 'Avg', value: avgDiff !== null ? vsParLabel(Math.round(avgDiff)) : '—', color: avgDiff !== null ? vsParColor(Math.round(avgDiff)) : undefined },
           ...(fwyPct !== null ? [{ label: 'FWY', value: `${fwyPct}%` }] : []),
         ]} />
+        </div>
 
         <div className="xl:grid xl:items-start xl:gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="xl:col-start-2 xl:row-start-1 xl:sticky xl:top-6 min-w-0">
-        <LogGolfPanel onLogged={load} />
+        <LogGolfPanel onLogged={load} isDesktop={isDesktop} />
 
         </div>
         <div className="xl:col-start-1 xl:row-start-1 min-w-0">
         {/* Score vs Par trend */}
-        {rounds.length > 0 && (
+        {isDesktop && <LedgerLineCard title="Score per round" color="var(--green)" data={scoreSeries} />}
+        {!isDesktop && rounds.length > 0 && (
           <Card className="mb-4">
             <p className="font-bold mb-1" style={{ fontSize: 15, color: 'var(--text-primary)' }}>Score vs Par</p>
             <p className="section-label mb-3">Lower is better · green = under par</p>
@@ -437,15 +540,19 @@ export function Golf() {
                   Icon={diff <= 0 ? TrophyIcon : GolfIcon}
                   tone={diff <= 0 ? 'var(--green)' : 'var(--accent)'}
                   title={r.course}
-                  sub={<>{formatDate(r.date)} · {r.holes}H{r.putts != null && <> · {r.putts} putts</>}</>}
-                  right={<><span style={{ color: vsParColor(diff), fontSize: 18 }}>{vsParLabel(diff)}</span><div style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-tertiary)' }}>{r.score} / {r.par}</div></>}
+                  sub={isDesktop
+                    ? <>{r.score}, {vsParLabel(diff)} · {formatDate(r.date)}{r.putts != null && <> · {r.putts} putts</>}</>
+                    : <>{formatDate(r.date)} · {r.holes}H{r.putts != null && <> · {r.putts} putts</>}</>}
+                  right={isDesktop
+                    ? `+${XP_RATES.golf_round + (diff < 0 ? Math.abs(diff) * XP_RATES.golf_under_par : 0)}`
+                    : <><span style={{ color: vsParColor(diff), fontSize: 18 }}>{vsParLabel(diff)}</span><div style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-tertiary)' }}>{r.score} / {r.par}</div></>}
                   onEdit={() => setEditing(r)}
                   editLabel="Edit round"
                 >
                   {scorecardMap[r.id] && (
                     <div className="flex flex-wrap gap-1 font-mono" style={{ margin: '0 0 4px 48px' }}>
                       {scorecardMap[r.id].map((sc, i) => (
-                        <span key={i} style={{ fontSize: 11, padding: '1px 5px', borderRadius: 4, background: 'var(--input-bg)', color: 'var(--text-tertiary)' }}>
+                        <span key={i} style={{ fontSize: 11, padding: '1px 5px', borderRadius: 4, background: 'var(--input-bg)', color: sc > 0 && parsMap[r.id] && sc !== (parsMap[r.id][i] ?? sc) ? vsParColor(sc - parsMap[r.id][i]) : 'var(--text-tertiary)' }}>
                           {i + 1}:{sc}
                         </span>
                       ))}

@@ -40,6 +40,7 @@ function computeTooltipPos(
   rect: Rect | null,
   position: TutorialStep['tooltipPosition'],
   tooltipH: number,
+  desktop = false,
 ): TooltipPos {
   const vw = window.innerWidth
   const vh = window.innerHeight
@@ -59,6 +60,15 @@ function computeTooltipPos(
   }
 
   const centerX = rect.left + rect.width / 2
+
+  // Desktop: the card sits beside the spotlight when there is room (board dec-DTour)
+  if (desktop && rect.left + rect.width + GAP + TOOLTIP_W + 24 <= vw) {
+    return {
+      top:       Math.max(16, Math.min(rect.top + 30, vh - tooltipH - 16)),
+      left:      rect.left + rect.width + GAP + halfW,
+      transform: 'translateX(-50%)',
+    }
+  }
 
   if (position === 'above') {
     const topVal = rect.top - tooltipH - GAP
@@ -141,8 +151,9 @@ export function TutorialOverlay({ onDone }: TutorialOverlayProps) {
   function finish() { markTutorialDone(); onDone() }
   function goTo(idx: number) { setStepIndex(idx) }
 
-  const tooltipPos = computeTooltipPos(highlightRect, step.tooltipPosition, tooltipH)
-  const showCaret  = !!highlightRect && step.tooltipPosition !== 'center'
+  const tooltipPos = computeTooltipPos(highlightRect, step.tooltipPosition, tooltipH, isDesktop)
+  const sideCard   = isDesktop && !!highlightRect && highlightRect.left + highlightRect.width + 16 + TOOLTIP_W + 24 <= vw
+  const showCaret  = !!highlightRect && step.tooltipPosition !== 'center' && !sideCard
 
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 9000, pointerEvents: 'all' }}>
@@ -156,7 +167,7 @@ export function TutorialOverlay({ onDone }: TutorialOverlayProps) {
           <div style={{ position: 'fixed', top: highlightRect.top, left: highlightRect.left + highlightRect.width, right: 0, height: highlightRect.height, background: SCRIM }} />
 
           {/* Highlight border */}
-          <div style={{ position: 'fixed', top: highlightRect.top, left: highlightRect.left, width: highlightRect.width, height: highlightRect.height, borderRadius: 22, boxShadow: '0 0 0 3px var(--accent)', pointerEvents: 'none', zIndex: 9002 }} />
+          <div style={{ position: 'fixed', top: highlightRect.top, left: highlightRect.left, width: highlightRect.width, height: highlightRect.height, borderRadius: 22, boxShadow: '0 0 0 4px var(--accent)', pointerEvents: 'none', zIndex: 9002 }} />
 
           {/* Expanding pulse rings — skipped when user prefers reduced motion */}
           {!prefersReducedMotion() && [0, 0.6].map((delay, i) => (
@@ -213,8 +224,8 @@ export function TutorialOverlay({ onDone }: TutorialOverlayProps) {
         <div
           key={stepIndex}
           style={{
-            background:   'var(--surface-0)',
-            border:       '1px solid var(--border-default)',
+            background:   isDesktop ? 'var(--surface-1)' : 'var(--surface-0)',
+            border:       isDesktop ? 'none' : '1px solid var(--border-default)',
             borderRadius: 22,
             padding:      20,
             boxShadow:    'var(--shadow-lg)',
@@ -233,13 +244,13 @@ export function TutorialOverlay({ onDone }: TutorialOverlayProps) {
             {step.body}
           </p>
 
-          {step.tip && (
+          {step.tip && !isDesktop && (
             <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 12, padding: '8px 12px', marginTop: 12, fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
               {step.tip}
             </div>
           )}
 
-          <div style={{ display: 'flex', gap: 6, margin: '14px 0', alignItems: 'center' }}>
+          {!isDesktop && <div style={{ display: 'flex', gap: 6, margin: '14px 0', alignItems: 'center' }}>
             {TUTORIAL_STEPS.map((_, i) => (
               <button
                 key={i}
@@ -253,18 +264,23 @@ export function TutorialOverlay({ onDone }: TutorialOverlayProps) {
                 }}
               />
             ))}
-          </div>
+          </div>}
 
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center', justifyContent: isDesktop ? 'space-between' : undefined }}>
-            <button
-              type="button"
-              onClick={isFirst ? finish : () => goTo(stepIndex - 1)}
-              style={isDesktop
-                ? { minHeight: 44, background: 'none', border: 'none', color: 'var(--text-secondary)', fontSize: 13, cursor: 'pointer', fontWeight: 700, fontFamily: 'var(--font-mono)' }
-                : { flex: 1, minHeight: 48, borderRadius: 24, border: '1.5px solid var(--text-primary)', background: 'transparent', color: 'var(--text-primary)', fontSize: 15, cursor: 'pointer', fontWeight: 700 }}
-            >
-              {isFirst ? 'Skip' : 'Back'}
-            </button>
+          <div style={{ display: 'flex', gap: 10, marginTop: isDesktop ? 16 : 0, alignItems: 'center', justifyContent: isDesktop ? 'space-between' : undefined }}>
+            {isDesktop ? (
+              <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                <button type="button" onClick={finish} style={{ minHeight: 44, minWidth: 44, background: 'none', border: 'none', color: 'var(--text-secondary)', fontSize: 13, cursor: 'pointer', fontWeight: 700, fontFamily: 'var(--font-mono)' }}>Skip</button>
+                {!isFirst && <button type="button" onClick={() => goTo(stepIndex - 1)} style={{ minHeight: 44, minWidth: 44, background: 'none', border: 'none', color: 'var(--text-secondary)', fontSize: 13, cursor: 'pointer', fontWeight: 700, fontFamily: 'var(--font-mono)' }}>Back</button>}
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={isFirst ? finish : () => goTo(stepIndex - 1)}
+                style={{ flex: 1, minHeight: 48, borderRadius: 24, border: '1.5px solid var(--text-primary)', background: 'transparent', color: 'var(--text-primary)', fontSize: 15, cursor: 'pointer', fontWeight: 700 }}
+              >
+                {isFirst ? 'Skip' : 'Back'}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => isLast ? finish() : goTo(stepIndex + 1)}
@@ -273,7 +289,7 @@ export function TutorialOverlay({ onDone }: TutorialOverlayProps) {
               {isLast ? "Let's go" : 'Next'}
             </button>
           </div>
-          {!isFirst && !isLast && (
+          {!isFirst && !isLast && !isDesktop && (
             <button type="button" onClick={finish} style={{ display: 'block', margin: '6px auto -8px', minHeight: 44, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)', fontSize: 12, fontWeight: 600 }}>
               Skip tour
             </button>

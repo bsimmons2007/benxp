@@ -5,11 +5,14 @@ import { useStore } from '../store/useStore'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { BasketballIcon, GamepadIcon, TargetIcon, GolfIcon, DiscIcon, MountainIcon, TableTennisIcon, ChessIcon, VolleyballIcon, SpikeballIcon, PoolIcon, type IconComponent } from '../components/ui/Icon'
 import { HubHeading, HubGrid, HubTile, HUB_TONES } from '../components/hubs/HubTiles'
+import { PlayDesktop } from '../components/hubs/DesktopPlay'
+import { useIsDesktop } from '../hooks/useMediaQuery'
 
 // ── Main page ─────────────────────────────────────────────────────────────────
 
 export function Hobbies() {
   usePageTitle('Hobbies')
+  const desktop = useIsDesktop()
   const rawRows = useStore(s => s.rawRows)
 
   // Derived from the store's rawRows — no per-page queries (null = still loading)
@@ -62,6 +65,7 @@ export function Hobbies() {
     <>
       <TopBar title="Hobbies" />
       <PageWrapper>
+        {desktop ? <PlayDesktop /> : <>
         <HubHeading title="Play" sub="Sports, games, hobbies" />
         <HubGrid desktopCols={4}>
           {items.map((it, i) => (
@@ -78,6 +82,7 @@ export function Hobbies() {
             />
           ))}
         </HubGrid>
+        </>}
       </PageWrapper>
     </>
   )

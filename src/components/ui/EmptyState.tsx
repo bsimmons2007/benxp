@@ -1,65 +1,46 @@
 import { useState } from 'react'
 import '../overlays/desktopOverlays.css'
 import type { ReactNode } from 'react'
-import { LightbulbIcon, CloseIcon } from './Icon'
+import { CloseIcon } from './Icon'
 
 interface EmptyStateProps {
   icon:    ReactNode
   title:   string
   sub:     string
   action?: { label: string; onClick: () => void }
-  dashed?: boolean
+  dashed?: boolean // legacy, ignored: the Ledger card is always solid
 }
 
-export function EmptyState({ icon, title, sub, action, dashed = true }: EmptyStateProps) {
-  return (
-    <div
-      className="dx-empty flex flex-col items-center justify-center text-center py-10 px-6 fade-in"
-      style={dashed ? {
-        border: '1.5px dashed var(--border)',
-        borderRadius: 14,
-      } : undefined}
-    >
-      <div
-        style={{
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          marginBottom: 20, opacity: 0.2,
-          filter: 'grayscale(0.3)',
-        }}
-      >
-        {icon}
-      </div>
+const CARD: React.CSSProperties = {
+  background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18, boxSizing: 'border-box',
+}
 
-      <p
-        className="dx-empty-title font-bold mb-2"
-        style={{ color: 'var(--text-secondary)', fontSize: 15, letterSpacing: '0.04em' }}
-      >
+export function EmptyState({ icon, title, sub, action }: EmptyStateProps) {
+  return (
+    <div className="dx-empty fade-in" style={{ ...CARD, textAlign: 'center', padding: '36px 20px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{icon}</div>
+      <p className="dx-empty-title" style={{ fontSize: 22, fontWeight: 700, color: 'var(--text-primary)', marginTop: 10, letterSpacing: '-0.01em' }}>
         {title}
       </p>
-
-      <p
-        className="dx-empty-sub text-sm"
-        style={{ color: 'var(--text-muted)', maxWidth: 230, lineHeight: 1.6 }}
-      >
+      <p className="dx-empty-sub" style={{ fontSize: 14, fontWeight: 500, lineHeight: 1.4, color: 'var(--text-secondary)', maxWidth: 320, margin: '4px auto 0' }}>
         {sub}
       </p>
-
       {action && (
         <button
+          type="button"
           onClick={action.onClick}
-          className="mt-6 px-6 py-2.5 rounded-xl font-semibold text-sm"
-          style={{
-            background: 'var(--accent)',
-            color: 'var(--base-bg)',
-            boxShadow: 'var(--shadow-sm)',
-            letterSpacing: '0.03em',
-          }}
+          style={{ minWidth: 180, minHeight: 46, height: 46, marginTop: 16, padding: '0 28px', borderRadius: 23, border: 'none', background: 'var(--accent)', color: 'var(--text-primary)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}
         >
           {action.label}
         </button>
       )}
     </div>
   )
+}
+
+/** Offline variant: no action, the queue syncs on its own. */
+export function OfflineState({ icon, sub = 'Logs save on this device and sync later.' }: { icon: ReactNode; sub?: string }) {
+  return <EmptyState icon={icon} title="You are offline" sub={sub} />
 }
 
 const FIRST_USE_KEY_PREFIX = 'youxp-first-use-'
@@ -76,16 +57,16 @@ export function FirstUseTip({ formKey, tip }: { formKey: string; tip: string }) 
   }
 
   return (
-    <div className="flex items-start gap-3 rounded-xl px-3 py-2.5 mb-1 fade-in" style={{
-      background: 'var(--accent-subtle)', border: '1px solid var(--accent-dim)',
-    }}>
-      <span style={{ flexShrink: 0, display: 'flex' }}><LightbulbIcon size={14} color="var(--accent)" /></span>
-      <p style={{ fontSize: 11, color: 'var(--accent)', lineHeight: 1.5, flex: 1 }}>{tip}</p>
+    <div className="fade-in" style={{ ...CARD, padding: '14px 16px', marginBottom: 4, display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div className="font-mono" style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Tip</div>
+        <p style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.4, color: 'var(--text-primary)', marginTop: 4 }}>{tip}</p>
+      </div>
       <button
         type="button"
         aria-label="Dismiss tip"
         onClick={dismiss}
-        style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--accent)', lineHeight: 1, flexShrink: 0, padding: 0, opacity: 0.7, display: 'flex', alignItems: 'center' }}
+        style={{ minWidth: 44, minHeight: 44, margin: '-10px -10px 0 0', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
       ><CloseIcon size={14} /></button>
     </div>
   )

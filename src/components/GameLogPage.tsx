@@ -10,7 +10,6 @@ import { Button } from './ui/Button'
 import { Toast } from './ui/Toast'
 import { EditModal } from './ui/EditModal'
 import { EmptyState } from './ui/EmptyState'
-import { Card } from './ui/Card'
 import { supabase } from '../lib/supabase'
 import { deleteWithUndo } from '../lib/deleteWithUndo'
 import { enqueueWrite } from '../lib/offlineQueue'
@@ -22,7 +21,13 @@ import { EditIcon, SearchIcon } from './ui/Icon'
 import type { IconComponent } from './ui/Icon'
 import { ErrorState } from './ui/ErrorState'
 import { vsParLabel, vsParColor } from './gamelog/vsPar'
-import { RatingHero, ratingSeries } from './gamelog/RatingBlocks'
+import { RatingHero, RatingCard, ratingSeries } from './gamelog/RatingBlocks'
+import { isMissingColumn } from './gamelog/rowTypes'
+import { DesktopLogHeader } from './logs/desktopLog'
+import type { DesktopStat } from './logs/desktopLog'
+import { LedgerCard, MONO_LABEL } from './stats-pages/ledger'
+import { BigStat, LedgerRow } from './sports/ledgerKit'
+import { useIsDesktop } from '../hooks/useMediaQuery'
 
 const PAGE_SIZE = 10
 const LOAD_MORE = 20
@@ -177,6 +182,29 @@ export interface GameLogConfig<Row extends GameRowBase> {
   historySub?: (row: Row) => ReactNode
   /** map row → the select-field tag shown next to the date */
   historyTag?: (row: Row) => ReactNode
+  /** sport tone for desktop row tiles and charts (defaults to --green) */
+  tone?: string
+  /** log form is always on screen: no "Log Game" toggle on phones (desktop always shows the Add card) */
+  alwaysOpen?: boolean
+  /** required chips (e.g. Singles/Doubles) shown under the result buttons; last-used remembered */
+  essentialChips?: GameSelectField
+  /** essential text/number inputs shown beside the score (partner, opponent ELO); values reach buildInsert */
+  essentialText?: GameTextField[]
+  /** columns that may not exist until a migration runs; a failed insert retries without them */
+  optionalColumns?: string[]
+  /** label of the submit button (defaults to logButtonLabel) */
+  saveLabel?: string
+  saveLabelDesktop?: string
+  /** mono subline under the desktop title (e.g. "14-9 RECORD") */
+  heroSub?: (all: Row[], filtered: Row[]) => string
+  /** desktop header stat cards (default: extraStats, or Record / Win % / Streak / Games) */
+  desktopStats?: (all: Row[], filtered: Row[]) => DesktopStat[]
+  /** desktop-only chart cards rendered above the history (instead of renderChart) */
+  desktopChart?: (all: Row[], filtered: Row[]) => ReactNode
+  /** desktop row title (default "Win 11-7") */
+  rowTitle?: (row: Row, outcome: string, score: string | null) => ReactNode
+  /** right-hand value of a history row, replacing the +XP tag (e.g. rating delta) */
+  rowRight?: (row: Row, all: Row[]) => ReactNode
 }
 
 // ── Helpers ────────────────────────────────────────────────────────
@@ -219,7 +247,7 @@ function SelectInput({ field, reg }: { field: GameSelectField; reg: UseFormRegis
   )
 }
 
-function ResultButtons({ options, value, onChange, pad, loud }: { options: GameResult[]; value: GameResult | null; onChange: (r: GameResult) => void; pad?: boolean; loud?: boolean }) {
+function ResultButtons({ options, value, onChange, pad, loud, ink }: { options: GameResult[]; value: GameResult | null; onChange: (r: GameResult) => void; pad?: boolean; loud?: boolean; ink?: boolean }) {
   return (
     <div className="flex gap-2">
       {options.map(r => {
@@ -237,6 +265,11 @@ function ResultButtons({ options, value, onChange, pad, loud }: { options: GameR
               border: 'none',
               outline: active ? '3px solid var(--text-primary)' : 'none', outlineOffset: 2,
               opacity: value && !active ? 0.55 : 1, transition: 'all 0.15s',
+            } : ink ? {
+              flex: 1, textAlign: 'center', height: 46, borderRadius: 23, cursor: 'pointer', fontWeight: 700, fontSize: 15, transition: 'all 0.15s',
+              background: active ? 'var(--text-primary)' : 'transparent',
+              color: active ? 'var(--surface-0)' : 'var(--text-primary)',
+              border: `1.5px solid ${active ? 'var(--text-primary)' : 'var(--border-default)'}`,
             } : {
               flex: 1, textAlign: 'center', height: pad ? 56 : 44, borderRadius: 28, cursor: 'pointer',
               background: active ? outcomeColor(r) : 'transparent',
@@ -286,7 +319,35 @@ function EditNumber({ label, value, onChange }: { label: string; value: string; 
 
 // ── Log panel ───────────────────────────────────────────────────────
 
-function LogPanel<Row extends GameRowBase>({ cfg, onLogged, variantKey }: { cfg: GameLogConfig<Row>; onLogged: () => void; variantKey?: string }) {
+function Chips({ field, value, onChange }: { field: GameSelectField; value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="flex gap-1.5 flex-wrap" role="group" aria-label={field.label}>
+      {field.options.map(o => {
+        const active = value === o
+        return (
+          <button
+            key={o}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onChange(o)}
+            style={{ minHeight: 44, background: 'transparent', border: 0, padding: 0, display: 'inline-flex', alignItems: 'center', cursor: 'pointer' }}
+          >
+            <span style={{
+              display: 'inline-flex', alignItems: 'center', height: 36, padding: '0 14px', borderRadius: 18, fontSize: 13, fontWeight: 700,
+              background: active ? 'var(--text-primary)' : 'transparent',
+              color: active ? 'var(--surface-0)' : 'var(--text-primary)',
+              border: `1.5px solid ${active ? 'var(--text-primary)' : 'var(--border-default)'}`,
+            }}>{o}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+function LogPanel<Row extends GameRowBase>({ cfg, onLogged, variantKey, isDesktop, variantSwitch }: {
+  cfg: GameLogConfig<Row>; onLogged: () => void; variantKey?: string; isDesktop: boolean; variantSwitch?: ReactNode
+}) {
   const [open, setOpen]   = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const [undo, setUndo]   = useState<(() => void) | null>(null)
@@ -300,18 +361,25 @@ function LogPanel<Row extends GameRowBase>({ cfg, onLogged, variantKey }: { cfg:
   const pair = pairOf(cfg)
   const luPrefix = cfg.lastUsedPrefix ?? cfg.table
   const disc = cfg.variants?.key
+  const forceOpen = Boolean(cfg.alwaysOpen) || isDesktop
+  const isOpen = forceOpen || open
+  const submitLabel = (isDesktop ? cfg.saveLabelDesktop : undefined) ?? cfg.saveLabel ?? cfg.logButtonLabel
+  const chips = cfg.essentialChips
+  const resultOutside = Boolean(cfg.alwaysOpen) && !isDesktop && cfg.resultMode === 'wdl'
 
   // Optional fields collapse behind "Add details": the select (game type),
   // extra text fields (opponent, notes), rating and the toggle stay hidden until asked.
-  const hasOptional = Boolean(cfg.selectField || cfg.textFields?.length || cfg.toggleField || cfg.ratingField)
+  const hasOptional = Boolean(cfg.selectField || cfg.textFields?.length || cfg.toggleField || cfg.ratingField || vp)
 
   const buildDefaults = () => {
     const d: Record<string, string> = { date: today() }
     cfg.essentialSelects?.forEach(s => { d[s.key] = getLastUsed(`${luPrefix}-${s.key}`, s.options[0]) })
+    if (chips) d[chips.key] = getLastUsed(`${luPrefix}-${chips.key}`, chips.options[0])
     if (cfg.selectField) d[cfg.selectField.key] = getLastUsed(`${luPrefix}-${cfg.selectField.key}`, cfg.selectField.options[0])
     if (pair) { d[pair.aKey] = ''; d[pair.bKey] = '' }
     if (cfg.ratingField) d[cfg.ratingField.key] = ''
     cfg.textFields?.forEach(f => { d[f.key] = '' })
+    cfg.essentialText?.forEach(f => { d[f.key] = '' })
     if (vp) {
       d[vp.titleKey] = ''; d[vp.holesKey] = vp.defaultHoles; d[vp.scoreKey] = ''; d.notes = ''
       d[vp.parKey] = String(vp.defaultPar(parseInt(vp.defaultHoles) || 18))
@@ -325,6 +393,11 @@ function LogPanel<Row extends GameRowBase>({ cfg, onLogged, variantKey }: { cfg:
   useEffect(() => {
     if (vp) setValue(vp.parKey, String(vp.defaultPar(parseInt(holesWatch) || 18)))
   }, [holesWatch]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const liveScore = parseInt(watch(vp?.scoreKey ?? '__none') ?? '')
+  const livePar   = parseInt(watch(vp?.parKey ?? '__none') ?? '')
+  const liveDiff  = Number.isFinite(liveScore) && Number.isFinite(livePar) ? liveScore - livePar : null
+  const chipValue = chips ? watch(chips.key) : ''
 
   const resultOptions: GameResult[] = cfg.resultMode === 'wdl' ? ['win', 'draw', 'loss'] : ['win', 'loss']
 
@@ -354,6 +427,7 @@ function LogPanel<Row extends GameRowBase>({ cfg, onLogged, variantKey }: { cfg:
       if (cfg.resultMode === 'wdl') payload.result = res
       else payload.win = isWin
       cfg.essentialSelects?.forEach(s => { payload[s.key] = data[s.key] })
+      if (chips) payload[chips.key] = data[chips.key]
       if (cfg.selectField) payload[cfg.selectField.key] = data[cfg.selectField.key]
       if (pair) {
         payload[pair.aKey] = data[pair.aKey] ? parseInt(data[pair.aKey]) : null
@@ -365,15 +439,23 @@ function LogPanel<Row extends GameRowBase>({ cfg, onLogged, variantKey }: { cfg:
       xp = cfg.xp?.(isWin, res, toggle) ?? 0; message = cfg.toast?.(res) ?? ''; good = isWin
     }
     if (disc && variantKey) payload[disc] = variantKey
+    cfg.optionalColumns?.forEach(c => { if (payload[c] == null) delete payload[c] })
 
     if (!navigator.onLine) {
       enqueueWrite(cfg.table, payload)
       setToast('Saved offline - will sync when online')
       return
     }
-    const { data: inserted, error } = await supabase.from(cfg.table).insert(payload).select('id').single()
+    const insertRow = (pl: Record<string, unknown>) => supabase.from(cfg.table).insert(pl).select('id').single()
+    let { data: inserted, error } = await insertRow(payload)
+    if (error && cfg.optionalColumns?.some(c => c in payload) && isMissingColumn(error)) {
+      const slim = { ...payload }
+      cfg.optionalColumns.forEach(c => { delete slim[c] })
+      ;({ data: inserted, error } = await insertRow(slim))
+    }
     if (error || !inserted) { setToast('Failed to save — try again'); return }
     cfg.essentialSelects?.forEach(s => setLastUsed(`${luPrefix}-${s.key}`, data[s.key]))
+    if (chips) setLastUsed(`${luPrefix}-${chips.key}`, data[chips.key])
     if (cfg.selectField) setLastUsed(`${luPrefix}-${cfg.selectField.key}`, data[cfg.selectField.key])
     if (good) playPR(); else playXPGain()
     const insertedId = inserted.id
@@ -408,100 +490,143 @@ function LogPanel<Row extends GameRowBase>({ cfg, onLogged, variantKey }: { cfg:
     }
   }
 
+  const detailsLink = hasOptional ? (
+    <button
+      type="button"
+      onClick={() => setShowDetails(v => !v)}
+      style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--accent)', fontSize: 13, fontWeight: 700, padding: 0, minHeight: 44, textDecoration: 'underline', alignSelf: 'flex-start' }}
+    >
+      {showDetails ? 'Hide details' : 'Add details...'}
+    </button>
+  ) : null
+
+  const versusPill = vp && liveDiff !== null && (
+    <div className="flex items-center justify-between">
+      <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)' }}>Versus par</span>
+      <span className="font-mono" style={{
+        display: 'inline-flex', alignItems: 'center', height: 26, padding: '0 10px', borderRadius: 13, fontSize: 12, fontWeight: 700,
+        background: vsParColor(liveDiff), color: liveDiff === 0 ? 'var(--color-ink)' : 'var(--surface-0)',
+      }}>{vsParLabel(liveDiff)}</span>
+    </div>
+  )
+
   return (
     <div className="mb-5">
-      <button
-        type="button"
-        onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center justify-center gap-2 rounded-full font-bold transition-all"
-        style={{ minHeight: 48, background: open ? 'transparent' : 'var(--accent)', color: open ? 'var(--text-primary)' : 'var(--surface-0)', border: `1.5px solid ${open ? 'var(--text-primary)' : 'var(--accent)'}`, fontSize: 15 }}
-      >
-        {open ? 'Cancel' : cfg.logButtonLabel}
-      </button>
-      {open && (
-        <div className="mt-3 p-4 pop-in" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18 }}>
-          <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-            {vp ? (
-              <>
-                <Input label="Date" type="date" {...register('date', { required: true })} />
-                <Input label={vp.titleLabel} type="text" placeholder={vp.titlePlaceholder} {...register(vp.titleKey, { required: true })} />
-                <div className="flex gap-3">
-                  <div className="flex flex-col gap-1 flex-1">
-                    <label className="section-label">{vp.holesLabel}</label>
-                    <select {...register(vp.holesKey)} className="px-3 py-2.5 rounded-lg outline-none" style={selectStyle}>
-                      {vp.holesOptions.map(o => <option key={o} value={o}>{o}</option>)}
-                    </select>
-                  </div>
-                  <Input label="Par" type="number" placeholder={vp.parPlaceholder} className="flex-1" {...register(vp.parKey)} />
-                  <Input label="Score" type="number" placeholder={vp.scorePlaceholder} className="flex-1" {...register(vp.scoreKey, { required: true })} />
-                </div>
-                <Input label="Notes (optional)" type="text" placeholder={vp.notesPlaceholder} {...register('notes')} />
-              </>
-            ) : (
-              <>
-                {/* Required result — essentials first */}
-                <div className="flex flex-col gap-2">
-                  <label className="section-label font-mono">Log a {cfg.noun ?? 'game'}</label>
-                  <ResultButtons options={resultOptions} value={result} onChange={setResult} pad loud={cfg.resultMode === 'wdl'} />
-                </div>
-
-                {cfg.essentialSelects && cfg.essentialSelects.length > 0 && (
+      {!forceOpen && (
+        <button
+          type="button"
+          onClick={() => setOpen(o => !o)}
+          className="w-full flex items-center justify-center gap-2 rounded-full font-bold transition-all"
+          style={{ minHeight: 48, background: open ? 'transparent' : 'var(--accent)', color: open ? 'var(--text-primary)' : 'var(--surface-0)', border: `1.5px solid ${open ? 'var(--text-primary)' : 'var(--accent)'}`, fontSize: 15 }}
+        >
+          {open ? 'Cancel' : cfg.logButtonLabel}
+        </button>
+      )}
+      {isOpen && (
+        <>
+          {resultOutside && (
+            <div style={{ marginBottom: 12 }}>
+              <ResultButtons options={resultOptions} value={result} onChange={setResult} pad loud />
+            </div>
+          )}
+          <div className={forceOpen ? undefined : 'mt-3 pop-in'} style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18, padding: isDesktop ? 20 : 16 }}>
+            {isDesktop && <div style={{ ...MONO_LABEL, color: 'var(--text-secondary)', letterSpacing: '0.12em', marginBottom: 10 }}>Add</div>}
+            {variantSwitch}
+            <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+              {vp ? (
+                <>
                   <div className="flex gap-3">
-                    {cfg.essentialSelects.map(s => (
-                      <div key={s.key} className="flex flex-col gap-1 flex-1">
-                        <label className="section-label">{s.label}</label>
-                        <select {...register(s.key)} className="px-3 py-2.5 rounded-lg outline-none" style={selectStyle}>
-                          {s.options.map(o => <option key={o}>{o}</option>)}
-                        </select>
-                      </div>
-                    ))}
+                    <Input label={vp.titleLabel} type="text" placeholder={vp.titlePlaceholder} className="flex-[2]" {...register(vp.titleKey, { required: true })} />
+                    <div className="flex flex-col gap-1 flex-1">
+                      <label className="section-label">{vp.holesLabel}</label>
+                      <select {...register(vp.holesKey)} className="px-3 py-2.5 rounded-lg outline-none" style={selectStyle}>
+                        {vp.holesOptions.map(o => <option key={o} value={o}>{o}</option>)}
+                      </select>
+                    </div>
                   </div>
-                )}
-
-                {pair && (
                   <div className="flex gap-3">
-                    <Input label={pair.aLabel} type="number" placeholder={pair.aPlaceholder} className="flex-1" {...register(pair.aKey)} />
-                    <Input label={pair.bLabel} type="number" placeholder={pair.bPlaceholder} className="flex-1" {...register(pair.bKey)} />
+                    <Input label="Score" type="number" placeholder={vp.scorePlaceholder} className="flex-1" {...register(vp.scoreKey, { required: true })} />
+                    <Input label="Par" type="number" placeholder={vp.parPlaceholder} className="flex-1" {...register(vp.parKey)} />
                   </div>
-                )}
+                  {versusPill}
+                  {detailsLink}
+                  {showDetails && (
+                    <>
+                      <Input label="Date" type="date" {...register('date', { required: true })} />
+                      <Input label="Notes (optional)" type="text" placeholder={vp.notesPlaceholder} {...register('notes')} />
+                    </>
+                  )}
+                </>
+              ) : (
+                <>
+                  {/* Required result — essentials first */}
+                  {!resultOutside && (
+                    <div className="flex flex-col gap-2">
+                      {!isDesktop && <label className="section-label font-mono">Log a {cfg.noun ?? 'game'}</label>}
+                      <ResultButtons options={resultOptions} value={result} onChange={setResult} pad={!isDesktop} loud={cfg.resultMode === 'wdl' && !isDesktop} ink={isDesktop} />
+                    </div>
+                  )}
 
-                {hasOptional && (
-                  <button
-                    type="button"
-                    onClick={() => setShowDetails(v => !v)}
-                    style={{ alignSelf: 'flex-start', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--accent)', fontSize: 13, fontWeight: 700, padding: 0, minHeight: 44, textDecoration: 'underline' }}
-                  >
-                    {showDetails ? 'Hide details' : 'Add details...'}
-                  </button>
-                )}
+                  {chips && (
+                    <div className="flex items-center justify-between gap-3">
+                      <Chips field={chips} value={chipValue} onChange={v => setValue(chips.key, v, { shouldDirty: true })} />
+                      {detailsLink}
+                    </div>
+                  )}
 
-                {showDetails && (
-                  <>
-                    <Input label="Date" type="date" {...register('date', { required: true })} />
+                  {pair && (
+                    <div className="flex gap-3">
+                      <Input label={pair.aLabel} type="number" placeholder={pair.aPlaceholder} className="flex-1" {...register(pair.aKey)} />
+                      <Input label={pair.bLabel} type="number" placeholder={pair.bPlaceholder} className="flex-1" {...register(pair.bKey)} />
+                    </div>
+                  )}
 
-                    {cfg.selectField && (
-                      <div className="flex flex-col gap-1">
-                        <SelectInput field={cfg.selectField} reg={register} />
-                      </div>
-                    )}
+                  {((cfg.essentialText && cfg.essentialText.length > 0) || (cfg.essentialSelects && cfg.essentialSelects.length > 0)) && (
+                    <div className="flex gap-3">
+                      {cfg.essentialText?.map(f => (
+                        <Input key={f.key} label={f.label} type={f.type ?? 'text'} placeholder={f.placeholder} className="flex-1" {...register(f.key)} />
+                      ))}
+                      {cfg.essentialSelects?.map(s => (
+                        <div key={s.key} className="flex flex-col gap-1 flex-1">
+                          <label className="section-label">{s.label}</label>
+                          <select {...register(s.key)} className="px-3 py-2.5 rounded-lg outline-none" style={selectStyle}>
+                            {s.options.map(o => <option key={o}>{o}</option>)}
+                          </select>
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
-                    {cfg.ratingField && (
-                      <Input label={cfg.ratingField.formLabel} type="number" placeholder={cfg.ratingField.placeholder} {...register(cfg.ratingField.key)} />
-                    )}
+                  {!chips && detailsLink}
 
-                    {textFieldNodes}
+                  {showDetails && (
+                    <>
+                      <Input label="Date" type="date" {...register('date', { required: true })} />
 
-                    {cfg.toggleField && <ToggleSwitch field={cfg.toggleField} on={toggle} onToggle={() => setToggle(t => !t)} showHint />}
-                  </>
-                )}
-              </>
-            )}
+                      {cfg.selectField && (
+                        <div className="flex flex-col gap-1">
+                          <SelectInput field={cfg.selectField} reg={register} />
+                        </div>
+                      )}
 
-            <Button type="submit" fullWidth loading={isSubmitting} disabled={isSubmitting || (!vp && !result)}>
-              {isSubmitting ? 'Logging...' : cfg.logButtonLabel}
-            </Button>
-          </form>
-        </div>
+                      {cfg.ratingField && (
+                        <Input label={cfg.ratingField.formLabel} type="number" placeholder={cfg.ratingField.placeholder} {...register(cfg.ratingField.key)} />
+                      )}
+
+                      {textFieldNodes}
+
+                      {cfg.toggleField && <ToggleSwitch field={cfg.toggleField} on={toggle} onToggle={() => setToggle(t => !t)} showHint />}
+                    </>
+                  )}
+                </>
+              )}
+
+              <Button type="submit" fullWidth loading={isSubmitting} disabled={isSubmitting || (!vp && !result)}>
+                {isSubmitting ? 'Saving...' : submitLabel}
+              </Button>
+            </form>
+          </div>
+        </>
       )}
       {toast && (
         <Toast
@@ -602,31 +727,69 @@ function MonthlyChart<Row extends GameRowBase>({ cfg, rows }: { cfg: GameLogConf
     .sort(([a], [b]) => a.localeCompare(b)).slice(-6)
     .map(([month, d]) => ({ month: month.slice(5), ...d }))
 
+  const label = <div style={{ ...MONO_LABEL, color: 'var(--text-secondary)', letterSpacing: '0.12em' }}>Wins and losses by month</div>
+
   if (data.length < 2) {
     return (
-      <Card className="mb-4">
-        <p className="font-bold mb-2" style={{ fontSize: 15, color: 'var(--text-primary)' }}>Monthly Record</p>
-        <p style={{ fontSize: 13, color: 'var(--text-muted)', padding: '12px 0' }}>
+      <LedgerCard style={{ padding: 20, marginBottom: 14 }}>
+        {label}
+        <p style={{ fontSize: 13, color: 'var(--text-secondary)', padding: '12px 0 0' }}>
           Monthly chart unlocks after your second month of games.
         </p>
-      </Card>
+      </LedgerCard>
     )
   }
 
   return (
-    <Card className="mb-4">
-      <p className="font-bold mb-3" style={{ fontSize: 15, color: 'var(--text-primary)' }}>Monthly Record</p>
+    <LedgerCard style={{ padding: 20, marginBottom: 14 }}>
+      {label}
+      <div style={{ marginTop: 8 }}>
       <ResponsiveContainer width="100%" height={140}>
         <BarChart accessibilityLayer data={data} barGap={4}>
           <CartesianGrid strokeDasharray="3 6" stroke="var(--border-subtle)" vertical={false} />
-          <XAxis dataKey="month" tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} />
-          <YAxis allowDecimals={false} tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} width={20} />
+          <XAxis dataKey="month" tick={{ fill: 'var(--text-secondary)', fontSize: 11 }} axisLine={false} tickLine={false} />
+          <YAxis allowDecimals={false} tick={{ fill: 'var(--text-secondary)', fontSize: 11 }} axisLine={false} tickLine={false} width={20} />
           <Tooltip contentStyle={CHART_TOOLTIP_STYLE} cursor={{ fill: 'var(--border-subtle)' }} />
-          <Bar dataKey="wins"   name="Wins"   fill="var(--green)" fillOpacity={0.85} radius={[4, 4, 0, 0]} />
-          <Bar dataKey="losses" name="Losses" fill="var(--red)"   fillOpacity={0.7}  radius={[4, 4, 0, 0]} />
+          <Bar dataKey="wins"   name="Wins"   fill="var(--green)" fillOpacity={0.85} radius={[4, 4, 4, 4]} />
+          <Bar dataKey="losses" name="Losses" fill="var(--red)"   fillOpacity={0.7}  radius={[4, 4, 4, 4]} />
         </BarChart>
       </ResponsiveContainer>
-    </Card>
+      </div>
+    </LedgerCard>
+  )
+}
+
+/** Phone record hero: big record + win rate + a four-month wins sparkline (Ledger sport log). */
+function RecordHero<Row extends GameRowBase>({ cfg, rows }: { cfg: GameLogConfig<Row>; rows: Row[] }) {
+  const wins = rows.filter(g => outcomeOf(g, cfg.resultMode) === 'win').length
+  const losses = rows.length - wins
+  const rate = rows.length ? Math.round((wins / rows.length) * 100) : null
+  const monthMap: Record<string, number> = {}
+  rows.forEach(g => { if (outcomeOf(g, cfg.resultMode) === 'win') monthMap[g.date.slice(0, 7)] = (monthMap[g.date.slice(0, 7)] ?? 0) + 1 })
+  const months = Object.keys(monthMap).sort().slice(-4)
+  const max = Math.max(1, ...months.map(m => monthMap[m]))
+  const tone = cfg.tone ?? 'var(--green)'
+  return (
+    <LedgerCard style={{ marginBottom: 12 }}>
+      <div className="flex items-center" style={{ gap: 18 }}>
+        <BigStat label="Record" value={rows.length ? `${wins}-${losses}` : '—'} color={tone} size={44} />
+        <BigStat label="Win rate" value={rate ?? '—'} unit={rate !== null ? '%' : undefined} size={32} />
+        {months.length >= 2 && (
+          <svg viewBox="0 0 120 60" width="100%" height={60} style={{ flex: 1, minWidth: 0 }} role="img" aria-label="Wins by month">
+            {months.map((m, i) => {
+              const h = Math.max(4, (monthMap[m] / max) * 42)
+              const w = 120 / months.length
+              return (
+                <g key={m}>
+                  <rect x={i * w + w * 0.2} y={42 - h} width={w * 0.6} height={h} rx={4} fill={tone} />
+                  <text x={i * w + w / 2} y={57} textAnchor="middle" fontFamily="var(--font-mono)" fontSize={11} fill="var(--text-secondary)">{'JFMAMJJASOND'[parseInt(m.slice(5)) - 1]}</text>
+                </g>
+              )
+            })}
+          </svg>
+        )}
+      </div>
+    </LedgerCard>
   )
 }
 
@@ -640,6 +803,13 @@ const RANGES = [
 ] as const
 type RangeKey = typeof RANGES[number]['key']
 
+function dayLabel(date: string): string {
+  const d = new Date(`${date}T00:00:00`)
+  const age = (Date.now() - d.getTime()) / 86400000
+  if (age >= 0 && age < 6) return d.toLocaleDateString('en-US', { weekday: 'short' })
+  return formatDate(date)
+}
+
 export function GameLogPage<Row extends GameRowBase>({ cfg: baseCfg }: { cfg: GameLogConfig<Row> }) {
   const [allRows, setAllRows] = useState<Row[]>([])
   const [editing, setEditing] = useState<Row | null>(null)
@@ -649,6 +819,7 @@ export function GameLogPage<Row extends GameRowBase>({ cfg: baseCfg }: { cfg: Ga
   const [search,  setSearch]  = useState('')
   const [range,   setRange]   = useState<RangeKey>('all')
   const [variantKey, setVariantKey] = useState<string | undefined>(baseCfg.variants?.options[0]?.key)
+  const isDesktop = useIsDesktop()
 
   const variantCfg = (key: string | undefined): GameLogConfig<Row> => {
     const v = baseCfg.variants?.options.find(o => o.key === key)
@@ -660,6 +831,7 @@ export function GameLogPage<Row extends GameRowBase>({ cfg: baseCfg }: { cfg: Ga
   const disc = baseCfg.variants?.key
   const noun = cfg.noun ?? 'game'
   const vp = cfg.vsPar
+  const tone = cfg.tone ?? 'var(--green)'
 
   async function load() {
     setLoadError(false)
@@ -714,6 +886,7 @@ export function GameLogPage<Row extends GameRowBase>({ cfg: baseCfg }: { cfg: Ga
   const winRate = filtered.length ? Math.round((wins / filtered.length) * 100) : 0
   const streak  = (() => { let s = 0; for (const g of filtered) { if (outcomeOf(g, cfg.resultMode) === 'win') s++; else break } return s })()
 
+  const useRecordHero = !vp && !cfg.extraStats
   const statCards: StatDef<Row>[] = cfg.extraStats ?? [
     { label: 'Wins',     value: () => wins },
     { label: 'Win Rate', value: () => filtered.length ? `${winRate}%` : '—' },
@@ -722,18 +895,178 @@ export function GameLogPage<Row extends GameRowBase>({ cfg: baseCfg }: { cfg: Ga
   const statCols = cfg.statColumns ?? (statCards.length === 4 ? 2 : 3)
   const compactStats = statCols >= 4
 
+  const desktopStats: DesktopStat[] = cfg.desktopStats
+    ? cfg.desktopStats(rows, filtered)
+    : cfg.extraStats
+      ? cfg.extraStats.slice(0, 4).map(s => ({ label: s.label, value: s.value(filtered), color: typeof s.color === 'function' ? s.color(filtered) : s.color }))
+      : [
+          { label: 'Record', value: filtered.length ? `${wins}-${losses}` : '—', color: 'var(--green)' },
+          { label: 'Win %',  value: filtered.length ? winRate : '—', unit: filtered.length ? '%' : undefined },
+          { label: 'Streak', value: streak ? `W${streak}` : '—', color: 'var(--accent)' },
+          { label: 'Games',  value: filtered.length || '—' },
+        ]
+  const headerSub = rows.length === 0 ? undefined
+    : cfg.heroSub ? cfg.heroSub(rows, filtered)
+    : vp ? `${rows.length} ${noun}${rows.length === 1 ? '' : 's'}`
+    : `${wins}-${losses} record`
+
   const shown = filtered.slice(0, visible)
   const pair = pairOf(cfg)
   const summary = cfg.summary ? cfg.summary(rows, filtered) : null
   const series = cfg.ratingField ? ratingSeries(rows as unknown as Record<string, unknown>[], cfg.ratingField.key) : []
+
+  const rowXp = (row: Row): number | null => {
+    const rc = disc ? variantCfg(String(rec(row)[disc])) : cfg
+    const rr = rec(row)
+    if (rc.vsPar) return rc.vsPar.xp((rr[rc.vsPar.scoreKey] as number) - (rr[rc.vsPar.parKey] as number))
+    if (!rc.xp) return null
+    const o = outcomeOf(row, rc.resultMode)
+    return rc.xp(o === 'win', o, rc.toggleField ? Boolean(rr[rc.toggleField.key]) : false)
+  }
+  const xpTag = (row: Row) => { const x = rowXp(row); return x == null ? null : `+${x}` }
+  const editBtn = (row: Row) => (
+    <button
+      type="button"
+      aria-label={`Edit ${noun}`}
+      onClick={() => setEditing(row)}
+      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 44, borderRadius: 8, background: 'transparent', border: 'none', cursor: 'pointer' }}
+    >
+      <EditIcon size={13} color="var(--text-muted)" />
+    </button>
+  )
+
+  const renderRow = (row: Row, idx: number) => {
+    const rr = rec(row)
+    if (vp) {
+      const score = rr[vp.scoreKey] as number
+      const par = rr[vp.parKey] as number
+      const diff = score - par
+      const xp = xpTag(row)
+      return (
+        <LedgerRow
+          key={row.id}
+          first={idx === 0}
+          Icon={cfg.Icon}
+          tone={tone}
+          title={String(rr[vp.titleKey])}
+          sub={isDesktop ? `${vsParLabel(diff)} · ${score} / ${par}` : <>{formatDate(row.date)} · {String(rr[vp.holesKey])}H</>}
+          right={isDesktop
+            ? (xp ?? undefined)
+            : <><span style={{ fontSize: 18, color: vsParColor(diff) }}>{vsParLabel(diff)}</span><div style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-tertiary)' }}>{score} / {par}</div></>}
+          onEdit={() => setEditing(row)}
+          editLabel={`Edit ${noun}`}
+        />
+      )
+    }
+    const o = outcomeOf(row, cfg.resultMode)
+    const tag = cfg.historyTag?.(row)
+    const sub = cfg.historySub?.(row)
+    const scoreA = pair ? rr[pair.aKey] as number | null | undefined : undefined
+    const scoreB = pair ? rr[pair.bKey] as number | null | undefined : undefined
+    const hasScore = scoreA != null && scoreB != null
+    const scoreText = hasScore ? `${scoreA}-${scoreB}` : null
+    const xp = xpTag(row)
+    if (isDesktop) {
+      const variantLabel = disc ? baseCfg.variants?.options.find(v => v.key === rr[disc])?.label : undefined
+      const rowCfg = disc ? variantCfg(String(rr[disc])) : cfg
+      const rowSub = rowCfg.historySub?.(row) ?? rowCfg.historyTag?.(row) ?? variantLabel ?? null
+      return (
+        <LedgerRow
+          key={row.id}
+          first={idx === 0}
+          Icon={o !== 'win' && cfg.nonWinIcon ? cfg.nonWinIcon : cfg.Icon}
+          tone={tone}
+          title={cfg.rowTitle ? cfg.rowTitle(row, outcomeLabel(o), scoreText) : `${outcomeLabel(o)}${scoreText ? ` ${scoreText}` : ''}`}
+          sub={rowSub}
+          right={cfg.rowRight ? cfg.rowRight(row, rows) : (xp ?? undefined)}
+          onEdit={() => setEditing(row)}
+          editLabel={`Edit ${noun}`}
+        />
+      )
+    }
+    return (
+      <div key={row.id} className="flex items-center justify-between card-animate" style={{ minHeight: 56, padding: '6px 0', borderTop: idx === 0 ? 'none' : '1px solid var(--border-default)' }}>
+        <div className="flex items-center gap-3" style={{ minWidth: 0 }}>
+          <div style={{
+            width: 30, height: 30, borderRadius: 15, flexShrink: 0,
+            background: outcomeColor(o), color: o === 'win' ? 'var(--surface-0)' : 'var(--color-ink)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: 13,
+          }}>
+            {o === 'win' ? 'W' : o === 'draw' ? 'D' : 'L'}
+          </div>
+          <div style={{ minWidth: 0 }}>
+            <p style={{ color: 'var(--text-primary)', fontSize: 14, fontWeight: 700 }}>
+              {scoreText && typeof tag === 'string' ? `${scoreText}, ${tag}` : scoreText ? <>{scoreText}{tag && <span style={{ marginLeft: 8, fontSize: 11, fontWeight: 500, color: 'var(--text-tertiary)' }}>{tag}</span>}</> : <>{formatDate(row.date)}{tag && <span style={{ marginLeft: 8, fontSize: 11, fontWeight: 500, color: 'var(--text-tertiary)' }}>{tag}</span>}</>}
+            </p>
+            {sub && <div style={{ fontSize: 11, color: 'var(--text-tertiary)', marginTop: 1 }}>{sub}</div>}
+          </div>
+        </div>
+        <div className="flex items-center gap-1" style={{ flexShrink: 0 }}>
+          <div className="font-mono" style={{ textAlign: 'right' }}>
+            <p style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)' }}>{scoreText ? dayLabel(row.date) : outcomeLabel(o)}</p>
+            {cfg.rowRight ? <div style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>{cfg.rowRight(row, rows)}</div> : xp && <p style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>{xp} XP</p>}
+          </div>
+          {editBtn(row)}
+        </div>
+      </div>
+    )
+  }
+
+  const statsBlock = (
+    <div className="xl:hidden">
+      {useRecordHero ? <RecordHero cfg={cfg} rows={filtered} /> : (
+        <div className="grid gap-x-3 gap-y-3 mb-3 p-4" style={{ gridTemplateColumns: `repeat(${statCols}, 1fr)`, background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18 }}>
+          {statCards.map(s => (
+            <div key={s.label} className="card-animate" style={{ minWidth: 0 }}>
+              <p className="section-label font-mono" style={{ marginBottom: 4 }}>{s.label}</p>
+              <p className="font-mono" style={{ fontSize: compactStats ? 22 : 30, fontWeight: 700, letterSpacing: '-0.02em', color: (typeof s.color === 'function' ? s.color(filtered) : s.color) ?? 'var(--text-primary)', lineHeight: 1.05 }}>{s.value(filtered)}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Summary strip */}
+      {cfg.summary ? (
+        summary && (
+          <div className="rounded-xl px-4 py-3 mb-4 flex items-center justify-between" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18 }}>
+            <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>{summary.left}</span>
+            {summary.right}
+          </div>
+        )
+      ) : (
+        !vp && !useRecordHero && filtered.length > 0 && (
+          <div className="rounded-xl px-4 py-3 mb-4 flex items-center justify-between" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18 }}>
+            <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>{filtered.length} {noun}s{filterKey && filter !== 'All' ? ` (${filter})` : ''}</span>
+            <div className="flex items-center gap-4">
+              <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--green)' }}>{wins}W</span>
+              <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--red)' }}>{losses}L</span>
+            </div>
+          </div>
+        )
+      )}
+    </div>
+  )
+
+  const variantSwitch = baseCfg.variants ? (
+    <div style={{ marginBottom: 8 }}>
+      <Chips
+        field={{ key: baseCfg.variants.key, label: 'Format', options: baseCfg.variants.options.map(v => v.label) }}
+        value={baseCfg.variants.options.find(v => v.key === variantKey)?.label ?? ''}
+        onChange={label => setVariantKey(baseCfg.variants?.options.find(v => v.label === label)?.key)}
+      />
+    </div>
+  ) : null
 
   return (
     <>
       <TopBar title={cfg.title} back backTo={cfg.backTo} />
       <PageWrapper>
 
+        <DesktopLogHeader title={cfg.title} sub={headerSub} stats={desktopStats} />
+
         {baseCfg.variants && (
-          <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+          <div className="xl:hidden" style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
             {baseCfg.variants.options.map(v => (
               <button
                 key={v.key}
@@ -754,7 +1087,7 @@ export function GameLogPage<Row extends GameRowBase>({ cfg: baseCfg }: { cfg: Ga
           </div>
         )}
 
-        {cfg.ratingField && <RatingHero series={series} heroLabel={cfg.ratingField.heroLabel} />}
+        {cfg.ratingField && !isDesktop && <RatingHero series={series} heroLabel={cfg.ratingField.heroLabel} />}
 
         {filterOptions.length > 0 && (
           <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4, marginBottom: 12, scrollbarWidth: 'none' }}>
@@ -777,43 +1110,18 @@ export function GameLogPage<Row extends GameRowBase>({ cfg: baseCfg }: { cfg: Ga
           </div>
         )}
 
-        {/* Stats */}
-        <div className="grid gap-x-3 gap-y-3 mb-3 p-4" style={{ gridTemplateColumns: `repeat(${statCols}, 1fr)`, background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18 }}>
-          {statCards.map(s => (
-            <div key={s.label} className="card-animate" style={{ minWidth: 0 }}>
-              <p className="section-label font-mono" style={{ marginBottom: 4 }}>{s.label}</p>
-              <p className="font-mono" style={{ fontSize: compactStats ? 22 : 30, fontWeight: 700, letterSpacing: '-0.02em', color: (typeof s.color === 'function' ? s.color(filtered) : s.color) ?? 'var(--text-primary)', lineHeight: 1.05 }}>{s.value(filtered)}</p>
-            </div>
-          ))}
-        </div>
-
-        {/* Summary strip */}
-        {cfg.summary ? (
-          summary && (
-            <div className="rounded-xl px-4 py-3 mb-4 flex items-center justify-between" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18 }}>
-              <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>{summary.left}</span>
-              {summary.right}
-            </div>
-          )
-        ) : (
-          !vp && filtered.length > 0 && (
-            <div className="rounded-xl px-4 py-3 mb-4 flex items-center justify-between" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18 }}>
-              <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>{filtered.length} {noun}s{filterKey && filter !== 'All' ? ` (${filter})` : ''}</span>
-              <div className="flex items-center gap-4">
-                <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--green)' }}>{wins}W</span>
-                <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--red)' }}>{losses}L</span>
-              </div>
-            </div>
-          )
-        )}
+        {!cfg.alwaysOpen && statsBlock}
 
         <div className="xl:grid xl:items-start xl:gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="xl:col-start-2 xl:row-start-1 xl:sticky xl:top-6 min-w-0">
-        <LogPanel key={variantKey ?? 'single'} cfg={cfg} onLogged={load} variantKey={variantKey} />
+        <LogPanel key={variantKey ?? 'single'} cfg={cfg} onLogged={load} variantKey={variantKey} isDesktop={isDesktop} variantSwitch={isDesktop ? variantSwitch : undefined} />
         </div>
         <div className="xl:col-start-1 xl:row-start-1 min-w-0">
 
-        {cfg.renderChart?.(rows, filtered)}
+        {cfg.alwaysOpen && statsBlock}
+
+        {isDesktop && cfg.ratingField && <RatingCard series={series} title={cfg.ratingField.trendTitle} />}
+        {isDesktop && cfg.desktopChart ? cfg.desktopChart(rows, filtered) : cfg.renderChart?.(rows, filtered)}
         {cfg.monthlyChart !== false && !vp && filtered.length > 0 && <MonthlyChart cfg={cfg} rows={filtered} />}
 
         {/* Search + date range — only once there's a meaningful history */}
@@ -856,91 +1164,11 @@ export function GameLogPage<Row extends GameRowBase>({ cfg: baseCfg }: { cfg: Ga
 
         {/* History */}
         {filtered.length > 0 && <p className="section-label mb-3">{cfg.historyLabel ?? 'History'}</p>}
-        <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18, overflow: 'hidden', marginBottom: 8 }}>
-        {shown.map(row => {
-          if (vp) {
-            const rr = rec(row)
-            const score = rr[vp.scoreKey] as number
-            const par = rr[vp.parKey] as number
-            const diff = score - par
-            return (
-              <div key={row.id} className="flex items-center justify-between card-animate" style={{ minHeight: 56, padding: '6px 16px', borderBottom: '1px solid var(--border-default)' }}>
-                <div className="flex items-center gap-3">
-                  <div style={{
-                    width: 36, height: 36, borderRadius: 10, flexShrink: 0,
-                    background: diff <= 0 ? 'color-mix(in srgb, var(--green) 15%, transparent)' : 'var(--input-bg)',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  }}>
-                    <cfg.Icon size={18} color={diff <= 0 ? 'var(--green)' : 'var(--text-muted)'} />
-                  </div>
-                  <div>
-                    <p style={{ color: 'var(--text-primary)', fontSize: 13, fontWeight: 600 }}>{String(rr[vp.titleKey])}</p>
-                    <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 1 }}>{formatDate(row.date)} · {String(rr[vp.holesKey])}H</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div style={{ textAlign: 'right' }}>
-                    <p style={{ fontSize: 18, fontWeight: 700, color: vsParColor(diff), lineHeight: 1 }}>{vsParLabel(diff)}</p>
-                    <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 1 }}>{score} / {par}</p>
-                  </div>
-                  <button
-                    type="button"
-                    aria-label={`Edit ${noun}`}
-                    onClick={() => setEditing(row)}
-                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 44, borderRadius: 8, background: 'transparent', border: 'none', cursor: 'pointer' }}
-                  >
-                    <EditIcon size={13} color="var(--text-muted)" />
-                  </button>
-                </div>
-              </div>
-            )
-          }
-          const o = outcomeOf(row, cfg.resultMode)
-          const tag = cfg.historyTag?.(row)
-          const sub = cfg.historySub?.(row)
-          const rr = rec(row)
-          const scoreA = pair ? rr[pair.aKey] as number | null | undefined : undefined
-          const scoreB = pair ? rr[pair.bKey] as number | null | undefined : undefined
-          return (
-            <div key={row.id} className="flex items-center justify-between card-animate" style={{ minHeight: 56, padding: '6px 16px', borderBottom: '1px solid var(--border-default)' }}>
-              <div className="flex items-center gap-3">
-                <div style={{
-                  width: 30, height: 30, borderRadius: 15, flexShrink: 0,
-                  background: outcomeColor(o), color: o === 'win' ? 'var(--surface-0)' : 'var(--text-primary)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: 13,
-                }}>
-                  {o === 'win' ? 'W' : o === 'draw' ? 'D' : 'L'}
-                </div>
-                <div>
-                  <p style={{ color: 'var(--text-primary)', fontSize: 13, fontWeight: 600 }}>
-                    {formatDate(row.date)}
-                    {tag && <span style={{ marginLeft: 8, fontSize: 11, color: 'var(--text-muted)' }}>{tag}</span>}
-                  </p>
-                  {sub && <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 1 }}>{sub}</div>}
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <div style={{ textAlign: 'right' }}>
-                  {pair && pair.showInHistory !== false && scoreA != null && scoreB != null && (
-                    <p style={{ fontSize: 16, fontWeight: 700, color: outcomeColor(o) }}>{scoreA}—{scoreB}</p>
-                  )}
-                  <p style={{ fontSize: 11, fontWeight: 600, color: outcomeColor(o) }}>{outcomeLabel(o)}</p>
-                  {cfg.historyRight?.(row)}
-                </div>
-                <button
-                  type="button"
-                  aria-label={`Edit ${noun}`}
-                  onClick={() => setEditing(row)}
-                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 44, borderRadius: 8, background: 'transparent', border: 'none', cursor: 'pointer' }}
-                >
-                  <EditIcon size={13} color="var(--text-muted)" />
-                </button>
-              </div>
-            </div>
-          )
-        })}
-        </div>
+        {shown.length > 0 && (
+          <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18, padding: '0 16px', marginBottom: 8 }}>
+            {shown.map(renderRow)}
+          </div>
+        )}
 
         {filtered.length > visible && (
           <button

@@ -4,6 +4,9 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useStore } from '../store/useStore'
 import { logAuditEvent } from '../lib/audit'
+import { ForgotPanel, BACK_LINK_COLOR } from '../components/auth/ResetShell'
+import { useIsDesktop } from '../hooks/useMediaQuery'
+import { Wordmark } from '../components/brand/Wordmark'
 import { CheckIcon } from '../components/ui/Icon'
 import {
   AuthPage, SignupLedgerAside, AuthWordmark, AuthLabel, AuthError, HeroTiles, PrimaryPill, OutlinePill,
@@ -57,6 +60,9 @@ function friendlyError(msg: string): string {
 
 export function Login() {
   const [mode,        setMode]        = useState<'login' | 'signup'>('login')
+  const [forgot,      setForgot]      = useState(false)
+  const desktop = useIsDesktop()
+  const lastLevel = parseInt(localStorage.getItem('youxp-last-seen-level') ?? '0', 10) || 0
   const [error,       setError]       = useState<string | null>(null)
   const [resetMsg,    setResetMsg]    = useState<string | null>(null)
   const [showPass,    setShowPass]    = useState(false)
@@ -193,14 +199,30 @@ export function Login() {
   const locked = lockedUntil > Date.now()
   const errText = errors.password?.message ?? error
 
+  if (forgot) return <ForgotPanel initialEmail={emailVal} onBack={() => setForgot(false)} />
+
+  const leftOff = !desktop && mode === 'login' && lastLevel > 1
+
   return (
     <AuthPage aside={mode === 'signup' ? <SignupLedgerAside /> : undefined}>
       <div className={mode === 'signup' ? 'auth-mobile-only' : undefined} style={{ padding: '0 0 0' }}>
-        <AuthWordmark />
-        <HeroTiles />
-        <h1 style={{ fontSize: 28, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-0.03em', margin: '18px 0 0', color: 'var(--text-primary)' }}>
-          {mode === 'login' ? 'Everything you do earns XP.' : 'Pick what you want to level up.'}
-        </h1>
+        {leftOff ? (
+          <div>
+            <Wordmark size={24} showPulse={false} />
+            <div aria-hidden="true" style={{ fontSize: 150, fontWeight: 700, lineHeight: 0.85, letterSpacing: '-0.07em', color: 'var(--accent)', marginTop: 16 }}>{lastLevel}</div>
+            <h1 className="font-mono" aria-label={`Level ${lastLevel}. Where you left off`} style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', letterSpacing: '0.14em', margin: '4px 0 0' }}>
+              WHERE YOU LEFT OFF
+            </h1>
+          </div>
+        ) : (
+          <>
+            <AuthWordmark />
+            <HeroTiles />
+            <h1 style={{ fontSize: 28, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-0.03em', margin: '18px 0 0', color: 'var(--text-primary)' }}>
+              {mode === 'login' ? 'Everything you do earns XP.' : 'Pick what you want to level up.'}
+            </h1>
+          </>
+        )}
       </div>
 
       {mode === 'signup' && (
@@ -322,16 +344,7 @@ export function Login() {
           {mode === 'login' && (
             <button
               type="button"
-              onClick={async () => {
-                const email = watch('email')
-                if (!email) { setError('Enter your email first'); return }
-                const { error: resetErr } = await supabase.auth.resetPasswordForEmail(email, {
-                  redirectTo: `${window.location.origin}/reset-password?reset=1`,
-                })
-                if (resetErr) { setError(resetErr.message); return }
-                setError(null)
-                setResetMsg('Reset link sent — check your inbox.')
-              }}
+              onClick={() => { setError(null); setForgot(true) }}
               style={{
                 background: 'none', border: 'none', cursor: 'pointer', padding: '10px 0 0', minHeight: 44,
                 color: 'var(--text-secondary)', fontSize: 13, fontWeight: 600, textDecoration: 'underline',
@@ -479,7 +492,7 @@ export function Login() {
           onClick={() => switchMode(mode === 'login' ? 'signup' : 'login')}
           style={{
             background: 'none', border: 'none', padding: '12px 0', minHeight: 44, cursor: 'pointer',
-            color: 'var(--accent)', font: 'inherit', textDecoration: 'underline',
+            color: BACK_LINK_COLOR, font: 'inherit', textDecoration: 'underline',
           }}
         >
           {mode === 'login' ? 'Create an account' : 'Sign in'}

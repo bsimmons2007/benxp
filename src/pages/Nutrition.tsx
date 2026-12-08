@@ -28,6 +28,7 @@ import { useStore } from '../store/useStore'
 import { usePageTitle } from '../hooks/usePageTitle'
 import type { Meal } from '../types'
 import { DesktopLogHeader, LogColumns } from '../components/logs/desktopLog'
+import { DeskCard, DeskRow, DeskBars, DeskInputLabel, DESK_FIELD, lastNDays } from '../components/logs/desktopCharts'
 
 const MEAL_TYPES: Meal['meal_type'][] = ['Breakfast', 'Lunch', 'Dinner', 'Snack']
 const GOALS: { key: GoalMode; label: string }[] = [
@@ -213,6 +214,12 @@ export function Nutrition() {
       }))
   }, [filtered])
 
+  const calBars = useMemo(() => {
+    const byDate: Record<string, number> = {}
+    for (const m of allMeals) byDate[m.date] = (byDate[m.date] ?? 0) + n(m.calories)
+    return lastNDays(7, todayStr).map((d, i, arr) => ({ label: d.label, value: byDate[d.iso] ?? 0, highlight: i === arr.length - 1 }))
+  }, [allMeals, todayStr])
+
   const calRemaining = targets ? targets.target - caloriesToday : null
 
   return (
@@ -230,6 +237,73 @@ export function Nutrition() {
             { label: 'Meals', value: todayMeals.length },
           ]}
         />
+
+
+        <DeskRow>
+          <div style={{ flex: 1.5, minWidth: 0 }}>
+            <DeskCard label="Calories, 7 days">
+              <DeskBars color="var(--cat-mood)" goal={targets?.target} ariaLabel="Calories, last 7 days" data={calBars} />
+            </DeskCard>
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <DeskCard label="Add">
+              <form onSubmit={e => { e.preventDefault(); addMeal() }}>
+                <div style={{ display: 'flex', gap: 4, marginBottom: 12, flexWrap: 'wrap' }}>
+                  {MEAL_TYPES.map(t => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setMealType(t)}
+                      aria-pressed={mealType === t}
+                      style={{
+                        minHeight: 36, padding: '0 12px', borderRadius: 18, fontSize: 12, fontWeight: 700, cursor: 'pointer',
+                        background: mealType === t ? 'var(--cat-mood)' : 'transparent',
+                        color: mealType === t ? 'var(--surface-0)' : 'var(--text-primary)',
+                        border: `1.5px solid ${mealType === t ? 'var(--cat-mood)' : 'var(--border-default)'}`,
+                      }}
+                    >{t}</button>
+                  ))}
+                </div>
+                <label style={{ display: 'block' }}>
+                  <DeskInputLabel>Meal</DeskInputLabel>
+                  <input type="text" value={name} onChange={e => setName(e.target.value)} placeholder="Chicken bowl" style={{ ...DESK_FIELD, fontFamily: 'var(--font-sans)' }} />
+                </label>
+                <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
+                  <label style={{ flex: 1, minWidth: 0 }}>
+                    <DeskInputLabel>Kcal</DeskInputLabel>
+                    <input type="number" inputMode="numeric" value={calories} onChange={e => setCalories(e.target.value)} placeholder="620" style={DESK_FIELD} />
+                  </label>
+                  <label style={{ flex: 1, minWidth: 0 }}>
+                    <DeskInputLabel>Protein (g)</DeskInputLabel>
+                    <input type="number" inputMode="numeric" value={protein} onChange={e => setProtein(e.target.value)} placeholder="45" style={DESK_FIELD} />
+                  </label>
+                </div>
+                <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
+                  <label style={{ flex: 1, minWidth: 0 }}>
+                    <DeskInputLabel>Carbs (g)</DeskInputLabel>
+                    <input type="number" inputMode="numeric" value={carbs} onChange={e => setCarbs(e.target.value)} style={DESK_FIELD} />
+                  </label>
+                  <label style={{ flex: 1, minWidth: 0 }}>
+                    <DeskInputLabel>Fat (g)</DeskInputLabel>
+                    <input type="number" inputMode="numeric" value={fat} onChange={e => setFat(e.target.value)} style={DESK_FIELD} />
+                  </label>
+                </div>
+                <button
+                  type="submit"
+                  disabled={submitting || !calories || parseFloat(calories) < 0 || !userId}
+                  style={{
+                    width: '100%', height: 46, borderRadius: 23, border: 0, marginTop: 12, fontSize: 15, fontWeight: 700,
+                    background: (!submitting && calories && parseFloat(calories) >= 0) ? 'var(--accent)' : 'var(--input-bg)',
+                    color: (!submitting && calories && parseFloat(calories) >= 0) ? 'var(--color-ink)' : 'var(--text-muted)',
+                    cursor: (!submitting && calories) ? 'pointer' : 'default',
+                  }}
+                >
+                  {submitting ? 'Logging...' : 'Add meal'}
+                </button>
+              </form>
+            </DeskCard>
+          </div>
+        </DeskRow>
 
         <LogColumns
           mainFirst
@@ -320,8 +394,8 @@ export function Nutrition() {
 
           </>}
           side={<>
-        {/* ADD MEAL */}
-        <Card className="mb-4">
+        {/* ADD MEAL (phone; desktop uses the inline Add card above) */}
+        <Card className="mb-4 xl:hidden">
           <p className="font-mono mb-2" style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Add a meal</p>
 
           <div style={{ display: 'flex', gap: 4, marginBottom: 12, flexWrap: 'wrap' }}>

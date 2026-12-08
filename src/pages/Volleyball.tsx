@@ -1,4 +1,6 @@
 import { GameLogPage } from '../components/GameLogPage'
+import { LedgerBarsCard } from '../components/gamelog/charts'
+import { formatDate } from '../lib/utils'
 import type { GameLogConfig } from '../components/GameLogPage'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { XP_RATES } from '../lib/xp'
@@ -15,7 +17,9 @@ const config: GameLogConfig<VolleyballSession> = {
   emptyTitle: 'No games logged yet',
   emptySub: 'Log your first volleyball game to start tracking.',
   logButtonLabel: 'Log Game',
+  saveLabel: 'Save',
   resultMode: 'winloss',
+  tone: 'var(--cat-cardio)',
   xp: (win) => XP_RATES.volleyball_game + (win ? XP_RATES.volleyball_win : 0),
   variants: {
     key: 'format',
@@ -44,8 +48,8 @@ const config: GameLogConfig<VolleyballSession> = {
       },
       {
         key: 'Sand',
-        label: 'Sand',
-        emptySub: 'Log your first sand volleyball game to start tracking.',
+        label: 'Beach',
+        emptySub: 'Log your first beach volleyball game to start tracking.',
         scorePair: { aKey: 'my_score', bKey: 'opp_score', aLabel: 'My Score', bLabel: 'Opp Score', aPlaceholder: '21', bPlaceholder: '18' },
         textFields: [
           { key: 'partner', label: 'Partner (optional)', placeholder: 'Name…' },
@@ -58,7 +62,25 @@ const config: GameLogConfig<VolleyballSession> = {
           notes: d.notes || null,
         }),
         toast: (r) => (r === 'win' ? 'Beach winner!' : 'Keep grinding!'),
-        historySub: (g) => (g.partner ? `w/ ${g.partner}` : 'Sand'),
+        historySub: (g) => (g.partner ? `w/ ${g.partner}` : 'Beach'),
+      },
+      {
+        key: 'Grass',
+        label: 'Grass',
+        emptySub: 'Log your first grass volleyball game to start tracking.',
+        scorePair: { aKey: 'my_score', bKey: 'opp_score', aLabel: 'My Score', bLabel: 'Opp Score', aPlaceholder: '21', bPlaceholder: '18' },
+        textFields: [
+          { key: 'partner', label: 'Partner (optional)', placeholder: 'Name…' },
+          { key: 'opponent', label: 'Opponent (optional)', placeholder: 'Team…' },
+          { key: 'notes', label: 'Notes (optional)', placeholder: 'Park, tournament…' },
+        ],
+        buildInsert: (d) => ({
+          partner: d.partner || null,
+          opponent: d.opponent || null,
+          notes: d.notes || null,
+        }),
+        toast: (r) => (r === 'win' ? 'Grass winner!' : 'Keep grinding!'),
+        historySub: (g) => (g.partner ? `w/ ${g.partner}` : 'Grass'),
       },
     ],
   },
@@ -73,7 +95,19 @@ const config: GameLogConfig<VolleyballSession> = {
       label: 'Win %',
       value: (rows) => rows.length ? `${Math.round((rows.filter(r => r.win).length / rows.length) * 100)}%` : '—',
     },
+    { label: 'Sessions', value: (rows) => rows.length || '—' },
   ],
+  heroSub: (all) => `${all.filter(r => r.win).length}-${all.filter(r => !r.win).length} record`,
+  desktopChart: (all) => {
+    const sets = all.some(r => r.sets_won != null)
+    return (
+      <LedgerBarsCard
+        title={sets ? 'Sets won per session' : 'Points per session'}
+        color="var(--cat-cardio)"
+        data={[...all].reverse().slice(-8).map(r => ({ label: formatDate(r.date).slice(0, 6), value: (sets ? r.sets_won : r.my_score) ?? 0 }))}
+      />
+    )
+  },
 }
 
 export function Volleyball() {

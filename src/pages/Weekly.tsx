@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react'
+﻿import { useEffect, useMemo, useState } from 'react'
 import { Card } from '../components/ui/Card'
 import { ProgressBar } from '../components/ui/ProgressBar'
 import { ChevronLeftIcon, ChevronRightIcon, CheckIcon } from '../components/ui/Icon'
@@ -6,6 +6,11 @@ import { LedgerCard, BarRow, MONO_LABEL, BIG_NUM } from '../components/stats-pag
 import { supabase } from '../lib/supabase'
 import { XP_RATES } from '../lib/xp'
 import { today as appToday, localDateStr, isNextCalendarDay } from '../lib/utils'
+import { useStore } from '../store/useStore'
+import { useStreak } from '../hooks/useStreak'
+import { computeWeek } from '../lib/weekRecap'
+import { useIsDesktop } from '../hooks/useMediaQuery'
+import { Kpi, KpiRow, Panel, PanelRow, BarChart, CatBars, useXPDays, sumRange, catTotals, addDays, CAT_COLOR } from '../components/stats-pages/desktopKit'
 
 function getMondayOfWeek(date: Date): string {
   const d = new Date(date)
@@ -44,7 +49,71 @@ interface WeeklyData {
   catXP:          { label: string; xp: number; color: string }[]
 }
 
+function weekRange(monday: string) {
+  const f = (iso: string) => { const d = new Date(iso + 'T12:00:00'); return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) }
+  return `${f(monday)} to ${f(addDays(monday, 6))}`
+}
+
+function WeekNav({ offset, setOffset, label }: { offset: number; setOffset: (fn: (w: number) => number) => void; label: string }) {
+  const cur = offset === 0
+  return (
+    <div className="flex items-center gap-1" style={{ marginTop: 14 }}>
+      <button type="button" aria-label="Previous week" onClick={() => setOffset(w => w - 1)}
+        style={{ width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', cursor: 'pointer' }}>
+        <ChevronLeftIcon size={20} color="var(--accent)" />
+      </button>
+      <p className="font-mono" style={{ ...MONO_LABEL, color: 'var(--text-secondary)', minWidth: 130, textAlign: 'center' }}>{label}</p>
+      <button type="button" aria-label="Next week" onClick={() => setOffset(w => Math.min(0, w + 1))} disabled={cur}
+        style={{ width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', cursor: cur ? 'default' : 'pointer' }}>
+        <ChevronRightIcon size={20} color={cur ? 'var(--text-disabled)' : 'var(--accent)'} />
+      </button>
+    </div>
+  )
+}
+
+function WeekDesktop() {
+  const [offset, setOffset] = useState(0)
+  const rawRows = useStore(s => s.rawRows)
+  const { activeDays } = useStreak()
+  const { events, byDay, loading } = useXPDays()
+  const todayStr = appToday()
+  const monday = getMondayOfWeek(new Date(addDays(todayStr, offset * 7) + 'T12:00:00'))
+  const sunday = addDays(monday, 6)
+  const week = useMemo(() => (rawRows ? computeWeek(rawRows, activeDays, monday) : null), [rawRows, activeDays, monday])
+  const days = useMemo(() => Array.from({ length: 7 }, (_, i) => {
+    const iso = addDays(monday, i)
+    return { key: iso, value: byDay.get(iso) ?? 0, label: ['M', 'T', 'W', 'T', 'F', 'S', 'S'][i], hi: iso === todayStr, title: `${iso}: ${(byDay.get(iso) ?? 0).toLocaleString()} XP` }
+  }), [monday, byDay, todayStr])
+  const total = sumRange(byDay, monday, sunday)
+  const cats = useMemo(() => catTotals(events, monday, sunday), [events, monday, sunday])
+  return (
+    <>
+      <WeekNav offset={offset} setOffset={setOffset} label={offset === 0 ? 'This week' : weekRange(monday)} />
+      <KpiRow>
+        <Kpi label="XP this week" value={loading ? '-' : total.toLocaleString()} color="var(--accent)" />
+        <Kpi label="Workouts" value={week ? String(week.workouts) : '-'} />
+        <Kpi label="Miles" value={week ? String(week.moveMiles) : '-'} unit="mi" color="var(--green)" />
+        <Kpi label="Sleep avg" value={week?.sleepAvg != null ? String(week.sleepAvg) : '-'} unit={week?.sleepAvg != null ? 'h' : undefined} color="var(--cat-sleep)" />
+      </KpiRow>
+      <PanelRow cols="3fr 2fr">
+        <Panel label="XP per day"><BarChart data={days} height={170} /></Panel>
+        <Panel label="Where it came from">
+          {cats.length === 0
+            ? <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 10 }}>{loading ? 'Loading...' : 'No XP logged this week yet.'}</p>
+            : <CatBars rows={cats.slice(0, 6)} />}
+        </Panel>
+      </PanelRow>
+    </>
+  )
+}
+
 export function WeeklyContent() {
+  const desktop = useIsDesktop()
+  return desktop ? <WeekDesktop /> : <WeeklyPhone />
+}
+
+function WeeklyPhone() {
+  const { events, byDay } = useXPDays()
   const [data, setData]         = useState<WeeklyData | null>(null)
   const [loading, setLoading]   = useState(true)
   const [weekOffset, setWeekOffset] = useState(0) // 0 = this week, -1 = last week
@@ -161,6 +230,7 @@ export function WeeklyContent() {
   }, [monday, sunday])
 
   const WEEK_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+  const weekCats = catTotals(events, monday, sunday)
 
   return (
     <>
@@ -193,30 +263,20 @@ export function WeeklyContent() {
             <LedgerCard className="mb-3">
               <p style={{ ...MONO_LABEL, color: 'var(--text-secondary)', letterSpacing: '0.12em' }}>XP this week</p>
               <p className="xp-number" style={{ ...BIG_NUM, fontSize: 40, color: 'var(--accent)', marginTop: 4 }}>
-                {data.xpEarned.toLocaleString()}
+                {(events.length > 0 ? sumRange(byDay, monday, sunday) : data.xpEarned).toLocaleString()}
               </p>
               {data.xpEarned === 0 && (
                 <p className="text-xs mt-2" style={{ color: 'var(--text-muted)' }}>No activity logged this week yet.</p>
               )}
-              <div className="flex justify-between gap-1.5" style={{ marginTop: 14 }}>
-                {WEEK_DAYS.map((day, i) => {
-                  const date = new Date(monday + 'T12:00:00')
-                  date.setDate(date.getDate() + i)
-                  const iso  = localDateStr(date)
-                  const active = data.activeDays.includes(iso)
-                  const isToday = iso === todayStr
-                  return (
-                    <div key={day} className="flex flex-col items-center gap-1 flex-1">
-                      <div style={{
-                        width: '100%', height: 44, borderRadius: 4,
-                        background: active ? 'var(--accent)' : 'var(--surface-2)',
-                        outline: isToday ? '2px solid var(--text-primary)' : 'none', outlineOffset: -2,
-                      }} />
-                      <span className="font-mono" style={{ fontSize: 11, color: isToday ? 'var(--accent)' : 'var(--text-secondary)' }}>{day[0]}</span>
-                    </div>
-                  )
+              <BarChart
+                height={100}
+                maxBar={48}
+                data={WEEK_DAYS.map((day, i) => {
+                  const iso = addDays(monday, i)
+                  const v = byDay.get(iso) ?? 0
+                  return { key: day, value: v, label: day[0], hi: iso === todayStr, title: `${iso}: ${v.toLocaleString()} XP` }
                 })}
-              </div>
+              />
               {data.streak > 1 && (
                 <p className="font-mono text-center" style={{ fontSize: 11, marginTop: 10, color: 'var(--accent)' }}>
                   {data.streak}-day active streak this week
@@ -224,10 +284,10 @@ export function WeeklyContent() {
               )}
             </LedgerCard>
 
-            {data.catXP.length > 0 && (
+            {weekCats.length > 0 && (
               <LedgerCard className="mb-3" style={{ padding: '10px 16px' }}>
-                {data.catXP.map(c => (
-                  <BarRow key={c.label} label={c.label} value={c.xp.toLocaleString()} pct={c.xp / data.catXP[0].xp} color={c.color} />
+                {weekCats.slice(0, 5).map(c => (
+                  <BarRow key={c.label} label={c.label} value={c.xp.toLocaleString()} pct={c.xp / weekCats[0].xp} color={CAT_COLOR[c.label] ?? 'var(--accent)'} />
                 ))}
               </LedgerCard>
             )}

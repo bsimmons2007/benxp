@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Card } from '../ui/Card'
 import { Toast } from '../ui/Toast'
 import { MilestoneOverlay } from '../ui/MilestoneOverlay'
@@ -6,6 +6,7 @@ import { BookmarkIcon, CloseIcon } from '../ui/Icon'
 import { supabase } from '../../lib/supabase'
 import { today } from '../../lib/utils'
 import { checkForPR, getMilestoneHit, LIFT_MILESTONES, XP_RATES, epleyEst1RM } from '../../lib/xp'
+import type { PrHistory } from '../../types'
 import { useStore } from '../../store/useStore'
 import { ExerciseRow } from './ExerciseRow'
 import type { ExerciseMeta } from './ExercisePicker'
@@ -14,7 +15,16 @@ import type { SessionEntry, WorkoutTemplate } from './workoutSession'
 
 // ── Session log panel ─────────────────────────────────────────────
 
-export function LogWorkoutPanel({ onLogged, exercises }: { onLogged: () => void; exercises: ExerciseMeta[] }) {
+interface LogWorkoutPanelProps {
+  onLogged: () => void
+  exercises: ExerciseMeta[]
+  /** Current best est. 1RM per lift; enables the NEW PR chip while logging sets. */
+  prs?: Record<string, PrHistory>
+  /** Increment to open the session form from outside (desktop "Add set"). */
+  openSignal?: number
+}
+
+export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWorkoutPanelProps) {
   const [open,       setOpen]       = useState(false)
   const [date,       setDate]       = useState(today())
   const [entries,    setEntries]    = useState<SessionEntry[]>([newEntry()])
@@ -30,6 +40,39 @@ export function LogWorkoutPanel({ onLogged, exercises }: { onLogged: () => void;
   const [tmplOpen,     setTmplOpen]    = useState(false)
   const [savingTmpl,   setSavingTmpl]  = useState(false)
   const [tmplName,     setTmplName]    = useState('')
+  const [startedAt,    setStartedAt]   = useState<number | null>(null)
+  const [nowTick,      setNowTick]     = useState(() => Date.now())
+
+  useEffect(() => {
+    if (!open) { setStartedAt(null); return }
+    setStartedAt(t => t ?? Date.now())
+    setNowTick(Date.now())
+    const id = setInterval(() => setNowTick(Date.now()), 15000)
+    return () => clearInterval(id)
+  }, [open])
+
+  useEffect(() => { if (openSignal) { setOpen(true); setTmplOpen(false) } }, [openSignal])
+
+  const minutes = startedAt ? Math.max(0, Math.floor((nowTick - startedAt) / 60000)) : 0
+
+  const lastSetInfo = useMemo(() => {
+    for (let i = entries.length - 1; i >= 0; i--) {
+      const e = entries[i]
+      const log = e.setLog
+      if (!e.liftName || !log?.length) continue
+      const st = log[log.length - 1]
+      const w = parseFloat(st.weight) || 0
+      const r = parseInt(st.reps) || 0
+      if (!w || !r) return null
+      const est = epleyEst1RM(w, r)
+      const prior = Math.max(prs?.[e.liftName]?.est_1rm ?? 0, ...log.slice(0, -1).map(x => {
+        const pw = parseFloat(x.weight) || 0, pr = parseInt(x.reps) || 0
+        return pw && pr ? epleyEst1RM(pw, pr) : 0
+      }))
+      return { w, r, isPR: prs ? est > prior : false }
+    }
+    return null
+  }, [entries, prs])
 
   useEffect(() => {
     try {
@@ -303,12 +346,20 @@ export function LogWorkoutPanel({ onLogged, exercises }: { onLogged: () => void;
         <form onSubmit={handleSubmit}>
           <div className="mt-3 pop-in" style={{ background: 'var(--text-primary)', color: 'var(--surface-0)', borderRadius: '0 0 28px 28px', padding: '16px 18px 18px', margin: '12px -20px 14px' }}>
             <div className="font-mono" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 600, letterSpacing: '0.1em', opacity: 0.75, textTransform: 'uppercase' }}>
-              <span>Workout</span>
+              <span>Workout / {minutes} min</span>
               <span>{entries.reduce((n, e) => n + (e.setLog?.length ?? 0), 0)} sets logged</span>
             </div>
             <div style={{ fontWeight: 700, fontSize: 30, letterSpacing: '-0.03em', marginTop: 6, lineHeight: 1.1 }}>
               {[...entries].reverse().find(e => e.liftName)?.liftName ?? 'Pick an exercise'}
             </div>
+            {lastSetInfo && (
+              <div style={{ display: 'flex', gap: 10, marginTop: 12, alignItems: 'center' }}>
+                <span className="font-mono" style={{ display: 'inline-flex', alignItems: 'center', height: 26, padding: '0 10px', borderRadius: 13, background: 'var(--accent)', color: 'var(--color-ink)', fontSize: 12, fontWeight: 700 }}>
+                  {lastSetInfo.w} x{lastSetInfo.r}{lastSetInfo.isPR ? ', NEW PR' : ''}
+                </span>
+                {lastSetInfo.isPR && <span className="font-mono" style={{ fontSize: 12, fontWeight: 500, opacity: 0.75 }}>+{XP_RATES.new_pr} XP</span>}
+              </div>
+            )}
           </div>
           <Card className="pop-in">
             {/* Date */}

@@ -1,6 +1,7 @@
 import { getPref, setPref } from './prefs'
 import type { AppStats } from './xp'
 import {
+  TrophyIcon,
   DumbbellIcon, RunIcon, SkateIcon, MountainIcon, MoonIcon, UtensilsIcon, DropletIcon, BrainIcon, RulerIcon,
   BookIcon, GamepadIcon, BasketballIcon, TargetIcon, ChessIcon, GolfIcon, DiscIcon, PoolIcon, TableTennisIcon,
   VolleyballIcon, SpikeballIcon, PersonIcon, CrownIcon, SettingsIcon, ShareIcon, ZapIcon, HobbiesIcon, GridIcon,
@@ -78,6 +79,8 @@ export const HUB_GROUPS: Record<GroupId, HubGroup> = {
     id: 'you', label: 'You', blurb: 'Quests, goals and settings',
     items: [
       { to: '/profile',     label: 'Profile',     Icon: PersonIcon,   sub: 'Badges, skills & identity' },
+      { to: '/badges',      label: 'Badges',      Icon: TrophyIcon,   sub: 'Earned and still locked' },
+      { to: '/skills',      label: 'Skills',      Icon: ZapIcon,      sub: 'Seven skill trees' },
       { to: '/challenges',  label: 'Quests',      Icon: ZapIcon,      sub: 'Weekly, monthly & boss quests' },
       { to: '/goals',       label: 'Goals',       Icon: TargetIcon,   sub: 'Set targets, earn XP' },
       { to: '/leaderboard', label: 'Leaderboard', Icon: CrownIcon,    sub: 'See how you rank' },

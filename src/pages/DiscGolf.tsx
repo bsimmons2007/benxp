@@ -1,4 +1,6 @@
 ﻿import { GameLogPage } from '../components/GameLogPage'
+import { LedgerLineCard } from '../components/gamelog/charts'
+import { formatDate } from '../lib/utils'
 import type { GameLogConfig } from '../components/GameLogPage'
 import { VsParChart, vsParLabel, vsParColor } from '../components/gamelog/vsPar'
 import { usePageTitle } from '../hooks/usePageTitle'
@@ -16,6 +18,10 @@ const config: GameLogConfig<DiscGolfRound> = {
   emptyTitle: 'No rounds logged yet',
   emptySub: 'Log your first disc golf round to start tracking scores.',
   logButtonLabel: 'Log Round',
+  saveLabel: 'Log round',
+  saveLabelDesktop: 'Save round',
+  alwaysOpen: true,
+  tone: 'color-mix(in srgb, var(--cat-wellness) 45%, var(--color-ink))',
   resultMode: 'vs-par',
   noun: 'round',
   searchFields: ['course', 'notes'],
@@ -57,6 +63,27 @@ const config: GameLogConfig<DiscGolfRound> = {
     }
   },
   renderChart: (all) => <VsParChart rows={all} />,
+  heroSub: (all) => `best ${vsParLabel(Math.min(...all.map(r => r.score - r.par)))}`,
+  desktopStats: (all) => {
+    const diffs = all.map(r => r.score - r.par)
+    const best = diffs.length ? Math.min(...diffs) : null
+    const avg = diffs.length ? Math.round(diffs.reduce((a, b) => a + b, 0) / diffs.length) : null
+    return [
+      { label: 'Best', value: best !== null ? vsParLabel(best) : '—', color: best !== null ? vsParColor(best) : undefined },
+      { label: 'Average', value: avg !== null ? vsParLabel(avg) : '—', color: avg !== null ? vsParColor(avg) : undefined },
+      { label: 'Rounds', value: all.length || '—' },
+      { label: 'Under par', value: diffs.filter(d => d < 0).length || '—', color: 'var(--green)' },
+    ]
+  },
+  desktopChart: (all) => (
+    <LedgerLineCard
+      title="Score vs par"
+      color="color-mix(in srgb, var(--cat-wellness) 45%, var(--color-ink))"
+      zeroLine
+      format={vsParLabel}
+      data={[...all].reverse().slice(-12).map(r => ({ label: formatDate(r.date).slice(0, 6), value: r.score - r.par }))}
+    />
+  ),
 }
 
 export function DiscGolf() {

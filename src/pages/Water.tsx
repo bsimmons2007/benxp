@@ -8,6 +8,7 @@ import { EditModal } from '../components/ui/EditModal'
 import { ErrorState } from '../components/ui/ErrorState'
 import { HistoryControls, useHistoryFilter } from '../components/ui/HistoryControls'
 import { DesktopLogHeader, LogColumns } from '../components/logs/desktopLog'
+import { DeskCard, DeskRow, DeskBars, DeskGlass, lastNDays } from '../components/logs/desktopCharts'
 import { EditIcon, DropletIcon } from '../components/ui/Icon'
 import { supabase } from '../lib/supabase'
 import { enqueueWrite } from '../lib/offlineQueue'
@@ -225,6 +226,12 @@ export function Water() {
 
   const totalOz = entries.reduce((s, e) => s + Number(e.oz), 0)
 
+  const weekBars = useMemo(() => {
+    const byDate: Record<string, number> = {}
+    for (const e of allEntries) byDate[e.date] = (byDate[e.date] ?? 0) + Number(e.oz)
+    return lastNDays(7, todayStr).map((d, i, arr) => ({ label: d.label, value: byDate[d.iso] ?? 0, highlight: i === arr.length - 1 }))
+  }, [allEntries, todayStr])
+
   const { search: historySearch, setSearch: setHistorySearch, range: historyRange, setRange: setHistoryRange, filtered: historyFiltered } = useHistoryFilter(allEntries, [])
 
   const dayGroups = useMemo<DayGroup[]>(() => {
@@ -297,8 +304,54 @@ export function Water() {
 
         <DesktopLogHeader title="Water" sub={`Goal ${goalOz} oz`} />
 
+        <DeskRow marginTop={0}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <DeskCard pad={24}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 28 }}>
+                <DeskGlass fill={goalOz > 0 ? totalOz / goalOz : 0} color="var(--cat-cardio)" />
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontFamily: 'var(--font-sans)', fontWeight: 700, fontSize: 80, lineHeight: 0.9, letterSpacing: '-0.05em', color: 'var(--cat-cardio)' }}>{totalOz.toFixed(0)}</div>
+                  <div style={{ fontSize: 22, fontWeight: 700, marginTop: 4 }}>of {goalOz} oz</div>
+                  <div style={{ display: 'flex', gap: 8, marginTop: 16, flexWrap: 'wrap' }}>
+                    {[8, 16, 24].map((oz, i) => (
+                      <button
+                        key={oz}
+                        type="button"
+                        disabled={adding}
+                        onClick={() => addWater(oz)}
+                        style={{ height: 46, padding: '0 16px', borderRadius: 23, border: 0, fontSize: 15, fontWeight: 700, cursor: 'pointer', background: i === 0 ? 'var(--accent)' : 'var(--text-primary)', color: i === 0 ? 'var(--color-ink)' : 'var(--surface-0)', opacity: adding ? 0.6 : 1 }}
+                      >
+                        +{oz}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    aria-label={`Daily goal ${goalOz} ounces. Edit`}
+                    onClick={() => { setGoalInput(String(goalOz)); setEditingGoal(true) }}
+                    style={{ marginTop: 10, minHeight: 44, padding: 0, background: 'none', border: 0, fontWeight: 700, fontSize: 13, color: 'var(--text-secondary)', textDecoration: 'underline', cursor: 'pointer' }}
+                  >
+                    Edit daily goal
+                  </button>
+                </div>
+              </div>
+            </DeskCard>
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <DeskCard label="This week">
+              <DeskBars
+                color="var(--cat-cardio)"
+                goal={goalOz}
+                ariaLabel="Water, last 7 days"
+                data={weekBars}
+              />
+            </DeskCard>
+          </div>
+        </DeskRow>
+
         <LogColumns
           mainFirst
+          sideOnlyDesktop
           main={<>
         <Card className="mb-3">
           <p className="font-mono" style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Today</p>

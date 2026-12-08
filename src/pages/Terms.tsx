@@ -1,9 +1,6 @@
-import { LegalSummary, LEGAL_TINTS } from '../components/legal/LegalSummary'
-import '../components/overlays/desktopPages.css'
+import { LegalPage, LEGAL_TINTS } from '../components/legal/LegalPage'
 import { ShieldIcon, PersonIcon, TrophyIcon, HeartIcon, AlertIcon, EditIcon } from '../components/ui/Icon'
 import { useNavigate } from 'react-router-dom'
-import { PageWrapper } from '../components/layout/PageWrapper'
-import { TopBar } from '../components/layout/TopBar'
 import { usePageTitle } from '../hooks/usePageTitle'
 
 const EFFECTIVE_DATE = 'May 29, 2026'
@@ -44,27 +41,20 @@ export function Terms() {
   const navigate = useNavigate()
 
   return (
-    <>
-      <TopBar title="Terms of Service" back />
-      <PageWrapper>
-
-        <LegalSummary
+    <LegalPage
           word="Terms"
           bg="var(--accent)"
           updated="Updated Dec 2026"
           closing="The short version: play fair, your data is yours."
-          onContact={() => navigate('/settings')}
           cards={[
-            { icon: <PersonIcon size={22} />, title: 'Using YouXP', body: 'YouXP is a personal tracker for your workouts, sleep, reading and more. You must be 13 or older to create an account. Keep your sign in details private and tell us if you think someone else has used your account.', tint: LEGAL_TINTS[0] },
-            { icon: <ShieldIcon size={22} />, title: 'Your data is yours', body: 'Everything you log belongs to you. You can export all of it as CSV, hide your profile, or delete your account from Settings at any time. Deleting your account removes your logs.', tint: LEGAL_TINTS[1] },
-            { icon: <TrophyIcon size={22} />, title: 'XP, levels and the leaderboard', body: 'XP is calculated from what you log and the rates in Settings. Changing a rate recalculates your history. The leaderboard is optional and only shows your name, level and XP.', tint: LEGAL_TINTS[2] },
-            { icon: <AlertIcon size={22} />, title: 'Fair use', body: "Do not try to access anyone else's account, overload the service, or log fake data to climb the leaderboard. We may limit or remove accounts that do.", tint: LEGAL_TINTS[3] },
-            { icon: <HeartIcon size={22} />, title: 'Health information', body: 'YouXP is not medical advice. Sleep, nutrition and exercise numbers are for your own tracking. Talk to a professional before changing your training or diet.', tint: LEGAL_TINTS[4] },
-            { icon: <EditIcon size={22} />, title: 'Changes and contact', body: 'We may update these terms. If something important changes, we will tell you in the app. Questions can be sent from the Settings page.', tint: LEGAL_TINTS[5] },
+            { icon: <PersonIcon size={22} />, title: 'Using YouXP', body: 'YouXP is a personal tracker for your workouts, sleep, reading and more. You must be 13 or older to create an account. Keep your sign in details private and tell us if you think someone else has used your account.', tint: LEGAL_TINTS.gold },
+            { icon: <ShieldIcon size={22} />, title: 'Your data is yours', body: 'Everything you log belongs to you. You can export all of it as CSV, hide your profile, or delete your account from Settings at any time. Deleting your account removes your logs.', tint: LEGAL_TINTS.accent },
+            { icon: <TrophyIcon size={22} />, title: 'XP, levels and the leaderboard', body: 'XP is calculated from what you log and the rates in Settings. Changing a rate recalculates your history. The leaderboard is optional and only shows your name, level and XP.', tint: LEGAL_TINTS.violet },
+            { icon: <AlertIcon size={22} />, title: 'Fair use', body: "Do not try to access anyone else's account, overload the service, or log fake data to climb the leaderboard. We may limit or remove accounts that do.", tint: LEGAL_TINTS.periwinkle },
+            { icon: <HeartIcon size={22} />, title: 'Health information', body: 'YouXP is not medical advice. Sleep, nutrition and exercise numbers are for your own tracking. Talk to a professional before changing your training or diet.', tint: LEGAL_TINTS.orange },
+            { icon: <EditIcon size={22} />, title: 'Changes and contact', body: 'We may update these terms. If something important changes, we will tell you in the app. Questions can be sent from the Settings page.', tint: LEGAL_TINTS.teal },
           ]}
-        />
-
-        <p style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)', marginBottom: 6 }}>Full text</p>
+        >
 
         {/* Hero */}
         <div style={{ padding: '6px 2px 14px' }}>
@@ -330,7 +320,6 @@ export function Terms() {
           </div>
         </Section>
 
-      </PageWrapper>
-    </>
+    </LegalPage>
   )
 }

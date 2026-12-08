@@ -19,6 +19,7 @@ import { DesktopLogHeader, PhoneOnly, LogColumns } from '../components/logs/desk
 import { today } from '../lib/utils'
 import { TabPill } from '../components/records/TabPill'
 import { MuscleGroupIcon } from '../components/records/ExercisePicker'
+import { DesktopLift } from '../components/records/DesktopLift'
 import type { ExerciseMeta } from '../components/records/ExercisePicker'
 
 // ── Main page ─────────────────────────────────────────────────────
@@ -33,6 +34,7 @@ export function Records() {
   const [exercises,       setExercises]     = useState<ExerciseMeta[]>([])
   const [muscleFilter,    setMuscleFilter]  = useState<string | null>(null)
   const [loadError,       setLoadError]     = useState(false)
+  const [openSignal,      setOpenSignal]    = useState(0)
 
   async function load() {
     setLoadError(false)
@@ -72,23 +74,22 @@ export function Records() {
 
   const todayStr = today()
   const setsToday = history.filter(r => r.date === todayStr).length
-  const prCount = Object.keys(prs).length
 
   return (
     <>
       <TopBar title="Lifting" />
       <PageWrapper>
 
-        <DesktopLogHeader
-          title="Lifting"
-          sub={`${setsToday} ${setsToday === 1 ? 'set' : 'sets'} today`}
-          stats={[
-            { label: 'Sets today', value: setsToday, color: 'var(--accent)' },
-            { label: 'Gym streak', value: streak.gymCurrent, unit: 'd' },
-            { label: 'Best streak', value: streak.gymLongest, unit: 'd' },
-            { label: 'Lifts with PR', value: prCount },
-          ]}
-        />
+        <DesktopLogHeader title="Lifting" sub={`${setsToday} ${setsToday === 1 ? 'set' : 'sets'} today`} />
+
+        {tab === 'log' && (
+          <DesktopLift
+            history={history}
+            today={todayStr}
+            groupByLift={exerciseGroupMap}
+            onAddSet={() => setOpenSignal(n => n + 1)}
+          />
+        )}
 
         <PhoneOnly>
         {/* ── Gym streak banner ── */}
@@ -126,7 +127,7 @@ export function Records() {
         {/* ── Log tab ── */}
         <div style={{ display: tab === 'log' ? 'block' : 'none' }}>
           <LogColumns
-            side={<LogWorkoutPanel onLogged={load} exercises={exercises} />}
+            side={<LogWorkoutPanel onLogged={load} exercises={exercises} prs={prs} openSignal={openSignal} />}
             main={<>
           {allLoggedLifts.length > 0 && (
             <>

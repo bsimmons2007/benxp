@@ -4,10 +4,12 @@ import { Card } from '../components/ui/Card'
 import { useStore } from '../store/useStore'
 import type { RawActivityData } from '../store/useStore'
 import { XP_RATES } from '../lib/xp'
-import { CHART_TOOLTIP_STYLE, localDateStr, isNextCalendarDay } from '../lib/utils'
+import { CHART_TOOLTIP_STYLE, localDateStr } from '../lib/utils'
 import { CalendarIcon } from '../components/ui/Icon'
 import { EmptyState } from '../components/ui/EmptyState'
 import { MONO_LABEL, BIG_NUM, toneAt } from '../components/stats-pages/ledger'
+import { useIsDesktop } from '../hooks/useMediaQuery'
+import { Kpi, KpiRow, Panel, PanelRow, BarChart as XPBars, HeatCalendar, useXPDays } from '../components/stats-pages/desktopKit'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const DAY_LABELS = ['Mon', '', 'Wed', '', 'Fri', '', '']
@@ -143,19 +145,82 @@ function buildGrid(year: number, dayCounts: Record<string, number>): WeekCol[] {
   return weeks
 }
 
-function longestStreakInYear(activeDates: Set<string>, year: number): number {
-  const dates = [...activeDates].filter(d => d.startsWith(`${year}-`)).sort()
-  let best = 0, run = 0
-  for (let i = 0; i < dates.length; i++) {
-    if (i === 0) { run = 1 } else {
-      run = isNextCalendarDay(dates[i - 1], dates[i]) ? run + 1 : 1
-    }
-    if (run > best) best = run
-  }
-  return best
+function YearDesktop() {
+  const rawRows = useStore(s => s.rawRows)
+  const { byDay } = useXPDays()
+  const events = useMemo(() => (rawRows ? collectEvents(rawRows) : []), [rawRows])
+  const years = useMemo(() => {
+    const set = new Set(events.map(e => parseInt(e.date.slice(0, 4))))
+    set.add(new Date().getFullYear())
+    return [...set].filter(y => y >= 2000 && y <= 2100).sort((a, b) => b - a)
+  }, [events])
+  const [year, setYear] = useState(() => new Date().getFullYear())
+  const pre = `${year}-`
+  const stats = useMemo(() => {
+    const monthXP = Array<number>(12).fill(0)
+    let total = 0
+    byDay.forEach((v, k) => { if (k.startsWith(pre)) { total += v; monthXP[parseInt(k.slice(5, 7)) - 1] += v } })
+    const r = rawRows
+    const workouts = r ? new Set(r.liftingRows.filter(x => x.date.startsWith(pre)).map(x => x.date)).size : 0
+    const miles = r
+      ? r.cardioRows.filter(x => x.date.startsWith(pre)).reduce((s, x) => s + (x.distance_miles ?? 0), 0) +
+        r.skateRows.filter(x => x.date.startsWith(pre)).reduce((s, x) => s + (x.miles ?? 0), 0) +
+        r.hikeRows.filter(x => x.date.startsWith(pre)).reduce((s, x) => s + (x.distance_miles ?? 0), 0)
+      : 0
+    const books = r ? r.bookRows.filter(x => x.date_finished?.startsWith(pre)).length : 0
+    const counts: Record<string, number> = {}
+    for (const e of events) if (e.date.startsWith(pre)) counts[e.date] = (counts[e.date] ?? 0) + 1
+    return { monthXP, total, workouts, miles: Math.round(miles), books, counts }
+  }, [byDay, rawRows, events, pre])
+  const nowYear = new Date().getFullYear()
+  const endDate = year === nowYear ? localDateStr(new Date()) : `${year}-12-31`
+  const curMonth = new Date().getMonth()
+  return (
+    <>
+      <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: 14 }}>
+        <div style={{ fontSize: 80, lineHeight: 0.95, fontWeight: 700, letterSpacing: '-0.04em', color: 'var(--text-primary)' }}>
+          {year}<span style={{ color: 'var(--accent)' }}>.</span>
+        </div>
+        {years.length > 1 && (
+          <div className="flex gap-2">
+            {years.map(y => (
+              <button key={y} type="button" onClick={() => setYear(y)} className="font-mono"
+                style={{
+                  height: 36, padding: '0 14px', borderRadius: 18, fontSize: 13, fontWeight: 700, cursor: 'pointer',
+                  background: year === y ? 'var(--text-primary)' : 'transparent',
+                  color: year === y ? 'var(--surface-0)' : 'var(--text-primary)',
+                  border: `1.5px solid ${year === y ? 'var(--text-primary)' : 'var(--border-default)'}`,
+                }}>{y}</button>
+            ))}
+          </div>
+        )}
+      </div>
+      <KpiRow>
+        <Kpi label="Total XP" value={stats.total.toLocaleString()} color="var(--accent)" />
+        <Kpi label="Workouts" value={String(stats.workouts)} />
+        <Kpi label="Miles" value={String(stats.miles)} unit="mi" />
+        <Kpi label="Books" value={String(stats.books)} color="var(--tier-monthly)" />
+      </KpiRow>
+      <PanelRow cols="1fr 1fr">
+        <Panel label="XP per month">
+          <XPBars
+            height={170}
+            maxBar={36}
+            data={stats.monthXP.map((v, i) => ({ key: MONTHS[i], value: v, label: MONTHS[i][0], hi: year === nowYear && i === curMonth, title: `${MONTHS[i]}: ${Math.round(v).toLocaleString()} XP` }))}
+          />
+        </Panel>
+        <Panel label="Heat calendar"><HeatCalendar counts={stats.counts} endDate={endDate} weeks={26} /></Panel>
+      </PanelRow>
+    </>
+  )
 }
 
 export function YearlyContent() {
+  const desktop = useIsDesktop()
+  return desktop ? <YearDesktop /> : <YearlyPhone />
+}
+
+function YearlyPhone() {
   const rawRows = useStore(s => s.rawRows)
 
   const events = useMemo(() => (rawRows ? collectEvents(rawRows) : []), [rawRows])
@@ -181,14 +246,10 @@ export function YearlyContent() {
 
   const activeDates = useMemo(() => new Set(Object.keys(dayCounts)), [dayCounts])
   const yearXP      = useMemo(() => (rawRows ? xpForYear(rawRows, year) : 0), [rawRows, year])
-  const streak      = useMemo(() => longestStreakInYear(activeDates, year), [activeDates, year])
-
-  const topCategory = useMemo(() => {
-    const counts: Record<string, number> = {}
-    for (const e of yearEvents) counts[e.category] = (counts[e.category] ?? 0) + 1
-    const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]
-    return top ? top[0] : null
-  }, [yearEvents])
+  const { byDay } = useXPDays()
+  const totalYearXP = useMemo(() => { let t = 0; byDay.forEach((v, k) => { if (k.startsWith(`${year}-`)) t += v }); return t }, [byDay, year])
+  const yearPRs     = useMemo(() => (rawRows ? rawRows.prRows.filter(x => x.date.startsWith(`${year}-`)).length : 0), [rawRows, year])
+  const yearBooks   = useMemo(() => (rawRows ? rawRows.bookRows.filter(x => x.date_finished?.startsWith(`${year}-`)).length : 0), [rawRows, year])
 
   const monthData = useMemo(() =>
     MONTHS.map((label, i) => ({
@@ -211,6 +272,10 @@ export function YearlyContent() {
 
   return (
     <>
+        <div style={{ ...BIG_NUM, fontSize: 64, lineHeight: 0.9, color: 'var(--text-primary)', margin: '4px 0 14px' }}>
+          {year}<span style={{ color: 'var(--accent)' }}>.</span>
+        </div>
+
         {/* Year switcher */}
         {years.length > 1 && (
           <div className="flex gap-2 mb-4">
@@ -309,16 +374,16 @@ export function YearlyContent() {
         {/* Year totals */}
         <div className="grid grid-cols-2 gap-2.5 mb-4">
           {[
-            { label: `XP in ${year}`,   value: yearXP.toLocaleString() },
-            { label: 'Active days',     value: activeDates.size },
-            { label: 'Longest streak',  value: streak ? `${streak}d` : '—' },
-            { label: 'Top category',    value: topCategory ?? '—' },
-          ].map((s, i) => {
-            const t = toneAt(i + 1)
+            { label: 'XP earned',   value: (totalYearXP || yearXP).toLocaleString(), tone: 1 },
+            { label: 'Active days', value: String(activeDates.size),                 tone: 2 },
+            { label: 'New PRs',     value: String(yearPRs),                          tone: 0 },
+            { label: 'Books',       value: String(yearBooks),                        tone: 4 },
+          ].map(s => {
+            const t = toneAt(s.tone)
             return (
-              <div key={s.label} className="card-animate" style={{ background: t.bg, color: t.fg, borderRadius: 22, padding: 14, minHeight: 104, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+              <div key={s.label} className="card-animate" style={{ background: t.bg, color: t.fg, borderRadius: 20, padding: 14, minHeight: 92, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                <p className="font-mono" style={{ ...BIG_NUM, fontSize: 34 }}>{s.value}</p>
                 <p style={MONO_LABEL}>{s.label}</p>
-                <p className="font-mono" style={{ ...BIG_NUM, fontSize: typeof s.value === 'string' && s.value.length > 6 ? 24 : 36 }}>{s.value}</p>
               </div>
             )
           })}

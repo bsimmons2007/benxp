@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import '../overlays/desktopOverlays.css'
 import { useId, useRef, useState } from 'react'
 import { CloseIcon } from './Icon'
+import { UnusualConfirm } from './UnusualConfirm'
 import { useModal } from '../../hooks/useModal'
 
 interface EditModalProps {
@@ -10,11 +11,14 @@ interface EditModalProps {
   onDelete?: () => void | Promise<unknown>
   onSave?:   () => void
   saving?:   boolean
+  /** When set, Save first asks "That looks unusual" with this sentence (e.g. "14 hours of sleep"). */
+  unusual?:  string | null
   children:  ReactNode
 }
 
-export function EditModal({ title, onClose, onDelete, onSave, saving, children }: EditModalProps) {
+export function EditModal({ title, onClose, onDelete, onSave, saving, unusual, children }: EditModalProps) {
   const [deleting, setDeleting] = useState(false)
+  const [confirming, setConfirming] = useState(false)
   const dialogRef = useRef<HTMLDivElement>(null)
   const titleId = useId()
   useModal(true, dialogRef, onClose)
@@ -95,7 +99,7 @@ export function EditModal({ title, onClose, onDelete, onSave, saving, children }
             )}
             {onSave && (
               <button
-                onClick={onSave}
+                onClick={() => { if (unusual) setConfirming(true); else onSave() }}
                 disabled={saving}
                 className="flex-1 font-bold transition-all inline-flex items-center justify-center gap-2"
                 style={{
@@ -121,6 +125,9 @@ export function EditModal({ title, onClose, onDelete, onSave, saving, children }
           </div>
         )}
       </div>
+      {confirming && unusual && (
+        <UnusualConfirm message={unusual} onFix={() => setConfirming(false)} onConfirm={() => { setConfirming(false); onSave?.() }} />
+      )}
     </div>
   )
 }

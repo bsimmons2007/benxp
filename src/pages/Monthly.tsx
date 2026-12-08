@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react'
+﻿import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Card } from '../components/ui/Card'
 import { supabase } from '../lib/supabase'
@@ -7,6 +7,9 @@ import { useCountUp } from '../hooks/useCountUp'
 import { localDateStr } from '../lib/utils'
 import { DumbbellIcon, SkateIcon, GamepadIcon, MoonIcon, TrophyIcon, BookIcon, StarIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon } from '../components/ui/Icon'
 import { LedgerCard, MONO_LABEL, BIG_NUM, toneAt } from '../components/stats-pages/ledger'
+import { useStore } from '../store/useStore'
+import { useIsDesktop } from '../hooks/useMediaQuery'
+import { Panel, PanelRow, BarChart, useXPDays, sumRange } from '../components/stats-pages/desktopKit'
 
 const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December']
 
@@ -38,7 +41,94 @@ interface MonthlyData {
   avgSleep:    number
 }
 
+function monthStats(r: NonNullable<ReturnType<typeof useStore.getState>['rawRows']>, year: number, month: number) {
+  const pre = `${year}-${String(month + 1).padStart(2, '0')}`
+  const inM = (d: string) => d.startsWith(pre)
+  const workouts = new Set(r.liftingRows.filter(x => inM(x.date)).map(x => x.date)).size
+  const miles =
+    r.cardioRows.filter(x => inM(x.date)).reduce((s, x) => s + (x.distance_miles ?? 0), 0) +
+    r.skateRows.filter(x => inM(x.date)).reduce((s, x) => s + (x.miles ?? 0), 0) +
+    r.hikeRows.filter(x => inM(x.date)).reduce((s, x) => s + (x.distance_miles ?? 0), 0)
+  const sleeps = r.sleepRows.filter(x => inM(x.date) && x.hours_slept).map(x => x.hours_slept as number)
+  const sleep = sleeps.length ? sleeps.reduce((a, b) => a + b, 0) / sleeps.length : null
+  return { workouts, miles: Math.round(miles), sleep: sleep == null ? null : Math.round(sleep * 10) / 10 }
+}
+
+function MonthDesktop() {
+  const now = new Date()
+  const [year, setYear] = useState(now.getFullYear())
+  const [month, setMonth] = useState(now.getMonth())
+  const rawRows = useStore(s => s.rawRows)
+  const { byDay, loading } = useXPDays()
+  const isCurrent = year === now.getFullYear() && month === now.getMonth()
+  const { start, end } = monthRange(year, month)
+  const prevY = month === 0 ? year - 1 : year
+  const prevM = month === 0 ? 11 : month - 1
+  const prev = monthRange(prevY, prevM)
+  const total = sumRange(byDay, start, end)
+  const prevTotal = sumRange(byDay, prev.start, prev.end)
+  const delta = prevTotal > 0 ? Math.round(((total - prevTotal) / prevTotal) * 100) : null
+  const dim = new Date(year, month + 1, 0).getDate()
+  const todayKey = localDateStr(now)
+  const bars = useMemo(() => Array.from({ length: dim }, (_, i) => {
+    const key = `${year}-${String(month + 1).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`
+    return { key, value: byDay.get(key) ?? 0, label: (i + 1) % 5 === 0 || i === 0 ? String(i + 1) : '', hi: key === todayKey, title: `${key}: ${(byDay.get(key) ?? 0).toLocaleString()} XP` }
+  }), [byDay, dim, year, month, todayKey])
+  const cur = rawRows ? monthStats(rawRows, year, month) : null
+  const last = rawRows ? monthStats(rawRows, prevY, prevM) : null
+  const rows: { label: string; a: string; b: string }[] = cur && last ? [
+    { label: 'Workouts', a: String(cur.workouts), b: String(last.workouts) },
+    { label: 'Miles', a: String(cur.miles), b: String(last.miles) },
+    { label: 'Sleep avg', a: cur.sleep != null ? `${cur.sleep}h` : '-', b: last.sleep != null ? `${last.sleep}h` : '-' },
+  ] : []
+  function step(n: number) {
+    const d = new Date(year, month + n, 1)
+    if (d > now) return
+    setYear(d.getFullYear()); setMonth(d.getMonth())
+  }
+  const navBtn = { width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', cursor: 'pointer' } as const
+  return (
+    <>
+      <div className="flex items-center gap-1" style={{ marginTop: 14 }}>
+        <button type="button" aria-label="Previous month" onClick={() => step(-1)} style={navBtn}><ChevronLeftIcon size={20} color="var(--accent)" /></button>
+        <p className="font-mono" style={{ ...MONO_LABEL, color: 'var(--text-secondary)', minWidth: 130, textAlign: 'center' }}>{MONTH_NAMES[month]} {year}</p>
+        <button type="button" aria-label="Next month" onClick={() => step(1)} disabled={isCurrent} style={{ ...navBtn, cursor: isCurrent ? 'default' : 'pointer' }}>
+          <ChevronRightIcon size={20} color={isCurrent ? 'var(--text-disabled)' : 'var(--accent)'} />
+        </button>
+      </div>
+      <div style={{ background: 'var(--accent)', color: 'var(--color-ink)', borderRadius: 28, padding: '24px 28px', marginTop: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 20 }}>
+        <div>
+          <div style={{ ...MONO_LABEL, fontSize: 12 }}>{MONTH_NAMES[month].toUpperCase()}{isCurrent ? ' SO FAR' : ` ${year}`}</div>
+          <div style={{ ...BIG_NUM, fontSize: 110, lineHeight: 0.9, marginTop: 8 }}>{loading ? '-' : total.toLocaleString()}</div>
+          <div style={{ fontSize: 24, fontWeight: 700, marginTop: 6 }}>XP this month</div>
+        </div>
+        {delta != null && (
+          <div style={{ fontSize: 20, fontWeight: 700, textAlign: 'right' }}>{delta >= 0 ? 'UP' : 'DOWN'} {Math.abs(delta)}% ON {MONTH_NAMES[prevM].toUpperCase()}</div>
+        )}
+      </div>
+      <PanelRow cols="1.4fr 1fr">
+        <Panel label="XP per day"><BarChart data={bars} height={170} /></Panel>
+        <Panel label="Month vs last">
+          {rows.map((r, i) => (
+            <div key={r.label} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, borderBottom: i === rows.length - 1 ? 'none' : '1px solid var(--border-default)' }}>
+              <div style={{ flex: 1, fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>{r.label}</div>
+              <div className="font-mono" style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>
+                {r.a} <span style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>/ {r.b}</span>
+              </div>
+            </div>
+          ))}
+        </Panel>
+      </PanelRow>
+    </>
+  )
+}
+
 export function MonthlyContent() {
+  const desktop = useIsDesktop()
+  return desktop ? <MonthDesktop /> : <MonthlyPhone />
+}
+
+function MonthlyPhone() {
   const now    = new Date()
   const [year,  setYear]  = useState(now.getFullYear())
   const [month, setMonth] = useState(now.getMonth())

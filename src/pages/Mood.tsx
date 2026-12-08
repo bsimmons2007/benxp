@@ -250,7 +250,22 @@ export function Mood() {
 
           <div style={{ padding: '12px 0 0' }}>
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-            <div style={{ padding: '0 6px' }}>
+            <div className="hidden xl:grid" role="group" aria-label="Mood, 1 to 10" style={{ gridTemplateColumns: 'repeat(5, 1fr)', gap: 6 }}>
+              {Array.from({ length: 10 }, (_, i) => i + 1).map(v => (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={moodVal === v}
+                  onClick={() => setValue('mood', String(v), { shouldDirty: true })}
+                  className="font-mono"
+                  style={{
+                    height: 44, borderRadius: 12, border: 0, fontSize: 16, fontWeight: 700, cursor: 'pointer',
+                    background: moodVal === v ? 'var(--gold)' : 'var(--surface-2)', color: 'var(--color-ink)',
+                  }}
+                >{v}</button>
+              ))}
+            </div>
+            <div className="xl:hidden" style={{ padding: '0 6px' }}>
               <input
                 type="range" min="1" max="10" step="1" aria-label="Mood, 1 to 10"
                 {...register('mood')}

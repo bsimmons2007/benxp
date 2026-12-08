@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
-import { HistoryControls, HistoryShowMore, useHistoryFilter } from '../components/ui/HistoryControls'
+import { HistoryControls, HistoryShowMore, useHistoryFilter, HISTORY_RANGES } from '../components/ui/HistoryControls'
+import { useIsDesktop } from '../hooks/useMediaQuery'
+import { SearchIcon } from '../components/ui/Icon'
 import type { ReactNode } from 'react'
 import { useXPHistory } from '../hooks/useXPHistory'
 import type { XPSources } from '../hooks/useXPHistory'
@@ -389,6 +391,7 @@ export function XPHistoryContent() {
   const [visibleCount, setVisibleCount] = useState(20)
   const { totalXP, level, loading: xpLoading } = useXP()
   const { search, setSearch, range, setRange, filtered } = useHistoryFilter(events, SEARCH_FIELDS)
+  const desktop = useIsDesktop()
 
   // Group events by date for visual separators (paginated)
   const visibleEvents = filtered.slice(0, visibleCount)
@@ -405,17 +408,46 @@ export function XPHistoryContent() {
 
   return (
     <>
-        <h2 style={{ fontFamily: 'var(--font-sans)', fontSize: 44, fontWeight: 700, lineHeight: 1, letterSpacing: '-0.03em', color: 'var(--text-primary)' }}>
-          History<span style={{ color: 'var(--accent)' }}>.</span>
-        </h2>
-        <p className="font-mono" style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-tertiary)', margin: '8px 0 16px' }}>
-          {xpLoading ? '-' : totalXP.toLocaleString()} XP / LEVEL {level} / {loading ? '-' : events.length.toLocaleString()} EVENTS
-        </p>
-        <HistoryControls
-          search={search} onSearch={v => { setSearch(v); setVisibleCount(20) }}
-          range={range} onRange={r => { setRange(r); setVisibleCount(20) }}
-          placeholder="Search XP events..."
-        />
+        {!desktop && (
+          <>
+            <h2 style={{ fontFamily: 'var(--font-sans)', fontSize: 44, fontWeight: 700, lineHeight: 1, letterSpacing: '-0.03em', color: 'var(--text-primary)' }}>
+              History<span style={{ color: 'var(--accent)' }}>.</span>
+            </h2>
+            <p className="font-mono" style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-tertiary)', margin: '8px 0 16px' }}>
+              {xpLoading ? '-' : totalXP.toLocaleString()} XP / LEVEL {level} / {loading ? '-' : events.length.toLocaleString()} EVENTS
+            </p>
+            <HistoryControls
+              search={search} onSearch={v => { setSearch(v); setVisibleCount(20) }}
+              range={range} onRange={r => { setRange(r); setVisibleCount(20) }}
+              placeholder="Search XP events..."
+            />
+          </>
+        )}
+        {desktop && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 16, marginBottom: 14 }}>
+            <div style={{ position: 'relative', flex: 1 }}>
+              <span style={{ position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}>
+                <SearchIcon size={16} color="var(--text-secondary)" />
+              </span>
+              <input
+                type="search" value={search} aria-label="Search history" placeholder="Search your history"
+                onChange={e => { setSearch(e.target.value); setVisibleCount(20) }}
+                style={{ width: '100%', height: 48, padding: '0 16px 0 40px', borderRadius: 24, fontSize: 15, fontWeight: 500, background: 'var(--surface-1)', border: '1.5px solid var(--border-default)', color: 'var(--text-primary)', outline: 'none', boxSizing: 'border-box' }}
+              />
+            </div>
+            {HISTORY_RANGES.map(r => {
+              const on = range === r.key
+              return (
+                <button key={r.key} type="button" aria-pressed={on} onClick={() => { setRange(r.key); setVisibleCount(20) }}
+                  style={{
+                    height: 36, padding: '0 14px', borderRadius: 18, fontSize: 13, fontWeight: 700, cursor: 'pointer',
+                    background: on ? 'var(--text-primary)' : 'transparent', color: on ? 'var(--surface-0)' : 'var(--text-primary)',
+                    border: `1.5px solid ${on ? 'var(--text-primary)' : 'var(--border-default)'}`,
+                  }}>{r.label}</button>
+              )
+            })}
+          </div>
+        )}
 
         {/* Event list */}
         {loadError ? (
@@ -440,7 +472,23 @@ export function XPHistoryContent() {
           </div>
         ) : (
           <div>
-            {grouped.map(group => (
+            {grouped.map(group => desktop ? (
+              <div key={group.date} style={{ display: 'flex', gap: 18, marginBottom: 16 }}>
+                <div style={{ width: 150, flexShrink: 0, paddingTop: 12 }}>
+                  <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>{formatDate(group.date)}</div>
+                  <div style={{ fontSize: 36, lineHeight: 1.1, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--accent)' }}>+{group.dayTotal.toLocaleString()}</div>
+                </div>
+                <div style={{ flex: 1, minWidth: 0, background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18, padding: '4px 20px' }}>
+                  {group.items.map((ev, idx) => (
+                    <div key={ev.key} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, borderTop: idx === 0 ? 'none' : '1px solid var(--border-default)' }}>
+                      <span style={{ width: 36, height: 36, borderRadius: 12, background: ev.iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{ev.icon}</span>
+                      <div style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ev.label}</div>
+                      <div className="font-mono" style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>+{ev.xp}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
               <div key={group.date} className="mb-3">
                 {/* Date header with day total */}
                 <div className="flex items-center justify-between px-1 mb-1.5">
