@@ -12,6 +12,7 @@ import type { PrHistory } from '../../types'
 import { useStore } from '../../store/useStore'
 import { ExerciseRow } from './ExerciseRow'
 import type { ExerciseMeta } from './ExercisePicker'
+import { FirstWorkoutGuide } from './FirstWorkoutGuide'
 import { TIMED_EXERCISES, ASSISTED_EXERCISES, WEIGHTED_EXERCISES, assistedLoad, weightedLoad, FIELD_STYLE, parseDuration, newEntry, expandSetLog, seedStarterTemplates, getTemplates, addTemplate, deleteTemplate } from './workoutSession'
 import type { SessionEntry, WorkoutTemplate } from './workoutSession'
 
@@ -311,6 +312,7 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
 
   return (
     <div className="mb-5">
+      {liftCount === 0 && !open && <FirstWorkoutGuide />}
       <div style={{ display: 'flex', gap: 8, marginBottom: (lastWorkout || templates.length > 0) && !open ? 8 : 0 }}>
         <button
           data-tutorial="log-workout-btn"

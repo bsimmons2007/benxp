@@ -149,13 +149,13 @@ Also done (second pass): inserts queue on network failure (client ids), keyboard
 
 Not done yet (Effort/Impact):
 - [x] phase16 SQL applied. phase17 applied too.
-- Leaderboard XP is still client-written (any user can forge their own). Needs server-side XP or a plausibility cap. M/High
+- [x] Leaderboard XP: public_profiles insert/update/delete policies removed and a plausibility trigger (phase17) rejects impossible totals. Not recomputed server-side (rates live in TS): accepted trade-off.
 - [x] Pending-sync banner + rejected-writes list (`SyncBanner.tsx`, Retry + dismiss).
-- [x] Ring: mood is now a segment (from 2026-12-08); a capped rest day (2 per Mon-Sun week, enforced in computeRing, extension and edge function) waives Move. Decided NO: 2-of-3 default, multi-day freeze bridge. Open: redeploy `send-notifications` (source updated, live copy still the pre-mood version; ring push is off by default), lapsed-user push, edge streak vs starter token.
-- Baseline schema dump + exercise seed; commit sources of log-audit-event, upload-avatar, rate-limit-login; server-side auth rate limit/CAPTCHA. M/Med
-- Time boundaries: pass jan1 into get_xp_aggregates, route all "now" through today(), one week helper. M/Med
-- Units pref (lb/kg, mi/km): switchable display+entry, data stays stored in lb/mi. About 24 files / 330 mentions of lb/mi to route through one helper. L/High
-- Beginner path beyond templates: RPE/jargon explainers, a first-workout guide. M/Med
-- [x] Accessibility: Quest/Install/FreezeTokens/FreezeUsed dialogs now use useModal (focus trap + return); per-theme accent contrast test added. Still plain: PushAskPopup, StrengthTab detail dialog.
-- OAuth age/terms gate stored; avatar objects removed on account delete (upload-avatar path unknown, source not in repo); re-auth for delete. M/High
+- [x] Ring: mood is now a segment (from 2026-12-08); a capped rest day (2 per Mon-Sun week, enforced in computeRing, extension and edge function) waives Move. Decided NO: 2-of-3 default, multi-day freeze bridge. send-notifications redeployed (v9, mood/rest + 5-day come-back push). Edge streak does not bridge gaps, so it undercounts vs the app (suppresses, never over-sends).
+- [x] Sources of log-audit-event, upload-avatar, rate-limit-login now in supabase/functions/. Baseline schema dump + exercise seed need the Supabase CLI logged in: commands in migrations/README-baseline.md (Ben). Login rate limit is advisory (failures only logged by client); CAPTCHA not done. M/Med
+- [x] One Monday helper (`mondayOf`) in the app. Not done: jan1 inside get_xp_aggregates uses server UTC year start (off by hours at New Year only); fixing needs the 150-line function re-created with a parameter. S/Low
+- Units pref (lb/kg, mi/km): deliberately NOT built blind. Weight entry flows (templates, drafts, prefill-from-last, edit modal) store lb strings; a conversion bug would silently corrupt saved lifts, and authed UI cannot be checked from here. Do it with Ben watching: units.ts helper, then ExerciseRow/EditLiftModal/LogWorkoutPanel/Measurements. L/High
+- [x] First-workout guide card (shown while zero lifts, dismissible); RPE explainer already existed.
+- [x] Accessibility: Quest/Install/FreezeTokens/FreezeUsed dialogs now use useModal (focus trap + return); per-theme accent contrast test added. PushAskPopup and Strength muscle sheet done too.
+- [x] Delete account: password re-auth for email accounts + avatar files removed. Open: OAuth age/terms gate stored server-side. M/Med
 - Audit-log 90-day purge (commented out in security-hardening.sql). S/Low
