@@ -577,10 +577,6 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
   // winloss
   return (
     <div className="flex flex-col gap-3 pt-1">
-      <div className="flex flex-col gap-1">
-        <span className={labelCls}>Result</span>
-        <ResultPick value={resultState} onChange={w => { if (showDetails) setResult(w); else saveWinLoss(w) }} />
-      </div>
       {act.select && (
         <div className="flex flex-col gap-1">
           <span className={labelCls}>{act.select.label}</span>
@@ -589,6 +585,10 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
           </select>
         </div>
       )}
+      <div className="flex flex-col gap-1">
+        <span className={labelCls}>Result</span>
+        <ResultPick value={resultState} onChange={w => { if (showDetails) setResult(w); else saveWinLoss(w) }} />
+      </div>
       <DetailsToggle label="Add score or notes" open={showDetails} onToggle={() => setShowDetails(v => !v)} />
       {showDetails && (
         <div className="flex flex-col gap-2">

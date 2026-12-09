@@ -484,6 +484,30 @@ export function StrengthTab({ triggerLoad }: StrengthTabProps) {
     </Card>
   )
 
+  const groupedCard = (
+    <Card style={{ marginBottom: 12 }}>
+      <p className="font-mono" style={{ fontSize: 11, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 8 }}>All muscles by group</p>
+      {Array.from(new Set(MUSCLES.map(m => m.group))).map(g => {
+        const rows = results.filter(r => MUSCLES.find(x => x.key === r.muscleKey)?.group === g).sort((x, y) => y.score - x.score)
+        if (!rows.length) return null
+        return (
+          <div key={g} style={{ marginBottom: 10 }}>
+            <p className="font-mono" style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'capitalize', margin: '4px 0' }}>{g}</p>
+            {rows.map(r => (
+              <button key={r.muscleKey} onClick={() => handleSelect(r.muscleKey)} style={{
+                display: 'flex', width: '100%', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '7px 10px', marginBottom: 3, borderRadius: 8, cursor: 'pointer', minHeight: 40,
+                background: selected === r.muscleKey ? 'var(--surface-2)' : 'transparent', border: '1px solid var(--border-subtle)',
+              }}>
+                <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>{MUSCLES.find(x => x.key === r.muscleKey)?.name ?? r.muscleKey}</span>
+                <span className="font-mono" style={{ fontSize: 11, fontWeight: 700, color: r.rank.glow !== 'none' ? r.rank.glow : 'var(--text-tertiary)' }}>{r.rank.tier > 0 ? `T${r.rank.tier} ${r.rank.label}` : 'Unranked'}</span>
+              </button>
+            ))}
+          </div>
+        )
+      })}
+    </Card>
+  )
+
   const lowerCards = (
     <>
       <Card style={{ marginBottom: 12 }}>
@@ -550,6 +574,7 @@ export function StrengthTab({ triggerLoad }: StrengthTabProps) {
           <div>
             {muscleList('Strongest', strongest)}
             {muscleList('Needs work', needsWork)}
+            {groupedCard}
           </div>
           <div>
             <Card style={{ marginBottom: 12, padding: '14px 16px' }}>
@@ -583,6 +608,7 @@ export function StrengthTab({ triggerLoad }: StrengthTabProps) {
       </Card>
       {sqCard}
       {weakCard}
+      {groupedCard}
       {lowerCards}
 
       {selectedResult && createPortal(

@@ -65,6 +65,8 @@ interface AppState {
   addOptimisticActivity:   (entry: ActivityEntry) => void
 }
 
+let refreshQueued = false
+
 export const useStore = create<AppState>((set, get) => ({
   totalXP:        0,
   seasonXP:       0,
@@ -186,7 +188,8 @@ export const useStore = create<AppState>((set, get) => ({
   /** XP + stats refresh — called after logging any activity. */
   refreshXP: async () => {
     if (!get().initialized) return
-    if (get()._refreshingXP) return
+    // A refresh already running may have read before this write landed: remember to run once more after it
+    if (get()._refreshingXP) { refreshQueued = true; return }
     set({ _refreshingXP: true })
     try {
       const { data: { user } } = await supabase.auth.getUser()
@@ -214,6 +217,7 @@ export const useStore = create<AppState>((set, get) => ({
       console.error('[useStore] refreshXP() failed:', err)
       set({ _refreshingXP: false })
     }
+    if (refreshQueued) { refreshQueued = false; void get().refreshXP() }
   },
 
   refreshActivity: () => {

@@ -6,6 +6,7 @@ import type { LiftType, LiftingLog, PrHistory } from '../../types'
 import { EditLiftModal } from './EditLiftModal'
 import { liftIcon } from './ExercisePicker'
 import { TIMED_EXERCISES, WEIGHTED_EXERCISES } from './workoutSession'
+import { repBracketBests, rpeAdjustedE1RM } from '../../lib/repBrackets'
 import { fmtWeight, toDisplayWeight, weightLabel } from '../../lib/units'
 
 // ── Mini stat block ───────────────────────────────────────────────
@@ -195,6 +196,27 @@ export function LiftCard({ lift, pr, history, onSaved }: { lift: LiftType; pr: P
           {!isTimedLift && !isBWLift && quick1rm && (
             <div className="mb-4">
               <MiniStat label="Est 1RM (latest set)" value={fmtWeight(Number(quick1rm), undefined, 0)} color="var(--accent)" wide />
+              {(() => {
+                const latest = allRows[0]
+                const adj = latest ? rpeAdjustedE1RM(latest.weight ?? 0, latest.reps ?? 0, latest.rpe) : null
+                return adj ? (
+                  <p className="font-mono" style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
+                    With RPE {latest.rpe} counted: about {fmtWeight(adj, undefined, 0)} (shown for reference, not used for PRs)
+                  </p>
+                ) : null
+              })()}
+              {(() => {
+                const bests = repBracketBests(allRows)
+                return bests.length > 1 ? (
+                  <div className="flex gap-2 flex-wrap" style={{ marginTop: 8 }}>
+                    {bests.map(b => (
+                      <span key={b.label} className="font-mono" style={{ fontSize: 11, padding: '4px 8px', borderRadius: 6, background: 'var(--surface-2)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)' }}>
+                        {b.label}: {fmtWeight(b.weight, undefined, 0)}
+                      </span>
+                    ))}
+                  </div>
+                ) : null
+              })()}
             </div>
           )}
 

@@ -163,12 +163,12 @@ Not done yet (Effort/Impact):
 ## From the 2026-12-08 20-reviewer pass (security items excluded on purpose)
 Shipped: offline queue race/ids/.in/empty-filter/token-expiry, partial-fetch no longer burns tokens (+ backfill refund), edit-lift e1RM + pr_history sync, ring ignores future dates + gentle day, softer push copy + 3/7/14 lapsed taper, meals FK + delete sweep (phase19), push unsubscribe on logout, toast to top, dvh modal, tour a11y + only for zero-XP accounts + lifting step, skip link/focus, Input aria + max=today, sleep/mood chips, heavy-chunk runtime cache, REST-only Supabase cache, Wrapped December-only.
 Open (Effort/Impact):
-- Set types: warm-up flag shipped (phase23 `lifting_log.set_type`, warm-ups never PR/milestone); dropset/failure types unused so far. Still open: per-rep-bracket PRs, RPE-aware e1RM, milestone wording from actual weight (M/High). ~~Delete pr_history by id~~ (done Dec 8: undo deletes by id).
-- Incremental refreshXP (table hint / since-date) + useXP selectors + lazy Login/Home extras (L/High).
+- Set types: warm-up flag shipped (phase23 `lifting_log.set_type`, warm-ups never PR/milestone); dropset/failure types unused so far. Rep-bracket bests and an RPE-adjusted e1RM are shown on the lift card (display only, `lib/repBrackets.ts`; deliberately not used for PRs/XP since RPE is self-reported). Still open: milestone wording from actual weight (S/Low). ~~Delete pr_history by id~~ (done Dec 8: undo deletes by id).
+- Incremental refreshXP: a refresh requested mid-flight now reruns once (fixes stale XP after a quick second log). True row-level incremental fetch (table hint / since-date) + useXP selectors + lazy Login/Home extras still open (L/High); needs a drift test against full fetch first.
 - ~~Distinct-day sleep/mood counting~~ (done Dec 8: phase21 RPC, fallback, edge recap). ~~CHECK constraints~~ (done: phase20 applied).
 - ~~Push: contextual ask, quest progress gate, reminder time~~ (done Dec 8; send-notifications v10 deployed).
 - ~~Calm mode for ring~~ (done Dec 8: Settings > Daily ring goals, pref `ringCalm`); ring streak already labelled.
 - ~~Privacy: export infra tables, OAuth age gate + consent record~~ (done Dec 8: AgeGate, user_metadata.terms_accepted_at).
-- Quick-log: sticky Save done, Back already closed the sheet; still open: mode picker above Win/Loss (S/Med). Body-map hit areas widened; non-hue tier cues still open (M/Med).
-- ~~IA: Quests first in You hub, Stats naming~~ (done). Strength list shows muscle group tags; real grouped sections still open (S/Low). ~~mm:ss pace display~~ (done Dec 8, Cardio history).
-- Endurance: splits and elevation now saved on cardio rows (phase22 applied; form field added). Still open: show elevation/splits in history, migrate old local splits (S/Med).
+- Quick-log: sticky Save done, Back already closed the sheet; mode picker now above Win/Loss. Body-map hit areas widened; tier numbers in the grouped list serve as the non-color cue (map tiles themselves still color-only).
+- ~~IA: Quests first in You hub, Stats naming~~ (done). Strength tab has an All-muscles-by-group card with tier numbers. ~~mm:ss pace display~~ (done Dec 8, Cardio history).
+- Endurance: splits and elevation now saved on cardio rows (phase22 applied; form field added). Elevation shows in history; old device-local splits upload to the row on next Cardio visit.

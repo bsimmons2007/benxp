@@ -358,9 +358,22 @@ export function Cardio() {
       fetchAll(() => supabase.from('skate_sessions').select('*').eq('user_id', user.id)),
     ])
 
+    // Splits live on the row now; fold in DB values and upload any device-local ones once.
+    {
+      const local = getSplitsMap()
+      const merged: Record<string, string[]> = { ...local }
+      const uploads: Promise<unknown>[] = []
+      for (const r of (cardio.data ?? []) as { id: string; splits?: string | null }[]) {
+        if (r.splits) merged[r.id] = r.splits.split(',').map(x => x.trim()).filter(Boolean)
+        else if (local[r.id]?.length) uploads.push(Promise.resolve(supabase.from('cardio_sessions').update({ splits: local[r.id].join(', ') }).eq('id', r.id)))
+      }
+      setSplitsMap(merged)
+      if (uploads.length) void Promise.allSettled(uploads)
+    }
+
     const cardioSessions: Session[] = (cardio.data ?? []).map((r: {
       id: string; date: string; activity: string; distance_miles: number;
-      duration_mins: number | null; notes: string | null; elevation_gain_ft?: number | null
+      duration_mins: number | null; notes: string | null; elevation_gain_ft?: number | null; splits?: string | null
     }) => ({
       id: r.id, date: r.date, activity: r.activity as ActivityKey,
       distance: toDisplayDistance(r.distance_miles), duration_mins: r.duration_mins,
