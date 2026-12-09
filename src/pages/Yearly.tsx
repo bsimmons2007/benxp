@@ -10,6 +10,7 @@ import { EmptyState } from '../components/ui/EmptyState'
 import { MONO_LABEL, BIG_NUM, toneAt } from '../components/stats-pages/ledger'
 import { useIsDesktop } from '../hooks/useMediaQuery'
 import { Kpi, KpiRow, Panel, PanelRow, BarChart as XPBars, HeatCalendar, useXPDays } from '../components/stats-pages/desktopKit'
+import { toDisplayDistance, distanceLabel, getDistanceUnit } from '../lib/units'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const DAY_LABELS = ['Mon', '', 'Wed', '', 'Fri', '', '']
@@ -170,7 +171,7 @@ function YearDesktop() {
     const books = r ? r.bookRows.filter(x => x.date_finished?.startsWith(pre)).length : 0
     const counts: Record<string, number> = {}
     for (const e of events) if (e.date.startsWith(pre)) counts[e.date] = (counts[e.date] ?? 0) + 1
-    return { monthXP, total, workouts, miles: Math.round(miles), books, counts }
+    return { monthXP, total, workouts, miles: Math.round(toDisplayDistance(miles)), books, counts }
   }, [byDay, rawRows, events, pre])
   const nowYear = new Date().getFullYear()
   const endDate = year === nowYear ? localDateStr(new Date()) : `${year}-12-31`
@@ -198,7 +199,7 @@ function YearDesktop() {
       <KpiRow>
         <Kpi label="Total XP" value={stats.total.toLocaleString()} color="var(--accent)" />
         <Kpi label="Workouts" value={String(stats.workouts)} />
-        <Kpi label="Miles" value={String(stats.miles)} unit="mi" />
+        <Kpi label={getDistanceUnit() === 'km' ? 'Km' : 'Miles'} value={String(stats.miles)} unit={distanceLabel()} />
         <Kpi label="Books" value={String(stats.books)} color="var(--tier-monthly)" />
       </KpiRow>
       <PanelRow cols="1fr 1fr">

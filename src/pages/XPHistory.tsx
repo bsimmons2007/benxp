@@ -1,3 +1,4 @@
+import { toDisplayDistance, distanceLabel } from '../lib/units'
 import { useMemo, useState } from 'react'
 import { fmtWeight } from '../lib/units'
 import { HistoryControls, HistoryShowMore, useHistoryFilter, HISTORY_RANGES } from '../components/ui/HistoryControls'
@@ -95,7 +96,7 @@ export function buildXPEvents(sources: XPSources): XPEvent[] {
   for (const r of (skate.data ?? []) as { date: string; miles: number }[]) {
     events.push({
       date: r.date,
-      label: `${r.miles} miles skated`,
+      label: `${toDisplayDistance(r.miles)} ${distanceLabel() === 'km' ? 'km' : 'miles'} skated`,
       icon: <SkateIcon size={18} color={CAT_COLORS.skate.icon} />,
       xp: Math.round(r.miles * XP_RATES.skate_per_mile),
       key: `skate-${r.date}-${r.miles}`,
@@ -152,7 +153,7 @@ export function buildXPEvents(sources: XPSources): XPEvent[] {
                      : XP_RATES.cardio_per_mile
     events.push({
       date: r.date,
-      label: `${actLabel} — ${r.distance_miles.toFixed(2)} mi`,
+      label: `${actLabel} — ${toDisplayDistance(r.distance_miles).toFixed(2)} ${distanceLabel()}`,
       icon: <ActivityIconComp activityKey={r.activity} size={18} color={CAT_COLORS.cardio.icon} />,
       xp: Math.round(r.distance_miles * cardioRate),
       key: `cardio-${r.date}-${r.activity}-${r.distance_miles}`,
@@ -229,7 +230,7 @@ export function buildXPEvents(sources: XPSources): XPEvent[] {
     const elevXP = Math.floor((r.elevation_gain_ft ?? 0) / 500) * XP_RATES.hiking_per_500ft
     events.push({
       date: r.date,
-      label: `Hike${r.trail ? ` — ${r.trail}` : ''} · ${r.distance_miles.toFixed(1)} mi`,
+      label: `Hike${r.trail ? ` — ${r.trail}` : ''} · ${toDisplayDistance(r.distance_miles).toFixed(1)} ${distanceLabel()}`,
       icon: <MountainIcon size={18} color={CAT_COLORS.sport.icon} />,
       xp: Math.round(r.distance_miles * XP_RATES.hiking_per_mile + elevXP),
       key: `hike-${r.date}-${i}`,

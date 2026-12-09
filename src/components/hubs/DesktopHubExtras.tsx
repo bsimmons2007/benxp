@@ -9,6 +9,7 @@ import { today as appToday } from '../../lib/utils'
 import { useAchievements } from '../../hooks/useAchievements'
 import { useGoalsList } from '../../hooks/useGoals'
 import { MONO_LABEL, LedgerCard, BIG_NUM } from '../stats-pages/ledger'
+import { toDisplayDistance, distanceLabel } from '../../lib/units'
 
 function Panel({ label, children, flex = 1 }: { label: string; children: ReactNode; flex?: number }) {
   return (
@@ -42,8 +43,8 @@ export function TrainExtras() {
     const byDay = new Map<string, number>()
     raw.liftingRows.forEach(r => byDay.set(r.date, (byDay.get(r.date) ?? 0) + 1))
     byDay.forEach((sets, date) => items.push({ date, title: 'Lifting', sub: `${sets} sets`, xp: sets * XP_RATES.per_set + XP_RATES.workout_day, kind: 'lift' }))
-    raw.cardioRows.forEach(r => items.push({ date: r.date, title: `${r.activity} ${r.distance_miles} mi`, sub: '', xp: 0, kind: 'run' }))
-    raw.skateRows.forEach(r => items.push({ date: r.date, title: `Skate ${r.miles} mi`, sub: '', xp: Math.round(r.miles * XP_RATES.skate_per_mile), kind: 'skate' }))
+    raw.cardioRows.forEach(r => items.push({ date: r.date, title: `${r.activity} ${toDisplayDistance(r.distance_miles)} ${distanceLabel()}`, sub: '', xp: 0, kind: 'run' }))
+    raw.skateRows.forEach(r => items.push({ date: r.date, title: `Skate ${toDisplayDistance(r.miles)} ${distanceLabel()}`, sub: '', xp: Math.round(r.miles * XP_RATES.skate_per_mile), kind: 'skate' }))
     items.sort((a, b) => b.date.localeCompare(a.date))
     const month = new Date().toISOString().slice(0, 7)
     const best = new Map<string, number>()

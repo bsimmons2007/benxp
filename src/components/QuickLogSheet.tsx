@@ -1,3 +1,4 @@
+import { fromDisplayDistance, distanceLabel, getDistanceUnit } from '../lib/units'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import './overlays/desktopOverlays.css'
 import { useNavigate } from 'react-router-dom'
@@ -292,7 +293,8 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
 
   // ── Cardio ──
   async function saveCardio() {
-    const m = parseFloat(miles)
+    const shown = parseFloat(miles)
+    const m = fromDisplayDistance(shown)
     if (!isFinite(m) || m <= 0 || m > 500) return
     setLastUsed('cardio-type', cardioType)
     const rate = CARDIO_TYPES.find(c => c.key === cardioType)?.rate ?? XP_RATES.cardio_per_mile
@@ -301,33 +303,35 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
       const { data, error } = await supabase.from('cardio_sessions')
         .insert(payload).select('id').single()
       if (error || !data) { queueIfOffline('cardio_sessions', payload); return }
-      finish(`+${Math.round(m * rate)} XP · ${m} mi logged`, 'cardio_sessions', data.id, false)
+      finish(`+${Math.round(m * rate)} XP · ${shown} ${distanceLabel()} logged`, 'cardio_sessions', data.id, false)
     })
   }
 
   // ── Skate ──
   async function saveSkate() {
-    const m = parseFloat(miles)
+    const shown = parseFloat(miles)
+    const m = fromDisplayDistance(shown)
     if (!isFinite(m) || m <= 0 || m > 500) return
     await withUser(async uid => {
       const payload = { user_id: uid, date: today(), miles: m }
       const { data, error } = await supabase.from('skate_sessions')
         .insert(payload).select('id').single()
       if (error || !data) { queueIfOffline('skate_sessions', payload); return }
-      finish(`+${Math.round(m * XP_RATES.skate_per_mile)} XP · ${m} mi skated`, 'skate_sessions', data.id, false)
+      finish(`+${Math.round(m * XP_RATES.skate_per_mile)} XP · ${shown} ${distanceLabel()} skated`, 'skate_sessions', data.id, false)
     })
   }
 
   // ── Hiking ──
   async function saveHiking() {
-    const m = parseFloat(miles)
+    const shown = parseFloat(miles)
+    const m = fromDisplayDistance(shown)
     if (!isFinite(m) || m <= 0 || m > 500) return
     await withUser(async uid => {
       const payload = { user_id: uid, date: today(), distance_miles: m }
       const { data, error } = await supabase.from('hiking_sessions')
         .insert(payload).select('id').single()
       if (error || !data) { queueIfOffline('hiking_sessions', payload); return }
-      finish(`+${Math.round(m * XP_RATES.hiking_per_mile)} XP · ${m} mi hiked`, 'hiking_sessions', data.id, false)
+      finish(`+${Math.round(m * XP_RATES.hiking_per_mile)} XP · ${shown} ${distanceLabel()} hiked`, 'hiking_sessions', data.id, false)
     })
   }
 
@@ -505,7 +509,7 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
           })}
         </div>
         <div className="flex flex-col gap-1">
-          <span className={labelCls}>Miles</span>
+          <span className={labelCls}>{getDistanceUnit() === 'km' ? 'Kilometers' : 'Miles'}</span>
           <input value={miles} onChange={e => setMiles(e.target.value)} type="number" step="0.01" inputMode="decimal" placeholder="3.1" style={inputStyle} />
         </div>
         <DetailsToggle open={showDetails} onToggle={() => setShowDetails(v => !v)} />
@@ -522,7 +526,7 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
     return (
       <div className="flex flex-col gap-3 pt-1">
         <div className="flex flex-col gap-1">
-          <span className={labelCls}>Miles</span>
+          <span className={labelCls}>{getDistanceUnit() === 'km' ? 'Kilometers' : 'Miles'}</span>
           <input value={miles} onChange={e => setMiles(e.target.value)} type="number" step="0.01" inputMode="decimal" placeholder="3.0" style={inputStyle} />
         </div>
         <SaveBtn saving={saving} onClick={save} disabled={!miles} />

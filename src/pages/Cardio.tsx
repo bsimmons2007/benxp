@@ -29,6 +29,7 @@ import { ChartSkeleton, ChartEmptyState } from '../components/ui/Skeleton'
 import { FirstUseTip } from '../components/ui/EmptyState'
 import { ErrorState } from '../components/ui/ErrorState'
 import { HistoryControls, useHistoryFilter } from '../components/ui/HistoryControls'
+import { fromDisplayDistance, toDisplayDistance, fromDisplayPace, toDisplayPace, distanceLabel, paceLabel } from '../lib/units'
 
 const SPLITS_KEY = 'youxp-run-splits'
 function getSplitsMap(): Record<string, string[]> {
@@ -109,7 +110,7 @@ function LogCardioPanel({ onLogged }: { onLogged: () => void }) {
   const isSkate  = activity === 'skate'
   const draftMiles = parseFloat(watch('distance')) || 0
   const draftMins  = parseFloat(watch('duration_mins')) || 0
-  const draftXP    = Math.round(draftMiles * (isSkate ? XP_RATES.skate_per_mile : cardioRate(activity)))
+  const draftXP    = Math.round(fromDisplayDistance(draftMiles) * (isSkate ? XP_RATES.skate_per_mile : cardioRate(activity)))
   const draftPace  = draftMiles > 0 && draftMins > 0 ? draftMins / draftMiles : 0
   const paceStr    = draftPace ? `${Math.floor(draftPace)}:${String(Math.round((draftPace % 1) * 60) % 60).padStart(2, '0')}` : null
   const stepMiles  = (d: number) => setValue('distance', String(Math.max(0, Math.round((draftMiles + d) * 100) / 100)), { shouldDirty: true })
@@ -117,7 +118,7 @@ function LogCardioPanel({ onLogged }: { onLogged: () => void }) {
   const onSubmit = async (data: CardioForm) => {
     const { data: { user } } = navigator.onLine ? await supabase.auth.getUser() : { data: { user: (await supabase.auth.getSession()).data.session?.user ?? null } }
     if (!user) return
-    const miles = parseFloat(data.distance)
+    const miles = fromDisplayDistance(parseFloat(data.distance))
     // Guard against NaN / negative values from cleared or malformed input (P1-13)
     if (!isFinite(miles) || miles <= 0) return
     if (miles > 100 && unusualOk !== data.distance) {
@@ -130,7 +131,7 @@ function LogCardioPanel({ onLogged }: { onLogged: () => void }) {
     if (!navigator.onLine) {
       if (isSkate) enqueueWrite('skate_sessions', {
         user_id: user.id, date: data.date, miles, duration: data.duration_mins ? `${data.duration_mins}m` : null,
-        fastest_mile: data.fastest_mile ? parseFloat(data.fastest_mile) : null,
+        fastest_mile: data.fastest_mile ? fromDisplayPace(parseFloat(data.fastest_mile)) : null,
       })
       else enqueueWrite('cardio_sessions', {
         user_id: user.id, date: data.date, activity: data.activity, distance_miles: miles,
@@ -147,7 +148,7 @@ function LogCardioPanel({ onLogged }: { onLogged: () => void }) {
         date: data.date,
         miles,
         duration: data.duration_mins ? `${data.duration_mins}m` : null,
-        fastest_mile: data.fastest_mile ? parseFloat(data.fastest_mile) : null,
+        fastest_mile: data.fastest_mile ? fromDisplayPace(parseFloat(data.fastest_mile)) : null,
       }).select('id').single()
       if (error || !inserted) { setToast('Failed to save. Please try again.'); return }
       insertedTable = 'skate_sessions'; insertedId = inserted.id
@@ -177,7 +178,7 @@ function LogCardioPanel({ onLogged }: { onLogged: () => void }) {
       await refreshXP(); refreshActivity(); onLogged()
     })
     setToast(`+${xp} XP · ${label} logged!`)
-    addOptimisticActivity({ type: 'cardio', label: `${miles.toFixed(2)} mi ${label.toLowerCase()}`, date: data.date, icon: data.activity })
+    addOptimisticActivity({ type: 'cardio', label: `${toDisplayDistance(miles).toFixed(2)} ${distanceLabel()} ${label.toLowerCase()}`, date: data.date, icon: data.activity })
     await refreshXP()
     refreshActivity()
     reset({ date: today(), activity: data.activity, distance: '', duration_mins: '', fastest_mile: '', notes: '', splits: '' })
@@ -224,25 +225,25 @@ function LogCardioPanel({ onLogged }: { onLogged: () => void }) {
               </div>
             </div>
             <div className="font-mono" style={{ fontWeight: 600, fontSize: 15 }}>
-              {draftMiles.toFixed(1)} MI{draftMins ? ` / ${draftMins} MIN` : ''}{paceStr ? ` / ${paceStr} PACE` : ''}
+              {draftMiles.toFixed(1)} {distanceLabel().toUpperCase()}{draftMins ? ` / ${draftMins} MIN` : ''}{paceStr ? ` / ${paceStr} PACE` : ''}
             </div>
             <div className="flex gap-3">
               {[-0.5, 0.5].map(d => (
-                <button key={d} type="button" onClick={() => stepMiles(d)} aria-label={`${d > 0 ? 'Add' : 'Subtract'} half a mile`}
+                <button key={d} type="button" onClick={() => stepMiles(d)} aria-label={`${d > 0 ? 'Add' : 'Subtract'} half a ${distanceLabel() === 'km' ? 'kilometer' : 'mile'}`}
                   style={{ flex: 1, height: 52, borderRadius: 26, border: '1.5px solid var(--text-primary)', background: 'transparent', color: 'var(--text-primary)', fontWeight: 700, fontSize: 15 }}>
                   {d > 0 ? '+0.5' : '-0.5'}
                 </button>
               ))}
             </div>
             <div className="flex gap-3">
-              <Input label="Miles" type="number" step="0.01" placeholder="3.1" className="flex-1" {...register('distance', { required: true })} />
+              <Input label={distanceLabel() === 'km' ? 'Kilometers' : 'Miles'} type="number" step="0.01" placeholder="3.1" className="flex-1" {...register('distance', { required: true })} />
               <Input label="Duration (mins)" type="number" placeholder="30" className="flex-1" {...register('duration_mins')} />
             </div>
             <DetailsToggle label="Add date, splits, notes" open={more} onToggle={() => setMore(m => !m)} />
             <div className="flex flex-col gap-4" style={{ display: more ? 'flex' : 'none' }}>
             <Input label="Date" type="date" {...register('date', { required: true })} />
             {isSkate && (
-              <Input label="Fastest Mile (min/mi)" type="number" step="0.01" placeholder="5.15" {...register('fastest_mile')} />
+              <Input label={`Fastest ${distanceLabel() === 'km' ? 'km' : 'mile'} (${paceLabel()})`} type="number" step="0.01" placeholder="5.15" {...register('fastest_mile')} />
             )}
             {activity === 'run' && (
               <Input label="Mile Splits (optional)" type="text" placeholder="8:30, 8:15, 8:45…" {...register('splits')} />
@@ -276,14 +277,14 @@ function EditSessionModal({ session, onClose, onSaved }: { session: Session; onC
     let error: { message: string } | null = null
     if (session.source === 'skate') {
       const { error: e } = await supabase.from('skate_sessions').update({
-        miles: parseFloat(miles),
+        miles: fromDisplayDistance(parseFloat(miles)),
         duration: mins ? `${mins}m` : null,
-        fastest_mile: fastest ? parseFloat(fastest) : null,
+        fastest_mile: fastest ? fromDisplayPace(parseFloat(fastest)) : null,
       }).eq('id', session.id)
       error = e
     } else {
       const { error: e } = await supabase.from('cardio_sessions').update({
-        distance_miles: parseFloat(miles),
+        distance_miles: fromDisplayDistance(parseFloat(miles)),
         duration_mins: mins ? parseInt(mins) : null,
         notes: notes || null,
       }).eq('id', session.id)
@@ -304,7 +305,7 @@ function EditSessionModal({ session, onClose, onSaved }: { session: Session; onC
     <EditModal title={`${label} — ${formatDate(session.date)}`} onClose={onClose} onDelete={del} onSave={save} saving={saving}>
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
-          <label className="text-base font-medium" style={labelStyle}>Miles</label>
+          <label className="text-base font-medium" style={labelStyle}>{distanceLabel() === 'km' ? 'Kilometers' : 'Miles'}</label>
           <input type="number" step="0.01" value={miles} onChange={e => setMiles(e.target.value)} className="px-3 py-3 rounded-lg outline-none text-base" style={{ ...inputStyle, color: 'var(--text-primary)' }} />
         </div>
         <div className="flex flex-col gap-1">
@@ -313,7 +314,7 @@ function EditSessionModal({ session, onClose, onSaved }: { session: Session; onC
         </div>
         {session.source === 'skate' && (
           <div className="flex flex-col gap-1">
-            <label className="text-base font-medium" style={labelStyle}>Fastest Mile (min/mi)</label>
+            <label className="text-base font-medium" style={labelStyle}>Fastest ({paceLabel()})</label>
             <input type="number" step="0.01" value={fastest} onChange={e => setFastest(e.target.value)} className="px-3 py-3 rounded-lg outline-none text-base" style={{ ...inputStyle, color: 'var(--text-primary)' }} />
           </div>
         )}
@@ -355,7 +356,7 @@ export function Cardio() {
       duration_mins: number | null; notes: string | null
     }) => ({
       id: r.id, date: r.date, activity: r.activity as ActivityKey,
-      distance: r.distance_miles, duration_mins: r.duration_mins,
+      distance: toDisplayDistance(r.distance_miles), duration_mins: r.duration_mins,
       notes: r.notes, source: 'cardio' as const,
     }))
 
@@ -364,9 +365,9 @@ export function Cardio() {
       duration: string | null; fastest_mile: number | null
     }) => ({
       id: r.id, date: r.date, activity: 'skate' as ActivityKey,
-      distance: r.miles, duration_mins: r.duration ? parseInt(r.duration) : null,
+      distance: toDisplayDistance(r.miles), duration_mins: r.duration ? parseInt(r.duration) : null,
       notes: null, source: 'skate' as const,
-      fastest_mile: r.fastest_mile,
+      fastest_mile: r.fastest_mile == null ? r.fastest_mile : toDisplayPace(r.fastest_mile),
     }))
 
     if (cardio.error || skate.error) { setLoadError(true); setChartLoading(false); return }
@@ -432,12 +433,12 @@ export function Cardio() {
 
         <DesktopLogHeader
           title="Cardio"
-          sub={`This month: ${monthMiles.toFixed(0)} miles`}
+          sub={`This month: ${monthMiles.toFixed(0)} ${distanceLabel() === 'km' ? 'km' : 'miles'}`}
           stats={[
-            { label: 'Miles', value: monthMiles.toFixed(0), unit: 'mi', color: 'var(--cat-cardio)' },
+            { label: 'Miles', value: monthMiles.toFixed(0), unit: distanceLabel(), color: 'var(--cat-cardio)' },
             { label: 'Runs', value: monthRuns.length },
-            { label: 'Pace', value: avgPaceStr, unit: avgPace ? '/mi' : undefined },
-            { label: 'Longest', value: longestRun !== null ? longestRun.toFixed(1) : '—', unit: longestRun !== null ? 'mi' : undefined },
+            { label: 'Pace', value: avgPaceStr, unit: avgPace ? `/${distanceLabel()}` : undefined },
+            { label: 'Longest', value: longestRun !== null ? longestRun.toFixed(1) : '—', unit: longestRun !== null ? distanceLabel() : undefined },
           ]}
         />
 
@@ -454,7 +455,7 @@ export function Cardio() {
         </DeskRow>
 
         <PhoneOnly>
-        <LogHero color="var(--cat-cardio)" label="Cardio / all time" value={totalMiles.toFixed(1)} unit="mi">
+        <LogHero color="var(--cat-cardio)" label="Cardio / all time" value={totalMiles.toFixed(1)} unit={distanceLabel()}>
           <div className="grid grid-cols-2 gap-2" style={{ marginTop: 16 }}>
             {[
               { label: 'Sessions', value: sessions.length },
@@ -501,22 +502,22 @@ export function Cardio() {
               {fastestMileVal !== null && (
                 <div className="rounded-lg p-3 text-center" style={{ background: 'var(--input-bg)' }}>
                   <p className="text-base font-bold" style={{ color: '#3b82f6' }}>{fastestMileVal.toFixed(2)}</p>
-                  <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>Fastest Mile</p>
-                  <p className="text-xs" style={{ color: 'var(--text-muted)' }}>min/mi</p>
+                  <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>Fastest {distanceLabel() === 'km' ? 'Km' : 'Mile'}</p>
+                  <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{paceLabel()}</p>
                 </div>
               )}
               {longestRun !== null && (
                 <div className="rounded-lg p-3 text-center" style={{ background: 'var(--input-bg)' }}>
                   <p className="text-base font-bold" style={{ color: '#3b82f6' }}>{longestRun.toFixed(1)}</p>
                   <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>Longest Run</p>
-                  <p className="text-xs" style={{ color: 'var(--text-muted)' }}>miles</p>
+                  <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{distanceLabel() === 'km' ? 'km' : 'miles'}</p>
                 </div>
               )}
               {mostMilesWeek !== null && (
                 <div className="rounded-lg p-3 text-center" style={{ background: 'var(--input-bg)' }}>
                   <p className="text-base font-bold" style={{ color: '#3b82f6' }}>{mostMilesWeek.toFixed(1)}</p>
                   <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>Best Week</p>
-                  <p className="text-xs" style={{ color: 'var(--text-muted)' }}>miles</p>
+                  <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{distanceLabel() === 'km' ? 'km' : 'miles'}</p>
                 </div>
               )}
             </div>
@@ -569,7 +570,7 @@ export function Cardio() {
         {!chartLoading && chartData.length >= 3 && (
           <Card className="mb-4">
             <p className="font-bold mb-1" style={{ fontSize: 15, color: 'var(--text-primary)' }}>Distance Trend</p>
-            <p className="text-xs mb-3" style={{ color: 'var(--text-muted)' }}>Avg {avgMiles.toFixed(1)} mi/session</p>
+            <p className="text-xs mb-3" style={{ color: 'var(--text-muted)' }}>Avg {avgMiles.toFixed(1)} {distanceLabel()}/session</p>
             <ResponsiveContainer width="100%" height={150}>
               <AreaChart accessibilityLayer data={chartData} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
                 <defs>
@@ -586,7 +587,7 @@ export function Cardio() {
                   // eslint-disable-next-line @typescript-eslint/no-explicit-any
                   labelFormatter={(l: any) => typeof l === 'string' ? formatDateTooltip(l) : l}
                   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                  formatter={(v: any) => [`${Number(v).toFixed(2)} mi`, 'Distance']}
+                  formatter={(v: any) => [`${Number(v).toFixed(2)} ${distanceLabel()}`, 'Distance']}
                   cursor={{ stroke: 'var(--border-subtle)', strokeWidth: 1 }}
                 />
                 <ReferenceLine y={avgMiles} stroke="#3b82f6" strokeDasharray="4 2" strokeOpacity={0.4} />
@@ -610,13 +611,13 @@ export function Cardio() {
                   <div>
                     <p className="text-sm font-semibold flex items-center gap-1.5" style={{ color: 'var(--text-primary)' }}>
                       <ActivityIconComp activityKey={s.activity} size={14} color="var(--text-secondary)" />
-                      {s.distance.toFixed(2)} mi
+                      {s.distance.toFixed(2)} {distanceLabel()}
                       {s.fastest_mile && (
                         <span className="flex items-center gap-1 ml-1 text-xs font-normal" style={{ color: 'var(--green)' }}>
-                          <ZapIcon size={11} color="var(--green)" /> {s.fastest_mile.toFixed(2)} min/mi
+                          <ZapIcon size={11} color="var(--green)" /> {s.fastest_mile.toFixed(2)} {paceLabel()}
                         </span>
                       )}
-                      {pace && !s.fastest_mile && <span className="ml-1 text-xs font-normal" style={{ color: 'var(--text-muted)' }}>{pace} min/mi</span>}
+                      {pace && !s.fastest_mile && <span className="ml-1 text-xs font-normal" style={{ color: 'var(--text-muted)' }}>{pace} {paceLabel()}</span>}
                     </p>
                     <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
                       {formatDate(s.date)}

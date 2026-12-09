@@ -11,6 +11,7 @@ import { LedgerCard, MONO_LABEL, BIG_NUM, toneAt } from '../components/stats-pag
 import { useStore } from '../store/useStore'
 import { useIsDesktop } from '../hooks/useMediaQuery'
 import { Panel, PanelRow, BarChart, useXPDays, sumRange } from '../components/stats-pages/desktopKit'
+import { toDisplayDistance, getDistanceUnit } from '../lib/units'
 
 const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December']
 
@@ -52,7 +53,7 @@ function monthStats(r: NonNullable<ReturnType<typeof useStore.getState>['rawRows
     r.hikeRows.filter(x => inM(x.date)).reduce((s, x) => s + (x.distance_miles ?? 0), 0)
   const sleeps = r.sleepRows.filter(x => inM(x.date) && x.hours_slept).map(x => x.hours_slept as number)
   const sleep = sleeps.length ? sleeps.reduce((a, b) => a + b, 0) / sleeps.length : null
-  return { workouts, miles: Math.round(miles), sleep: sleep == null ? null : Math.round(sleep * 10) / 10 }
+  return { workouts, miles: Math.round(toDisplayDistance(miles)), sleep: sleep == null ? null : Math.round(sleep * 10) / 10 }
 }
 
 function MonthDesktop() {
@@ -79,7 +80,7 @@ function MonthDesktop() {
   const last = rawRows ? monthStats(rawRows, prevY, prevM) : null
   const rows: { label: string; a: string; b: string }[] = cur && last ? [
     { label: 'Workouts', a: String(cur.workouts), b: String(last.workouts) },
-    { label: 'Miles', a: String(cur.miles), b: String(last.miles) },
+    { label: getDistanceUnit() === 'km' ? 'Km' : 'Miles', a: String(cur.miles), b: String(last.miles) },
     { label: 'Sleep avg', a: cur.sleep != null ? `${cur.sleep}h` : '-', b: last.sleep != null ? `${last.sleep}h` : '-' },
   ] : []
   function step(n: number) {
@@ -208,7 +209,7 @@ function MonthlyPhone() {
       // Build highlight cards
       const highlights: Highlight[] = []
       if (workoutDays > 0) highlights.push({ icon: <DumbbellIcon size={18} color="var(--text-secondary)" />, label: 'Workout Days', value: String(workoutDays), sub: `${totalSets} total sets` })
-      if (milesSkated > 0) highlights.push({ icon: <SkateIcon size={18} color="var(--text-secondary)" />, label: 'Miles Skated', value: milesSkated.toFixed(1), sub: `${skateRows.length} sessions` })
+      if (milesSkated > 0) highlights.push({ icon: <SkateIcon size={18} color="var(--text-secondary)" />, label: getDistanceUnit() === 'km' ? 'Km Skated' : 'Miles Skated', value: toDisplayDistance(milesSkated).toFixed(1), sub: `${skateRows.length} sessions` })
       if (wins > 0)        highlights.push({ icon: <GamepadIcon size={18} color="var(--text-secondary)" />, label: 'Wins', value: String(wins), sub: totalKills > 0 ? `${totalKills} kills` : undefined })
       if (sleepRows.length > 0) highlights.push({ icon: <MoonIcon size={18} color="var(--text-secondary)" />, label: 'Avg Sleep', value: `${avgSleep.toFixed(1)}h`, sub: `${sleepRows.length} nights logged` })
       if (newPRs.length > 0)    highlights.push({ icon: <TrophyIcon size={18} color="var(--accent)" />, label: 'New PRs', value: String(newPRs.length), accent: true })
@@ -221,7 +222,7 @@ function MonthlyPhone() {
         topMoments.push({ icon: <TrophyIcon size={16} color="var(--accent)" />, text: `New ${best.lift} PR — ${fmtWeight(best.est_1rm, undefined, 0)} est. 1RM` })
       }
       if (bestSkateSession && bestSkateSession.miles >= 5) {
-        topMoments.push({ icon: <SkateIcon size={16} color="var(--text-secondary)" />, text: `Best skate session — ${bestSkateSession.miles} miles` })
+        topMoments.push({ icon: <SkateIcon size={16} color="var(--text-secondary)" />, text: `Best skate session — ${toDisplayDistance(bestSkateSession.miles)} ${getDistanceUnit() === 'km' ? 'km' : 'miles'}` })
       }
       if (bestKillGame && (bestKillGame.kills ?? 0) >= 5) {
         topMoments.push({ icon: <GamepadIcon size={16} color="var(--text-secondary)" />, text: `Best game — ${bestKillGame.kills} kills${bestKillGame.win ? ' + WIN' : ''}` })

@@ -51,3 +51,12 @@ export function fmtDistance(mi: number | null | undefined, unit: DistanceUnit = 
   if (mi == null || !Number.isFinite(Number(mi))) return '-'
   return `${round(toDisplayDistance(Number(mi), unit), dp)} ${unit}`
 }
+
+export function distanceLabel(unit: DistanceUnit = getDistanceUnit()): string { return unit }
+export function paceLabel(unit: DistanceUnit = getDistanceUnit()): string { return `min/${unit}` }
+export function toDisplayPace(minPerMi: number, unit: DistanceUnit = getDistanceUnit()): number {
+  return unit === 'km' ? round(minPerMi / KM_PER_MI, 2) : minPerMi
+}
+export function fromDisplayPace(v: number, unit: DistanceUnit = getDistanceUnit()): number {
+  return unit === 'km' ? round(v * KM_PER_MI, 4) : v
+}

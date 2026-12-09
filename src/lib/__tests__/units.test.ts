@@ -35,3 +35,14 @@ describe('distance units', () => {
     expect(toDisplayDistance(2, 'mi')).toBe(2)
   })
 })
+
+import { toDisplayPace, fromDisplayPace, fromDisplayDistance as fdd, toDisplayDistance as tdd } from '../units'
+describe('distance and pace', () => {
+  it('km round trip and pace', () => {
+    expect(fdd(5, 'km')).toBeCloseTo(3.1069, 3)
+    expect(tdd(fdd(10, 'km'), 'km')).toBe(10)
+    expect(toDisplayPace(8, 'km')).toBeCloseTo(4.97, 2)
+    expect(toDisplayPace(8, 'mi')).toBe(8)
+    expect(fromDisplayPace(toDisplayPace(8, 'km'), 'km')).toBeCloseTo(8, 1)
+  })
+})

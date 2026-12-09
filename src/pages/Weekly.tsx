@@ -12,6 +12,7 @@ import { useStreak } from '../hooks/useStreak'
 import { computeWeek } from '../lib/weekRecap'
 import { useIsDesktop } from '../hooks/useMediaQuery'
 import { Kpi, KpiRow, Panel, PanelRow, BarChart, CatBars, useXPDays, sumRange, catTotals, addDays, CAT_COLOR } from '../components/stats-pages/desktopKit'
+import { toDisplayDistance, distanceLabel, getDistanceUnit } from '../lib/units'
 
 function getMondayOfWeek(date: Date): string {
   const d = new Date(date)
@@ -93,7 +94,7 @@ function WeekDesktop() {
       <KpiRow>
         <Kpi label="XP this week" value={loading ? '-' : total.toLocaleString()} color="var(--accent)" />
         <Kpi label="Workouts" value={week ? String(week.workouts) : '-'} />
-        <Kpi label="Miles" value={week ? String(week.moveMiles) : '-'} unit="mi" color="var(--green)" />
+        <Kpi label={getDistanceUnit() === 'km' ? 'Km' : 'Miles'} value={week ? String(Math.round(toDisplayDistance(week.moveMiles) * 10) / 10) : '-'} unit={distanceLabel()} color="var(--green)" />
         <Kpi label="Sleep avg" value={week?.sleepAvg != null ? String(week.sleepAvg) : '-'} unit={week?.sleepAvg != null ? 'h' : undefined} color="var(--cat-sleep)" />
       </KpiRow>
       <PanelRow cols="3fr 2fr">
@@ -317,8 +318,8 @@ function WeeklyPhone() {
               {data.skateSessions > 0 && (
                 <Card>
                   <p className="section-label mb-1">Skating</p>
-                  <p style={{ fontSize: 28, fontWeight: 700, color: 'var(--accent)', fontFamily: 'var(--font-mono)', lineHeight: 1 }}>{data.milesSkated.toFixed(1)}</p>
-                  <p style={{ color: 'var(--text-secondary)', fontSize: 11, marginTop: 2 }}>miles</p>
+                  <p style={{ fontSize: 28, fontWeight: 700, color: 'var(--accent)', fontFamily: 'var(--font-mono)', lineHeight: 1 }}>{toDisplayDistance(data.milesSkated).toFixed(1)}</p>
+                  <p style={{ color: 'var(--text-secondary)', fontSize: 11, marginTop: 2 }}>{getDistanceUnit() === 'km' ? 'km' : 'miles'}</p>
                   <p className="mt-1" style={{ color: 'var(--text-tertiary)', fontSize: 11 }}>{data.skateSessions} session{data.skateSessions > 1 ? 's' : ''}</p>
                 </Card>
               )}

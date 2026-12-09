@@ -23,6 +23,7 @@ import { usePageTitle } from '../hooks/usePageTitle'
 import { LedgerCard, BigStat, LedgerList, LedgerRow, ShowMore } from '../components/sports/ledgerKit'
 import { Pill } from '../components/stats-pages/ledger'
 import { DeskCard, DeskRow, DeskBars, weeklyBars } from '../components/logs/desktopCharts'
+import { fromDisplayDistance, toDisplayDistance, fromDisplayPace, toDisplayPace, distanceLabel, paceLabel, getDistanceUnit } from '../lib/units'
 
 const PAGE_SIZE = 10
 const LOAD_MORE = 20
@@ -44,12 +45,12 @@ function LogSkatePanel({ onLogged }: { onLogged: () => void }) {
   const onSubmit = async (data: SkateForm) => {
     const { data: { user } } = navigator.onLine ? await supabase.auth.getUser() : { data: { user: (await supabase.auth.getSession()).data.session?.user ?? null } }
     if (!user) return
-    const miles = parseFloat(data.miles)
+    const miles = fromDisplayDistance(parseFloat(data.miles))
     if (!miles || miles <= 0) return
     if (!navigator.onLine) {
       enqueueWrite('skate_sessions', {
         user_id: user.id, date: data.date, miles, duration: data.duration || null,
-        fastest_mile: data.fastest_mile ? parseFloat(data.fastest_mile) : null,
+        fastest_mile: data.fastest_mile ? fromDisplayPace(parseFloat(data.fastest_mile)) : null,
       })
       setToast('Saved offline - will sync when online')
       return
@@ -59,7 +60,7 @@ function LogSkatePanel({ onLogged }: { onLogged: () => void }) {
       date: data.date,
       miles,
       duration: data.duration || null,
-      fastest_mile: data.fastest_mile ? parseFloat(data.fastest_mile) : null,
+      fastest_mile: data.fastest_mile ? fromDisplayPace(parseFloat(data.fastest_mile)) : null,
     }).select('id').single()
     if (error || !inserted) {
       setToast('Failed to save session. Please try again.')
@@ -92,10 +93,10 @@ function LogSkatePanel({ onLogged }: { onLogged: () => void }) {
         <div className="mt-3 p-4 pop-in" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18 }}>
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
             <Input label="Date" type="date" {...register('date', { required: true })} />
-            <Input label="Miles" type="number" step="0.01" placeholder="5.5" {...register('miles', { required: true })} />
+            <Input label={getDistanceUnit() === 'km' ? 'Kilometers' : 'Miles'} type="number" step="0.01" placeholder="5.5" {...register('miles', { required: true })} />
             <div className="flex gap-3">
               <Input label="Duration (e.g. 45m)" type="text" placeholder="45m" className="flex-1" {...register('duration')} />
-              <Input label="Fastest Mile (min/mi)" type="number" step="0.01" placeholder="5.15" className="flex-1" {...register('fastest_mile')} />
+              <Input label={`Fastest ${getDistanceUnit() === 'km' ? 'km' : 'mile'} (${paceLabel()})`} type="number" step="0.01" placeholder="5.15" className="flex-1" {...register('fastest_mile')} />
             </div>
             <Button type="submit" fullWidth loading={isSubmitting} disabled={isSubmitting}>
               {isSubmitting ? 'Logging...' : 'Log Session'}
@@ -119,9 +120,9 @@ function EditSkateModal({ row, onClose, onSaved }: { row: SkateSession; onClose:
   async function save() {
     setSaving(true)
     const { error } = await supabase.from('skate_sessions').update({
-      miles: miles ? parseFloat(miles) : null,
+      miles: miles ? fromDisplayDistance(parseFloat(miles)) : null,
       duration: duration || null,
-      fastest_mile: fastest ? parseFloat(fastest) : null,
+      fastest_mile: fastest ? fromDisplayPace(parseFloat(fastest)) : null,
     }).eq('id', row.id)
     setSaving(false)
     if (!error) { onSaved(); onClose() }
@@ -135,10 +136,10 @@ function EditSkateModal({ row, onClose, onSaved }: { row: SkateSession; onClose:
   return (
     <EditModal title={`Skate — ${formatDate(row.date)}`} onClose={onClose} onDelete={del} onSave={save} saving={saving}>
       <div className="flex flex-col gap-4">
-        <Input label="Miles" type="number" step="0.01" value={miles} onChange={e => setMiles(e.target.value)} />
+        <Input label={getDistanceUnit() === 'km' ? 'Kilometers' : 'Miles'} type="number" step="0.01" value={miles} onChange={e => setMiles(e.target.value)} />
         <div className="flex gap-3">
           <div className="flex-1"><Input label="Duration" type="text" value={duration} onChange={e => setDuration(e.target.value)} /></div>
-          <div className="flex-1"><Input label="Fastest Mile" type="number" step="0.01" value={fastest} onChange={e => setFastest(e.target.value)} /></div>
+          <div className="flex-1"><Input label={`Fastest (${paceLabel()})`} type="number" step="0.01" value={fastest} onChange={e => setFastest(e.target.value)} /></div>
         </div>
       </div>
     </EditModal>
@@ -162,7 +163,7 @@ export function Skate() {
       .select('*')
       .order('date', { ascending: false })
     if (error) { setLoadError(true); return }
-    setSessions(data ?? [])
+    setSessions((data ?? []).map((r: SkateSession) => ({ ...r, miles: toDisplayDistance(r.miles), fastest_mile: r.fastest_mile == null ? r.fastest_mile : toDisplayPace(r.fastest_mile) })))
   }
 
   useEffect(() => { load() }, [])
@@ -174,7 +175,7 @@ export function Skate() {
       if (!user) return
       const { data } = await supabase.from('challenges').select('target').eq('user_id', user.id).eq('notes', 'boss_skate').eq('status', 'active').limit(1)
       const t = parseFloat((data?.[0] as { target: string | null } | undefined)?.target ?? '')
-      if (!cancelled && isFinite(t) && t > 0) setBossTarget(t)
+      if (!cancelled && isFinite(t) && t > 0) setBossTarget(Math.round(toDisplayDistance(t)))
     })()
     return () => { cancelled = true }
   }, [])
@@ -210,11 +211,11 @@ export function Skate() {
 
         <DesktopLogHeader
           title="Skate"
-          sub={`${Math.round(seasonMiles).toLocaleString()} miles this year`}
+          sub={`${Math.round(seasonMiles).toLocaleString()} ${distanceLabel() === 'km' ? 'km' : 'miles'} this year`}
           stats={[
-            { label: 'This month', value: monthMiles.toFixed(0), unit: 'mi', color: 'var(--green)' },
+            { label: 'This month', value: monthMiles.toFixed(0), unit: distanceLabel(), color: 'var(--green)' },
             { label: 'Sessions', value: monthSessions },
-            { label: 'Longest', value: longest !== null ? longest.toFixed(1) : '—', unit: longest !== null ? 'mi' : undefined },
+            { label: 'Longest', value: longest !== null ? longest.toFixed(1) : '—', unit: longest !== null ? distanceLabel() : undefined },
             bossTarget
               ? { label: 'Boss', value: `${Math.round(seasonMiles).toLocaleString()}/${bossTarget.toLocaleString()}` }
               : { label: 'Fastest', value: fastestMile ? fastestMile.toFixed(2) : '—', unit: fastestMile ? 'min' : undefined },
@@ -237,12 +238,12 @@ export function Skate() {
         {/* This-week hero */}
         <LedgerCard style={{ marginBottom: 16 }}>
           <div className="flex items-start justify-between gap-3">
-            <BigStat label="This week" value={weekMiles.toFixed(1)} unit="mi" color="var(--green)" size={40} />
-            <Pill bg="var(--green)" fg="var(--surface-0)">Season {Math.round(seasonMiles)} mi</Pill>
+            <BigStat label="This week" value={weekMiles.toFixed(1)} unit={distanceLabel()} color="var(--green)" size={40} />
+            <Pill bg="var(--green)" fg="var(--surface-0)">Season {Math.round(seasonMiles)} {distanceLabel()}</Pill>
           </div>
           <div className="flex gap-6" style={{ marginTop: 14 }}>
             <BigStat label="Sessions" value={sessions.length} size={22} />
-            <BigStat label="Total" value={totalMiles.toFixed(1)} unit="mi" size={22} />
+            <BigStat label="Total" value={totalMiles.toFixed(1)} unit={distanceLabel()} size={22} />
             <BigStat label="Fastest" value={fastestMile ? fastestMile.toFixed(2) : '—'} unit={fastestMile ? 'min' : ''} size={22} />
           </div>
         </LedgerCard>
@@ -259,9 +260,9 @@ export function Skate() {
         )}
         {milesTrend.length >= 3 && (
           <Card className="mb-4">
-            <p className="font-bold mb-1" style={{ fontSize: 15, color: 'var(--text-primary)' }}>Miles per Session</p>
+            <p className="font-bold mb-1" style={{ fontSize: 15, color: 'var(--text-primary)' }}>{distanceLabel() === 'km' ? 'Km' : 'Miles'} per Session</p>
             <p className="text-xs mb-3" style={{ color: 'var(--text-muted)' }}>
-              Avg {avgMiles.toFixed(1)} mi/session
+              Avg {avgMiles.toFixed(1)} {distanceLabel()}/session
             </p>
             <ResponsiveContainer width="100%" height={150}>
               <AreaChart accessibilityLayer data={milesTrend} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
@@ -279,7 +280,7 @@ export function Skate() {
                   // eslint-disable-next-line @typescript-eslint/no-explicit-any
                   labelFormatter={(l: any) => typeof l === 'string' ? formatDateTooltip(l) : l}
                   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                  formatter={(v: any) => [`${Number(v).toFixed(2)} mi`, 'Miles']}
+                  formatter={(v: any) => [`${Number(v).toFixed(2)} ${distanceLabel()}`, 'Distance']}
                   cursor={{ stroke: 'var(--border-subtle)', strokeWidth: 1 }}
                 />
                 <ReferenceLine y={avgMiles} stroke="var(--accent)" strokeDasharray="4 2" strokeOpacity={0.4} />
@@ -293,7 +294,7 @@ export function Skate() {
         {/* Fastest mile trend */}
         {fastestTrend.length >= 3 && (
           <Card className="mb-4">
-            <p className="font-bold mb-1" style={{ fontSize: 15, color: 'var(--text-primary)' }}>Fastest Mile Trend</p>
+            <p className="font-bold mb-1" style={{ fontSize: 15, color: 'var(--text-primary)' }}>Fastest {distanceLabel() === 'km' ? 'Km' : 'Mile'} Trend</p>
             <p className="text-xs mb-3" style={{ color: 'var(--text-muted)' }}>Lower is faster</p>
             <ResponsiveContainer width="100%" height={150}>
               <AreaChart accessibilityLayer data={fastestTrend} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
@@ -311,14 +312,14 @@ export function Skate() {
                   // eslint-disable-next-line @typescript-eslint/no-explicit-any
                   labelFormatter={(l: any) => typeof l === 'string' ? formatDateTooltip(l) : l}
                   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                  formatter={(v: any) => [`${Number(v).toFixed(2)} min/mi`, 'Fastest Mile']}
+                  formatter={(v: any) => [`${Number(v).toFixed(2)} ${paceLabel()}`, 'Fastest']}
                   cursor={{ stroke: 'var(--border-subtle)', strokeWidth: 1 }}
                 />
                 {fastestMile && <ReferenceLine y={fastestMile} stroke="var(--green)" strokeDasharray="4 2" strokeOpacity={0.55} />}
                 <Area type="monotone" dataKey="fastest_mile" stroke="var(--green)" strokeWidth={2.5} fill="url(#skate-speed-grad)" dot={{ fill: 'var(--green)', r: 3, fillOpacity: 0.8 }} activeDot={{ r: 5, fill: 'var(--green)', stroke: 'var(--base-bg)', strokeWidth: 2 }} />
               </AreaChart>
             </ResponsiveContainer>
-            {fastestMile && <p className="text-xs mt-1" style={{ color: 'var(--green)' }}>── PR {fastestMile.toFixed(2)} min/mi</p>}
+            {fastestMile && <p className="text-xs mt-1" style={{ color: 'var(--green)' }}>── PR {fastestMile.toFixed(2)} {paceLabel()}</p>}
           </Card>
         )}
 
@@ -350,8 +351,8 @@ export function Skate() {
                   Icon={SkateIcon}
                   tone="var(--green)"
                   title={formatDate(s.date)}
-                  sub={<>{s.duration ?? `+${Math.round(s.miles * XP_RATES.skate_per_mile)} XP`}{s.fastest_mile && <span style={{ color: 'var(--green)' }}> · <ZapIcon size={11} color="var(--green)" /> {s.fastest_mile.toFixed(2)} min/mi</span>}</>}
-                  right={`${s.miles.toFixed(2)} mi`}
+                  sub={<>{s.duration ?? `+${Math.round(fromDisplayDistance(s.miles) * XP_RATES.skate_per_mile)} XP`}{s.fastest_mile && <span style={{ color: 'var(--green)' }}> · <ZapIcon size={11} color="var(--green)" /> {s.fastest_mile.toFixed(2)} {paceLabel()}</span>}</>}
+                  right={`${s.miles.toFixed(2)} ${distanceLabel()}`}
                   onEdit={() => setEditing(s)}
                   editLabel="Edit session"
                 />

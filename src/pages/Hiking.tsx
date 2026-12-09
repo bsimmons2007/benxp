@@ -23,6 +23,7 @@ import { usePageTitle } from '../hooks/usePageTitle'
 import { LedgerCard, BigStat, LedgerList, LedgerRow, ShowMore } from '../components/sports/ledgerKit'
 import { Pill } from '../components/stats-pages/ledger'
 import type { HikingSession } from '../types'
+import { fromDisplayDistance, toDisplayDistance, distanceLabel } from '../lib/units'
 
 const PAGE_SIZE = 10
 const LOAD_MORE = 20
@@ -69,7 +70,8 @@ function LogHikingPanel({ onLogged }: { onLogged: () => void }) {
   const onSubmit = async (data: HikeForm) => {
     const { data: { user } } = navigator.onLine ? await supabase.auth.getUser() : { data: { user: (await supabase.auth.getSession()).data.session?.user ?? null } }
     if (!user) return
-    const miles  = parseFloat(data.distance_miles) || 0
+    const entered = parseFloat(data.distance_miles) || 0
+    const miles  = fromDisplayDistance(entered)
     const elevFt = data.elevation_gain_ft ? parseInt(data.elevation_gain_ft) : null
     if (!navigator.onLine) {
       enqueueWrite('hiking_sessions', {
@@ -95,7 +97,7 @@ function LogHikingPanel({ onLogged }: { onLogged: () => void }) {
     const elevXP  = Math.floor((elevFt ?? 0) / 500) * XP_RATES.hiking_per_500ft
     const xp = Math.round(milesXP + elevXP)
     playXPGain()
-    setToast(`+${xp} XP · ${miles} mi${elevFt ? ` · ${elevFt.toLocaleString()} ft gain` : ''}`)
+    setToast(`+${xp} XP · ${entered} ${distanceLabel()}${elevFt ? ` · ${elevFt.toLocaleString()} ft gain` : ''}`)
     const insertedId = inserted.id
     setUndo(() => async () => {
       await supabase.from('hiking_sessions').delete().eq('id', insertedId)
@@ -123,7 +125,7 @@ function LogHikingPanel({ onLogged }: { onLogged: () => void }) {
             <Input label="Trail" type="text" placeholder="Camelback Mountain — Echo Canyon" {...register('trail', { required: true })} />
 
             <div className="flex gap-3">
-              <Input label="Distance (mi)" type="number" step="0.1" placeholder="3.2" className="flex-1" {...register('distance_miles', { required: true })} />
+              <Input label={`Distance (${distanceLabel()})`} type="number" step="0.1" placeholder="3.2" className="flex-1" {...register('distance_miles', { required: true })} />
               <Input label="Elev Gain (ft)" type="number" placeholder="1480" className="flex-1" {...register('elevation_gain_ft')} />
             </div>
 
@@ -158,7 +160,7 @@ function EditHikingModal({ session, onClose, onSaved }: { session: HikingSession
   async function save() {
     setSaving(true)
     const { error } = await supabase.from('hiking_sessions').update({
-      distance_miles:    parseFloat(distance) || session.distance_miles,
+      distance_miles:    fromDisplayDistance(parseFloat(distance)) || fromDisplayDistance(session.distance_miles),
       elevation_gain_ft: elevation ? parseInt(elevation) : null,
       duration_mins:     duration  ? parseInt(duration)  : null,
     }).eq('id', session.id)
@@ -175,7 +177,7 @@ function EditHikingModal({ session, onClose, onSaved }: { session: HikingSession
       <div className="flex flex-col gap-4">
         <div className="flex gap-3">
           <div className="flex flex-col gap-1 flex-1">
-            <label className="section-label">Distance (mi)</label>
+            <label className="section-label">Distance ({distanceLabel()})</label>
             <input type="number" step="0.1" value={distance} onChange={e => setDistance(e.target.value)} className="px-3 py-2.5 rounded-xl outline-none w-full text-sm" style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text-primary)' }} />
           </div>
           <div className="flex flex-col gap-1 flex-1">
@@ -209,7 +211,7 @@ export function Hiking() {
     if (!user) return
     const { data, error } = await supabase.from('hiking_sessions').select('*').eq('user_id', user.id).order('date', { ascending: false })
     if (error) { setLoadError(true); return }
-    setSessions(data ?? [])
+    setSessions((data ?? []).map((r: HikingSession) => ({ ...r, distance_miles: toDisplayDistance(Number(r.distance_miles)) })))
   }
   useEffect(() => { load() }, [])
 
@@ -237,10 +239,10 @@ export function Hiking() {
           title="Hiking"
           sub={`${sessions.length} ${sessions.length === 1 ? 'hike' : 'hikes'} logged`}
           stats={[
-            { label: 'Miles', value: totalMiles > 0 ? totalMiles.toFixed(1) : '—', unit: totalMiles > 0 ? 'mi' : undefined, color: 'var(--green)' },
+            { label: distanceLabel() === 'km' ? 'Km' : 'Miles', value: totalMiles > 0 ? totalMiles.toFixed(1) : '—', unit: totalMiles > 0 ? distanceLabel() : undefined, color: 'var(--green)' },
             { label: 'Elevation', value: totalElev > 0 ? totalElev.toLocaleString() : '—', unit: totalElev > 0 ? 'ft' : undefined },
             { label: 'Hikes', value: sessions.length },
-            { label: 'Longest', value: longestHike !== null ? longestHike.toFixed(1) : '—', unit: longestHike !== null ? 'mi' : undefined },
+            { label: 'Longest', value: longestHike !== null ? longestHike.toFixed(1) : '—', unit: longestHike !== null ? distanceLabel() : undefined },
           ]}
         />
 
@@ -248,12 +250,12 @@ export function Hiking() {
         <LedgerCard style={{ marginBottom: 16 }}>
           <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
             <BigStat label="Hikes" value={sessions.length || '—'} size={32} />
-            <BigStat label="Total" value={totalMiles > 0 ? totalMiles.toFixed(1) : '—'} unit={totalMiles > 0 ? 'mi' : ''} color="var(--green)" size={32} />
+            <BigStat label="Total" value={totalMiles > 0 ? totalMiles.toFixed(1) : '—'} unit={totalMiles > 0 ? distanceLabel() : ''} color="var(--green)" size={32} />
             <BigStat label="Elevation" value={totalElev > 0 ? `${(totalElev / 1000).toFixed(1)}k` : '—'} unit={totalElev > 0 ? 'ft' : ''} size={32} />
           </div>
           {longestHike !== null && (
             <div style={{ marginTop: 12 }}>
-              <Pill bg="var(--green)" fg="var(--surface-0)">Longest {longestHike.toFixed(1)} mi</Pill>
+              <Pill bg="var(--green)" fg="var(--surface-0)">Longest {longestHike.toFixed(1)} {distanceLabel()}</Pill>
             </div>
           )}
         </LedgerCard>
@@ -266,14 +268,14 @@ export function Hiking() {
         {/* Monthly miles chart */}
         {sessions.length > 0 && (
           <Card className="mb-4">
-            <p className="font-bold mb-3" style={{ fontSize: 15, color: 'var(--text-primary)' }}>Miles / Month</p>
+            <p className="font-bold mb-3" style={{ fontSize: 15, color: 'var(--text-primary)' }}>{distanceLabel() === 'km' ? 'Km' : 'Miles'} / Month</p>
             {chartData.length >= 2 ? (
               <ResponsiveContainer width="100%" height={140}>
                 <BarChart accessibilityLayer data={chartData} barSize={24}>
                   <CartesianGrid strokeDasharray="3 6" stroke="var(--border-subtle)" vertical={false} />
                   <XAxis dataKey="month" tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fill: 'var(--text-tertiary)', fontSize: 11 }} axisLine={false} tickLine={false} width={28} />
-                  <Tooltip contentStyle={ttStyle} formatter={(v: number) => [`${v} mi`, 'Miles']} />
+                  <Tooltip contentStyle={ttStyle} formatter={(v: number) => [`${v} ${distanceLabel()}`, 'Distance']} />
                   <Bar dataKey="miles" fill="var(--accent)" fillOpacity={0.8} radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
@@ -296,7 +298,7 @@ export function Hiking() {
                 tone={diffColor(h.difficulty)}
                 title={h.trail}
                 sub={<>{formatDate(h.date)}{h.difficulty && ` · ${h.difficulty}`}{h.duration_mins ? ` · ${fmtDuration(h.duration_mins)}` : ''}</>}
-                right={<>{Number(h.distance_miles).toFixed(1)} mi{h.elevation_gain_ft != null && <div style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-tertiary)' }}>{h.elevation_gain_ft.toLocaleString()} ft</div>}</>}
+                right={<>{Number(h.distance_miles).toFixed(1)} {distanceLabel()}{h.elevation_gain_ft != null && <div style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-tertiary)' }}>{h.elevation_gain_ft.toLocaleString()} ft</div>}</>}
                 onEdit={() => setEditing(h)}
                 editLabel="Edit hike"
               />

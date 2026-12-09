@@ -1,5 +1,5 @@
 import { getPref, setPref } from './prefs'
-import { toDisplayWeight, getWeightUnit } from './units'
+import { toDisplayWeight, getWeightUnit, toDisplayDistance, getDistanceUnit } from './units'
 import type { AppStats } from './xp'
 import {
   TrophyIcon,
@@ -42,8 +42,8 @@ export const HUB_GROUPS: Record<GroupId, HubGroup> = {
     id: 'train', label: 'Train', blurb: 'Lift, run, move',
     items: [
       { to: '/lifting',  label: 'Lifting',  Icon: DumbbellIcon, sub: 'Sets, PRs & body map', value: s => fmt(s.benchPR == null ? s.benchPR : toDisplayWeight(s.benchPR), getWeightUnit() + ' bench') },
-      { to: '/cardio',   label: 'Cardio',   Icon: RunIcon,      sub: 'Run, bike, swim, walk', value: s => fmt(Math.round(s.cardioMiles), 'mi') },
-      { to: '/skate',    label: 'Skate',    Icon: SkateIcon,    sub: 'Miles skated',          value: s => fmt(Math.round(s.totalMiles), 'mi') },
+      { to: '/cardio',   label: 'Cardio',   Icon: RunIcon,      sub: 'Run, bike, swim, walk', value: s => fmt(Math.round(toDisplayDistance(s.cardioMiles)), getDistanceUnit()) },
+      { to: '/skate',    label: 'Skate',    Icon: SkateIcon,    sub: 'Miles skated',          value: s => fmt(Math.round(toDisplayDistance(s.totalMiles)), getDistanceUnit()) },
       { to: '/strength', label: 'Strength', Icon: TargetIcon,   sub: 'Strength score & trends' },
     ],
   },
@@ -61,7 +61,7 @@ export const HUB_GROUPS: Record<GroupId, HubGroup> = {
   play: {
     id: 'play', label: 'Play', blurb: 'Sports, games, hobbies',
     items: [
-      { to: '/hiking',       label: 'Hiking',       Icon: MountainIcon,   sub: 'Trails & elevation',   value: s => fmt(s.hikeMiles, 'mi') },
+      { to: '/hiking',       label: 'Hiking',       Icon: MountainIcon,   sub: 'Trails & elevation',   value: s => fmt(s.hikeMiles == null ? s.hikeMiles : toDisplayDistance(s.hikeMiles), getDistanceUnit()) },
       { to: '/books',        label: 'Books',        Icon: BookIcon,       sub: 'Reading log',          value: s => fmt(s.booksThisYear, 'this year') },
       { to: '/basketball',   label: 'Basketball',   Icon: BasketballIcon, sub: 'Box scores',           value: s => fmt(s.basketballGames, 'games') },
       { to: '/pickleball',   label: 'Pickleball',   Icon: TargetIcon,     sub: 'Wins & losses',        value: s => fmt(s.pickleballGames, 'games') },

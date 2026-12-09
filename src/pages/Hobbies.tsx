@@ -7,6 +7,7 @@ import { BasketballIcon, GamepadIcon, TargetIcon, GolfIcon, DiscIcon, MountainIc
 import { HubHeading, HubGrid, HubTile, HUB_TONES } from '../components/hubs/HubTiles'
 import { PlayDesktop } from '../components/hubs/DesktopPlay'
 import { useIsDesktop } from '../hooks/useMediaQuery'
+import { toDisplayDistance, getDistanceUnit } from '../lib/units'
 
 // ── Main page ─────────────────────────────────────────────────────────────────
 
@@ -26,7 +27,7 @@ export function Hobbies() {
       pbWins:     wins(rawRows.pbRows),
       golfRounds: rawRows.golfRows.length,
       dgRounds:   rawRows.dgRows.length,
-      hikeMiles:  Math.round(hikeMiles * 10) / 10,
+      hikeMiles:  Math.round(toDisplayDistance(hikeMiles) * 10) / 10,
       ttWins:     wins(rawRows.ttRows),
       chessGames: rawRows.chessRows.length,
       vbWins:     wins(rawRows.vbRows),
@@ -52,7 +53,7 @@ export function Hobbies() {
     { Icon: DiscIcon,       label: 'Disc Golf',    sub: 'Score vs par, course history',        path: '/disc-golf',    unit: 'rounds',   value: dgRounds },
     { Icon: GamepadIcon,    label: 'Fortnite',     sub: 'Wins, kill streaks & placement',      path: '/fortnite',     unit: 'wins',     value: fnWins },
     { Icon: GolfIcon,       label: 'Golf',         sub: 'Score vs par, putts & rounds',        path: '/golf',         unit: 'rounds',   value: golfRounds },
-    { Icon: MountainIcon,   label: 'Hiking',       sub: 'Trails, miles & elevation gain',      path: '/hiking',       unit: 'miles',    value: hikeMiles },
+    { Icon: MountainIcon,   label: 'Hiking',       sub: 'Trails, miles & elevation gain',      path: '/hiking',       unit: getDistanceUnit() === 'km' ? 'km' : 'miles',    value: hikeMiles },
     { Icon: BasketballIcon, label: 'Basketball',   sub: 'Shot charts, box scores & streaks',   path: '/basketball',   unit: 'sessions', value: bbSessions },
     { Icon: TargetIcon,     label: 'Pickleball',   sub: 'Wins, scores & win rate',             path: '/pickleball',   unit: 'wins',     value: pbWins },
     { Icon: PoolIcon,       label: 'Pool',         sub: '8-Ball, 9-Ball, break & runs',        path: '/pool',         unit: 'wins',     value: poolWins },

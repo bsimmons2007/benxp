@@ -31,6 +31,7 @@ import { Link } from 'react-router-dom'
 import '../components/overlays/desktopPages.css'
 import { useStore } from '../store/useStore'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { toDisplayDistance, getDistanceUnit } from '../lib/units'
 
 const CATEGORY_LABELS: Record<Badge['category'], string> = {
   general:      'General',
@@ -617,7 +618,7 @@ export function Profile() {
 <div className="grid grid-cols-3 gap-2 mb-5">
           {[
             { label: 'Sets',        value: stats.totalSets.toLocaleString() },
-            { label: 'Miles',       value: stats.totalMiles.toFixed(1) },
+            { label: getDistanceUnit() === 'km' ? 'Km' : 'Miles', value: toDisplayDistance(stats.totalMiles).toFixed(1) },
             { label: 'FN wins',     value: stats.totalWins },
             { label: 'Books',       value: stats.booksRead },
             { label: 'PRs',         value: stats.totalPRs },

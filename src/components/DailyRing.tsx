@@ -10,6 +10,7 @@ import { Toast } from './ui/Toast'
 import { Confetti } from './ui/Confetti'
 import { playGoalComplete } from '../lib/sounds'
 import { CheckIcon, MoonIcon, DropletIcon, DumbbellIcon, FlameIcon, BrainIcon, type IconComponent } from './ui/Icon'
+import { toDisplayDistance, distanceLabel } from '../lib/units'
 
 const R = 46
 const CIRC = 2 * Math.PI * R
@@ -91,7 +92,7 @@ export function DailyRing() {
     if (!lastCardio) return
     const m = Number(lastCardio.distance_miles)
     const xp = Math.round(m * (CARDIO_RATE[lastCardio.activity] ?? XP_RATES.cardio_per_mile))
-    insert('cardio_sessions', { activity: lastCardio.activity, distance_miles: m }, `+${xp} XP · ${m} mi ${lastCardio.activity}`)
+    insert('cardio_sessions', { activity: lastCardio.activity, distance_miles: m }, `+${xp} XP · ${toDisplayDistance(m)} ${distanceLabel()} ${lastCardio.activity}`)
   }
   const logMood = (score: number) => insert('mood_log', { mood: score }, `+${XP_RATES.mood_log} XP · Mood ${score}/10`)
   const toggleRest = () => {
@@ -200,8 +201,8 @@ export function DailyRing() {
                   <Link to="/lifting" className="font-mono" style={{ ...chip, textDecoration: 'none' }}>Lift</Link>
                   {lastCardio && Number(lastCardio.distance_miles) > 0 && (
                     <button type="button" disabled={busy} onClick={repeatCardio} className="font-mono" style={chip}
-                      aria-label={`Repeat last ${lastCardio.activity} of ${lastCardio.distance_miles} miles`}>
-                      {lastCardio.activity} {Number(lastCardio.distance_miles)}mi
+                      aria-label={`Repeat last ${lastCardio.activity} of ${toDisplayDistance(Number(lastCardio.distance_miles))} ${distanceLabel() === 'km' ? 'kilometers' : 'miles'}`}>
+                      {lastCardio.activity} {toDisplayDistance(Number(lastCardio.distance_miles))}{distanceLabel()}
                     </button>
                   )}
                   <button type="button" onClick={() => openQuickLog('cardio')} className="font-mono" style={chip}>Cardio</button>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { getProgress } from '../../lib/challenges'
 import { CHALLENGE_TEMPLATES } from '../../lib/challengeTemplates'
+import { distanceLabel } from '../../lib/units'
 
 const CARDIO_SECTIONS = new Set(['run', 'bike', 'swim', 'walk'])
 
@@ -50,7 +51,7 @@ export function CardioWeekQuestCard({ weekMiles, refreshKey }: { weekMiles: numb
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
         <div style={{ minWidth: 0 }}>
           <div className="font-mono" style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>This week</div>
-          <div className="font-mono" style={{ fontSize: 26, fontWeight: 700 }}>{weekMiles.toFixed(1)} mi</div>
+          <div className="font-mono" style={{ fontSize: 26, fontWeight: 700 }}>{weekMiles.toFixed(1)} {distanceLabel()}</div>
         </div>
         {quest && (
           <div style={{ textAlign: 'right', minWidth: 0 }}>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { toDisplayWeight, weightLabel } from '../../lib/units'
+import { toDisplayWeight, weightLabel, toDisplayDistance, distanceLabel } from '../../lib/units'
 import { animate } from '../../lib/motion'
 import { Link } from 'react-router-dom'
 import { useCountUp } from '../../hooks/useCountUp'
@@ -202,7 +202,7 @@ export function makeCardProps(id: StatId, stats: AppStats, trends: TrendResult, 
     case 'ohp':          return { label: 'OHP PR',         value: stats.ohpPR      ? toDisplayWeight(stats.ohpPR).toFixed(1)      : '—', unit: weightLabel(),  to: '/records',      color: CAT_COLORS.lifting  }
     case 'strength':     return { label: 'Strength Score', value: strengthSQ !== null ? String(strengthSQ) : '—', unit: '/100', to: '/strength',     color: CAT_COLORS.lifting  }
     case 'total_sets':   return { label: 'Sets Logged',    value: stats.totalSets,  to: '/lifting',      color: CAT_COLORS.lifting  }
-    case 'cardio_miles': return { label: 'Cardio Miles',   value: stats.cardioMiles.toFixed(1), unit: 'mi', to: '/cardio',       color: CAT_COLORS.cardio   }
+    case 'cardio_miles': return { label: 'Cardio Miles',   value: toDisplayDistance(stats.cardioMiles).toFixed(1), unit: distanceLabel(), to: '/cardio',       color: CAT_COLORS.cardio   }
     case 'run_miles':    return { label: 'Run Miles',      value: stats.runMiles.toFixed(1),    unit: 'mi', to: '/cardio',       color: CAT_COLORS.cardio   }
     case 'hike_miles':   return { label: 'Hike Miles',     value: stats.hikeMiles.toFixed(1),   unit: 'mi', to: '/hiking',       color: CAT_COLORS.cardio   }
     case 'miles':        return { label: 'Skate Miles',    value: stats.totalMiles.toFixed(1),  unit: 'mi', trendDir: trends.dirs['miles'] as TrendDir, to: '/skate', color: CAT_COLORS.cardio   }
