@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { Wordmark } from '../brand/Wordmark'
+import { useModal } from '../../hooks/useModal'
 
 // Shown once to accounts created through Google/Apple sign-in: they skip the signup form, so the 13+ and
 // terms confirmation is recorded on the account itself (user_metadata.terms_accepted_at) instead.
@@ -9,6 +10,8 @@ export function AgeGate({ onDone, provider }: { onDone: () => void; provider?: s
   const [ok, setOk] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  const rootRef = useRef<HTMLDivElement>(null)
+  useModal(true, rootRef, () => {}, { history: false })
   const via = provider === 'google' ? 'Google' : provider === 'apple' ? 'Apple' : null
 
   async function accept() {
@@ -22,7 +25,7 @@ export function AgeGate({ onDone, provider }: { onDone: () => void; provider?: s
   const link: React.CSSProperties = { color: 'var(--text-primary)', textDecoration: 'underline', textUnderlineOffset: 3 }
 
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="agegate-title"
+    <div ref={rootRef} role="dialog" aria-modal="true" aria-labelledby="agegate-title"
       style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', padding: '28px 24px 24px', background: 'var(--surface-0)', boxSizing: 'border-box' }}>
       <Wordmark size={26} />
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', maxWidth: 420, width: '100%', margin: '0 auto' }}>

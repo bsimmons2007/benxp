@@ -225,7 +225,9 @@ Plain-JS MV3 extension (no bundler): toolbar badge shows today's ring (`2/3` / `
 - `migrations/phase9-cron-secret.sql`: push cron authenticates with a random secret in `public.cron_auth` (not the service role key). Function `send-notifications` accepts it.
 - Settings is composed from `src/components/settings/*Card.tsx`; Records from `src/components/records/*`; non-default theme palettes live in `themePalettes.ts` (dynamic import, boot applies cached `youxp-theme-vars`).
 - Data hooks: `useXPHistory`, `useProfileData`, `useGoals` in `src/hooks/`.
-- Drift tests in `src/lib/__tests__/` (`edgeRatesDrift`, `aggregatesDrift`, `extensionXpDrift`) fail if XP rate/aggregate copies diverge.
+- Drift tests in `src/lib/__tests__/` (`edgeRatesDrift`, `aggregatesDrift`, `extensionXpDrift`, `xpDriftLive`) fail if XP rate/aggregate copies diverge. `xpDriftLive` pins the XPAggregates keys to `xpAggregateKeys.json` (keys the live RPC returns): after a migration that adds an aggregate, update that JSON from `select jsonb_object_keys(public.get_xp_aggregates(<uid>))`.
+- `refreshXP(tables?)`: pass the tables you just wrote for a partial refresh (rest of rawRows reused; full refresh every 5 min / 5 partials; `partialRefresh.test.ts`). No hint = full refresh. Name EVERY table the write touched (e.g. lifting_log + pr_history).
+- Offline inserts via `supabase.from().insert().select()` return the queued rows (with ids), so forms that read the result keep working; `checkForPR` takes `localRows` to detect PRs offline.
 
 ## Claude connector (MCP)
 `supabase/functions/youxp-mcp` (JWT off) is a read-only MCP server over HTTP. Auth = personal token `yxp_...` in the URL path (or Bearer); only its SHA-256 is stored in `api_tokens` (`migrations/phase10-api-tokens.sql`). Settings > Claude connector (`ClaudeConnectorCard`) creates/revokes links. Tools: `list_tables`, `overview`, `get_log` (allowlisted activity tables, pinned to the token owner's user_id).

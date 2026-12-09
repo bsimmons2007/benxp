@@ -193,6 +193,7 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
   const refreshActivity = useStore(s => s.refreshActivity)
 
   const [saving, setSaving] = useState(false)
+  const savingRef = useRef(false)
   const [showDetails, setShowDetails] = useState(false)
 
   // Shared field state
@@ -217,11 +218,17 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
   const [fat, setFat]           = useState('')
 
   async function withUser(fn: (uid: string) => Promise<void>) {
+    if (savingRef.current) return
+    savingRef.current = true
     setSaving(true)
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) { setSaving(false); return }
-    await fn(user.id)
-    setSaving(false)
+    try {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) return
+      await fn(user.id)
+    } finally {
+      savingRef.current = false
+      setSaving(false)
+    }
   }
 
   function finish(msg: string, table: string, id: string, isPR: boolean, keepOpen = false) {

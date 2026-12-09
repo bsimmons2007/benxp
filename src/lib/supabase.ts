@@ -15,11 +15,11 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey)
 // While offline, any .insert() is queued locally (flushed on reconnect by
 // offlineQueue) and resolves as a success with a synthetic id, so every log form
 // works offline without per-page code. Callers that chain .select().single()
-// get { id }, ones that .select() get [{ id }], bare inserts get null data.
-function offlineInsertResult(rows: number, id: string) {
+// get the queued row (with its id), ones that .select() get the queued rows, bare inserts get null data.
+function offlineInsertResult(inserted: Record<string, unknown>[]) {
   let wantsRows = false, wantsSingle = false
   const result = () => ({
-    data: wantsRows ? (wantsSingle ? { id } : Array.from({ length: rows }, () => ({ id }))) : null,
+    data: wantsRows ? (wantsSingle ? (inserted[0] ?? { id: 'offline' }) : inserted) : null,
     error: null, count: null, status: 201, statusText: 'Queued offline',
   })
   const thenable = {
@@ -67,7 +67,7 @@ const rawFrom = supabase.from.bind(supabase)
       // the row's real uuid doubles as the id handed to the UI, so undo/edit/delete still work after sync
       const rows = list.map(v => (v.id || NO_ID_TABLES.has(table) ? v : { ...v, id: crypto.randomUUID() }))
       rows.forEach(v => enqueueWrite(table, v, v.id as string | undefined))
-      return offlineInsertResult(rows.length, (rows[0]?.id as string) ?? 'offline')
+      return offlineInsertResult(rows)
     }
     // Online but the request never reached the server (flaky connection): queue it instead of losing it.
     // Rows get a client-side id first so a retry after a lost response cannot duplicate them.

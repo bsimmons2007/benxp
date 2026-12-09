@@ -34,6 +34,7 @@ export function DailyRing() {
   const refreshActivity = useStore(s => s.refreshActivity)
   const openQuickLog    = useNavStore(s => s.openQuickLog)
   const [busy, setBusy]   = useState(false)
+  const busyRef = useRef(false)
   const [toast, setToast] = useState<{ id?: number; msg: string; undo?: () => void; kind?: 'xp' | 'pr' | 'silent' } | null>(null)
   const [celebrate, setCelebrate] = useState(false)
   const [restTick, setRestTick] = useState(0)
@@ -68,12 +69,14 @@ export function DailyRing() {
   const doneCount = segments.filter(s => t[s] >= 1).length
 
   async function insert(table: string, extra: Record<string, unknown>, msg: string, kind?: 'xp' | 'pr' | 'silent') {
-    if (busy) return
+    if (busyRef.current) return
+    busyRef.current = true
     setBusy(true)
     const { data: { user } } = await supabase.auth.getUser()
-    if (!user) { setBusy(false); return }
+    if (!user) { busyRef.current = false; setBusy(false); return }
     const { data, error } = await supabase.from(table)
       .insert({ user_id: user.id, date: todayStr, ...extra }).select('id').single()
+    busyRef.current = false
     setBusy(false)
     if (error || !data) { setToast({ id: Date.now(), msg: 'Could not save. Try again.', kind: 'silent' }); return }
     const id = data.id as string

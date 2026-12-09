@@ -491,7 +491,7 @@ Deno.serve(async (req: Request) => {
   const settingsCache = new Map<string, Settings>()
   let sent = 0
 
-  for (const sub of subs as Sub[]) {
+  const processSub = async (sub: Sub) => {
     try {
     let settings = settingsCache.get(sub.user_id)
     if (!settings) {
@@ -504,17 +504,17 @@ Deno.serve(async (req: Request) => {
 
     const tz = settings.timezone || sub.timezone || 'America/Chicago'
     const { date, hour, minute, weekday } = localParts(tz)
-    if (inQuietHours(hour, minute, settings.quietStart, settings.quietEnd)) continue
+    if (inQuietHours(hour, minute, settings.quietStart, settings.quietEnd)) return
     const lastSent = sub.last_sent ?? {}
 
     // Monday-morning weekly recap (07:00–10:00 local, Monday).
     if (settings.weekly && weekday === 1 && hour >= 7 && hour < 10 && lastSent.weekly !== date) {
       const xp = await weeklyXP(sub.user_id, tz)
-      if (xp <= 0) { await markSent(sub, 'weekly', date); continue }  // nothing to celebrate; do not send a 0 XP recap
+      if (xp <= 0) { await markSent(sub, 'weekly', date); return }  // nothing to celebrate; do not send a 0 XP recap
       const lvl = await userLevel(sub.user_id, tz)
       await send(sub, 'Your week in XP', `You earned ${xp.toLocaleString()} XP last week and you're level ${lvl}. Tap for the full recap.`, '/weekly', 'weekly')
       await markSent(sub, 'weekly', date); sent++
-      continue
+      return
     }
 
     // Evening block (19:00–22:00 local): reminder / streak / quest / meals / PR.
@@ -529,7 +529,7 @@ Deno.serve(async (req: Request) => {
         if (gap) {
           await send(sub, 'Close your ring', `Still open: ${gap}. Close it today for a +40 XP bonus.`, '/', 'ring')
           await markSent(sub, 'ring', date); sent++
-          continue
+          return
         }
       }
 
@@ -538,7 +538,7 @@ Deno.serve(async (req: Request) => {
         if (streak >= 3) {
           await send(sub, 'Keep it going', `You are on a ${streak}-day run. Log anything today to keep it rolling (a freeze token may cover a missed day).`, '/', 'streak')
           await markSent(sub, 'streak', date); sent++
-          continue
+          return
         }
       }
 
@@ -547,7 +547,7 @@ Deno.serve(async (req: Request) => {
         if (gap === 3 || gap === 7 || gap === 14) {
           await send(sub, 'Ready when you are', `It has been ${gap} days. One quick entry gets you back on the board.`, '/', 'lapsed')
           await markSent(sub, 'lapsed', date); sent++
-          continue
+          return
         }
       }
 
@@ -556,7 +556,7 @@ Deno.serve(async (req: Request) => {
         if (quest) {
           await send(sub, 'Quest expiring soon', `"${quest}" ends within 48 hours. You are close.`, '/challenges', 'quest')
           await markSent(sub, 'quest', date); sent++
-          continue
+          return
         }
       }
 
@@ -565,7 +565,7 @@ Deno.serve(async (req: Request) => {
         if (active && !mealsToday) {
           await send(sub, 'Log your meals', 'No meals logged today. Add one to keep your nutrition streak.', '/nutrition', 'meals')
           await markSent(sub, 'meals', date); sent++
-          continue
+          return
         }
       }
 
@@ -576,7 +576,7 @@ Deno.serve(async (req: Request) => {
           if (daysSince !== null && daysSince >= 14 && daysSince <= 45) {
             await send(sub, 'PR window open', `It has been ${daysSince} days since your last PR.`, '/lifting', 'pr')
             await markSent(sub, 'pr', weekKey); sent++
-            continue
+            return
           }
         }
       }
@@ -591,6 +591,11 @@ Deno.serve(async (req: Request) => {
       console.error(`[send-notifications] sub ${sub.id} failed:`, err)
     }
   }
+  // Small worker pool: subscriptions are independent, so the hourly run no longer scales linearly with users.
+  const queue = [...(subs as Sub[])]
+  await Promise.all(Array.from({ length: Math.min(6, queue.length) }, async () => {
+    for (let sub = queue.shift(); sub; sub = queue.shift()) await processSub(sub)
+  }))
 
   return new Response(JSON.stringify({ sent }), { headers: { 'Content-Type': 'application/json' } })
 })

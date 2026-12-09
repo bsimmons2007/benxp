@@ -250,7 +250,11 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
 
         if (est1rm && !entry.warmup) {
           const prOut: { prId?: string } = {}
-          isPR = await checkForPR(supabase, entry.liftName, est1rm, date, row.id, user.id, prOut)
+          const localRows = [
+            ...(useStore.getState().rawRows?.liftingRows ?? []).map(r => ({ lift: r.lift, est_1rm: r.est_1rm })),
+            ...inserted.map(r => ({ id: r.id as string, lift: r.lift as string, est_1rm: r.est_1rm as number | null })),
+          ]
+          isPR = await checkForPR(supabase, entry.liftName, est1rm, date, row.id, user.id, prOut, localRows)
           prIdForRow = prOut.prId
           if (isPR) await supabase.from('lifting_log').update({ is_pr: true }).eq('id', row.id)
         }

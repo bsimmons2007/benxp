@@ -855,8 +855,10 @@ export async function checkForPR(
   currentRowId: string,
   userId: string,
   out?: { prId?: string },
+  /** Rows to compare against when the query cannot reach the server (offline). Rows carrying `id` equal to currentRowId are ignored. */
+  localRows?: { id?: string; lift: string; est_1rm: number | null }[],
 ): Promise<boolean> {
-  const { data: existing } = await supabase
+  const { data: existing, error: existingErr } = await supabase
     .from('lifting_log')
     .select('est_1rm')
     .eq('user_id', userId)
@@ -865,7 +867,13 @@ export async function checkForPR(
     .order('est_1rm', { ascending: false })
     .limit(1)
 
-  const previousBest = existing?.[0]?.est_1rm ?? 0
+  let previousBest = existing?.[0]?.est_1rm ?? 0
+  if (existingErr && localRows) {
+    const names = liftNamesFor(liftKey(lift))
+    previousBest = localRows
+      .filter(r => r.id !== currentRowId && names.includes(r.lift))
+      .reduce((m, r) => Math.max(m, r.est_1rm ?? 0), 0)
+  }
 
   // First-ever log of a lift sets the baseline; it is not a PR worth bonus XP
   if (previousBest > 0 && newEst1RM > previousBest) {
