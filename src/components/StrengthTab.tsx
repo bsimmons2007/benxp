@@ -16,7 +16,7 @@ import { loadStrengthData } from '../lib/strengthData'
 import { ChevronIcon } from './ui/Icon'
 import {
   computeMuscleScores, computeStrengthQuotient, overallRank, detectImbalances,
-  MUSCLES, RANKS, IMBALANCE_PAIRS, OPTIONAL_MUSCLES,
+  MUSCLES, RANKS, IMBALANCE_PAIRS, OPTIONAL_MUSCLES, getRankForScore,
   type MuscleScoreResult, type LiftRow, type ExerciseDef, type ActivationRow, type RankMeta,
 } from '../lib/muscleScore'
 
@@ -484,24 +484,28 @@ export function StrengthTab({ triggerLoad }: StrengthTabProps) {
     </Card>
   )
 
+  const GROUP_ORDER = ['chest', 'back', 'shoulders', 'arms', 'core', 'legs']
+  const groupRows = GROUP_ORDER.map(g => {
+    const ms = MUSCLES.filter(m => m.group === g)
+    const w = ms.reduce((t, m) => t + m.sizeWeight, 0)
+    const score = w ? ms.reduce((t, m) => t + (results.find(r => r.muscleKey === m.key)?.score ?? 0) * m.sizeWeight, 0) / w : 0
+    return { g, rank: getRankForScore(score) }
+  })
   const groupedCard = (
     <Card style={{ marginBottom: 12 }}>
-      <p className="font-mono" style={{ fontSize: 11, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 8 }}>All muscles by group</p>
-      {Array.from(new Set(MUSCLES.map(m => m.group))).map(g => {
-        const rows = results.filter(r => MUSCLES.find(x => x.key === r.muscleKey)?.group === g).sort((x, y) => y.score - x.score)
-        if (!rows.length) return null
+      <p className="font-mono" style={{ fontSize: 11, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>All muscles by group</p>
+      {groupRows.map(({ g, rank }) => {
+        const tint = rank.glow !== 'none' ? rank.glow : 'var(--text-tertiary)'
         return (
-          <div key={g} style={{ marginBottom: 10 }}>
-            <p className="font-mono" style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'capitalize', margin: '4px 0' }}>{g}</p>
-            {rows.map(r => (
-              <button key={r.muscleKey} onClick={() => handleSelect(r.muscleKey)} style={{
-                display: 'flex', width: '100%', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '7px 10px', marginBottom: 3, borderRadius: 8, cursor: 'pointer', minHeight: 40,
-                background: selected === r.muscleKey ? 'var(--surface-2)' : 'transparent', border: '1px solid var(--border-subtle)',
-              }}>
-                <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>{MUSCLES.find(x => x.key === r.muscleKey)?.name ?? r.muscleKey}</span>
-                <span className="font-mono" style={{ fontSize: 11, fontWeight: 700, color: r.rank.glow !== 'none' ? r.rank.glow : 'var(--text-tertiary)' }}>{r.rank.tier > 0 ? `T${r.rank.tier} ${r.rank.label}` : 'Unranked'}</span>
-              </button>
-            ))}
+          <div key={g} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 38 }}>
+            <span aria-hidden="true" style={{ width: 12, height: 12, borderRadius: 3, background: tint, flexShrink: 0 }} />
+            <span style={{ width: 82, fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', textTransform: 'capitalize', flexShrink: 0 }}>{g}</span>
+            <span role="presentation" style={{ flex: 1, height: 6, borderRadius: 3, background: 'var(--surface-2)', overflow: 'hidden' }}>
+              <span style={{ display: 'block', height: '100%', width: `${(rank.tier / 18) * 100}%`, background: tint, borderRadius: 3 }} />
+            </span>
+            <span className="font-mono" style={{ width: 72, textAlign: 'right', fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
+              {rank.tier > 0 ? rank.label.split(' ')[0] : 'None'}
+            </span>
           </div>
         )
       })}
