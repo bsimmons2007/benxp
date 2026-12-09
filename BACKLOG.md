@@ -163,7 +163,7 @@ Not done yet (Effort/Impact):
 ## From the 2026-12-08 20-reviewer pass (security items excluded on purpose)
 Shipped: offline queue race/ids/.in/empty-filter/token-expiry, partial-fetch no longer burns tokens (+ backfill refund), edit-lift e1RM + pr_history sync, ring ignores future dates + gentle day, softer push copy + 3/7/14 lapsed taper, meals FK + delete sweep (phase19), push unsubscribe on logout, toast to top, dvh modal, tour a11y + only for zero-XP accounts + lifting step, skip link/focus, Input aria + max=today, sleep/mood chips, heavy-chunk runtime cache, REST-only Supabase cache, Wrapped December-only.
 Open (Effort/Impact):
-- Per-rep-bracket PRs, set types, RPE-aware e1RM, milestone wording from actual weight (M/High). ~~Delete pr_history by id~~ (done Dec 8: undo deletes by id).
+- Set types: warm-up flag shipped (phase23 `lifting_log.set_type`, warm-ups never PR/milestone); dropset/failure types unused so far. Still open: per-rep-bracket PRs, RPE-aware e1RM, milestone wording from actual weight (M/High). ~~Delete pr_history by id~~ (done Dec 8: undo deletes by id).
 - Incremental refreshXP (table hint / since-date) + useXP selectors + lazy Login/Home extras (L/High).
 - ~~Distinct-day sleep/mood counting~~ (done Dec 8: phase21 RPC, fallback, edge recap). ~~CHECK constraints~~ (done: phase20 applied).
 - ~~Push: contextual ask, quest progress gate, reminder time~~ (done Dec 8; send-notifications v10 deployed).

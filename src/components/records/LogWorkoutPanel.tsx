@@ -179,6 +179,7 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
           bodyweight: userBW,
           is_pr: false,
           rpe: entry.rpe ? parseFloat(entry.rpe) : null,
+          set_type: entry.warmup ? 'warmup' : 'working',
           duration_secs: null,
         }
       }
@@ -194,6 +195,7 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
           bodyweight: userBW,
           is_pr: false,
           rpe: entry.rpe ? parseFloat(entry.rpe) : null,
+          set_type: entry.warmup ? 'warmup' : 'working',
           duration_secs: null,
         }
       }
@@ -215,6 +217,7 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
         bodyweight:    bw,
         is_pr:         false,
         rpe:           entry.rpe ? parseFloat(entry.rpe) : null,
+        set_type:      entry.warmup ? 'warmup' : 'working',
         duration_secs: durSecs,
       }
     })
@@ -245,7 +248,7 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
         let isPR      = false
         let prIdForRow: string | undefined
 
-        if (est1rm) {
+        if (est1rm && !entry.warmup) {
           const prOut: { prId?: string } = {}
           isPR = await checkForPR(supabase, entry.liftName, est1rm, date, row.id, user.id, prOut)
           prIdForRow = prOut.prId
@@ -253,7 +256,7 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
         }
 
         let milestone: import('../../lib/xp').StrengthMilestone | null = null
-        if (LIFT_MILESTONES[liftKey(entry.liftName)] && !isTimed) {
+        if (LIFT_MILESTONES[liftKey(entry.liftName)] && !isTimed && !entry.warmup) {
           const newVal    = entry.isBodyweight ? reps : (est1rm ?? 0)
           const prevBest  = prevBestMap[entry.liftName] ?? 0
           milestone       = getMilestoneHit(liftKey(entry.liftName), prevBest, newVal) ?? null

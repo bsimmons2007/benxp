@@ -118,6 +118,7 @@ export interface SessionEntry {
   duration:     string   // raw input: "45" or "1:30"
   rpe:          string
   bodyweight:   string
+  warmup?:      boolean   // warm-up work: saved as set_type 'warmup', never a PR
   setLog?:      { weight: string; reps: string }[]   // UI-only live sets; grouped into rows on save
   lastLogged?:  string   // 'weight|reps' of the last set tapped in; anything different in the boxes is a pending set
 }

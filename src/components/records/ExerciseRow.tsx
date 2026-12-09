@@ -245,6 +245,10 @@ export function ExerciseRow({
           />
           <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 3 }}>1–10 · How hard did that feel? (e.g. 8 = 2 reps left)</p>
         </div>
+        <label className="flex items-center gap-2" style={{ minHeight: 44, cursor: 'pointer', color: 'var(--text-secondary)', fontSize: 13 }}>
+          <input type="checkbox" checked={!!entry.warmup} onChange={e => onChange({ warmup: e.target.checked })} style={{ width: 20, height: 20 }} />
+          Warm-up (never counts as a PR)
+        </label>
       </div>
     </div>
   )

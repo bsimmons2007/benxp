@@ -65,6 +65,7 @@ interface Session {
   distance: number
   duration_mins: number | null
   notes: string | null
+  elevation?: number | null
   source: 'cardio' | 'skate'
   fastest_mile?: number | null
 }
@@ -359,11 +360,11 @@ export function Cardio() {
 
     const cardioSessions: Session[] = (cardio.data ?? []).map((r: {
       id: string; date: string; activity: string; distance_miles: number;
-      duration_mins: number | null; notes: string | null
+      duration_mins: number | null; notes: string | null; elevation_gain_ft?: number | null
     }) => ({
       id: r.id, date: r.date, activity: r.activity as ActivityKey,
       distance: toDisplayDistance(r.distance_miles), duration_mins: r.duration_mins,
-      notes: r.notes, source: 'cardio' as const,
+      notes: r.notes, elevation: r.elevation_gain_ft ?? null, source: 'cardio' as const,
     }))
 
     const skateSessions: Session[] = (skate.data ?? []).map((r: {
@@ -628,6 +629,7 @@ export function Cardio() {
                     <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
                       {formatDate(s.date)}
                       {s.duration_mins ? ` · ${s.duration_mins}min` : ''}
+                      {s.elevation ? ` · ${Math.round(s.elevation).toLocaleString()} ft gain` : ''}
                       {s.notes ? ` · ${s.notes}` : ''}
                     </p>
                     {splitsMap[s.id] && s.source === 'cardio' && s.activity === 'run' && (
