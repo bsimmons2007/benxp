@@ -165,10 +165,10 @@ Shipped: offline queue race/ids/.in/empty-filter/token-expiry, partial-fetch no 
 Open (Effort/Impact):
 - Per-rep-bracket PRs, set types, RPE-aware e1RM, milestone wording from actual weight (M/High). ~~Delete pr_history by id~~ (done Dec 8: undo deletes by id).
 - Incremental refreshXP (table hint / since-date) + useXP selectors + lazy Login/Home extras (L/High).
-- Distinct-day sleep/mood counting: RPC + fallback + drift tests must change together (M/Med). CHECK constraints on miles/oz/kills (M/Med).
-- Push: contextual ask outside Settings, quest-push progress check, user-chosen reminder time (M/High). send-notifications edited but must be redeployed.
+- ~~Distinct-day sleep/mood counting~~ (done Dec 8: phase21 RPC, fallback, edge recap). ~~CHECK constraints~~ (done: phase20 applied).
+- ~~Push: contextual ask, quest progress gate, reminder time~~ (done Dec 8; send-notifications v10 deployed).
 - ~~Calm mode for ring~~ (done Dec 8: Settings > Daily ring goals, pref `ringCalm`); ring streak already labelled.
-- Privacy: export infra tables, age gate on OAuth, consent record (M/Med).
-- Quick-log: ~~enterKeyHint~~ (done in Input), sticky Save, mode picker above Win/Loss, Back closes sheet (S-M/Med). Body-map hit areas + non-hue cues (M/Med).
-- IA: promote Quests, unify Stats/Progress naming (S/Med). Strength scoring family grouping (M/Med). ~~mm:ss pace display~~ (done Dec 8, Cardio history).
-- Endurance gaps: splits in DB, elevation on Cardio (M/Med).
+- ~~Privacy: export infra tables, OAuth age gate + consent record~~ (done Dec 8: AgeGate, user_metadata.terms_accepted_at).
+- Quick-log: sticky Save done, Back already closed the sheet; still open: mode picker above Win/Loss (S/Med). Body-map hit areas widened; non-hue tier cues still open (M/Med).
+- ~~IA: Quests first in You hub, Stats naming~~ (done). Strength list shows muscle group tags; real grouped sections still open (S/Low). ~~mm:ss pace display~~ (done Dec 8, Cardio history).
+- Endurance: splits and elevation now saved on cardio rows (phase22 applied; form field added). Still open: show elevation/splits in history, migrate old local splits (S/Med).
