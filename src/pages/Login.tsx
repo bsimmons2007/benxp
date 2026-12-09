@@ -125,7 +125,7 @@ export function Login() {
     if (mode === 'signup') {
       const { data: signUpData } = await supabase.auth.signUp({
         email: data.email, password: data.password,
-        options: { data: { name: (data.name ?? '').trim() } },
+        options: { data: { name: (data.name ?? '').trim(), terms_accepted_at: new Date().toISOString(), age_confirmed: true } },
       })
       // If Supabase email confirmation is disabled, signUp returns a live session — redirect straight in
       if (signUpData?.session) {

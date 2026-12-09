@@ -91,6 +91,7 @@ interface CardioForm {
   duration_mins: string
   fastest_mile: string
   notes: string
+  elevation: string
   splits: string
 }
 
@@ -104,7 +105,7 @@ function LogCardioPanel({ onLogged }: { onLogged: () => void }) {
   const refreshActivity       = useStore(s => s.refreshActivity)
   const addOptimisticActivity = useStore(s => s.addOptimisticActivity)
   const { register, handleSubmit, watch, reset, setValue, formState: { isSubmitting } } = useForm<CardioForm>({
-    defaultValues: { date: today(), activity: getLastUsed('cardio-type', 'run') as ActivityKey, distance: '', duration_mins: '', fastest_mile: '', notes: '', splits: '' },
+    defaultValues: { date: today(), activity: getLastUsed('cardio-type', 'run') as ActivityKey, distance: '', duration_mins: '', fastest_mile: '', notes: '', splits: '', elevation: '' },
   })
   const activity = watch('activity')
   const isSkate  = activity === 'skate'
@@ -160,6 +161,8 @@ function LogCardioPanel({ onLogged }: { onLogged: () => void }) {
         distance_miles: miles,
         duration_mins: data.duration_mins ? parseInt(data.duration_mins) : null,
         notes: data.notes || null,
+        elevation_gain_ft: data.elevation ? Math.max(0, parseFloat(data.elevation)) : null,
+        splits: data.activity === 'run' && data.splits.trim() ? data.splits.trim() : null,
       }).select('id').single()
       if (error || !inserted) { setToast('Failed to save. Please try again.'); return }
       insertedId = inserted.id
@@ -181,7 +184,7 @@ function LogCardioPanel({ onLogged }: { onLogged: () => void }) {
     addOptimisticActivity({ type: 'cardio', label: `${toDisplayDistance(miles).toFixed(2)} ${distanceLabel()} ${label.toLowerCase()}`, date: data.date, icon: data.activity })
     await refreshXP()
     refreshActivity()
-    reset({ date: today(), activity: data.activity, distance: '', duration_mins: '', fastest_mile: '', notes: '', splits: '' })
+    reset({ date: today(), activity: data.activity, distance: '', duration_mins: '', fastest_mile: '', notes: '', splits: '', elevation: '' })
     setOpen(false)
     onLogged()
   }
@@ -247,6 +250,9 @@ function LogCardioPanel({ onLogged }: { onLogged: () => void }) {
             )}
             {activity === 'run' && (
               <Input label="Mile Splits (optional)" type="text" placeholder="8:30, 8:15, 8:45…" {...register('splits')} />
+            )}
+            {!isSkate && activity !== 'swim' && (
+              <Input label="Elevation gain (ft, optional)" type="number" placeholder="350" {...register('elevation')} />
             )}
             {!isSkate && (
               <Input label="Notes (optional)" type="text" placeholder="Morning run…" {...register('notes')} />

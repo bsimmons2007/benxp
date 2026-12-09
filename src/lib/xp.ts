@@ -285,6 +285,15 @@ function isBlitz(mode?: string | null): boolean {
 /** Derive XP aggregates from already-fetched rawRows — the client-side fallback
  *  when the RPC is unavailable, and the source of season XP (pass a `since` date
  *  to count only rows on/after it). Mirrors get_xp_aggregates exactly. */
+/** Days whose longest sleep was >= 7h (mirrors the RPC's per-date max). */
+function qualitySleepDays(rows: { date: string; hours_slept: number | null }[]): number {
+  const best = new Map<string, number>()
+  for (const r of rows) best.set(r.date, Math.max(best.get(r.date) ?? 0, r.hours_slept ?? 0))
+  let n = 0
+  for (const h of best.values()) if (h >= 7) n++
+  return n
+}
+
 export function aggregatesFromRawRows(r: RawActivityData, since?: string): XPAggregates {
   const on = (d: string | null | undefined) => !since || (!!d && d >= since)
   const lift  = r.liftingRows.filter(x => on(x.date))
@@ -318,8 +327,8 @@ export function aggregatesFromRawRows(r: RawActivityData, since?: string): XPAgg
     fn_wins: game.filter(x => x.win && !isBlitz(x.mode)).length,
     fn_blitz_wins: game.filter(x => x.win && isBlitz(x.mode)).length,
     fn_kills: game.reduce((s, x) => s + (x.kills ?? 0), 0),
-    sleep_nights: sleep.length,
-    sleep_quality: sleep.filter(x => (x.hours_slept ?? 0) >= 7).length,
+    sleep_nights: new Set(sleep.map(x => x.date)).size,
+    sleep_quality: qualitySleepDays(sleep),
     cardio_run_mi:  cardio.filter(x => x.activity === 'run').reduce((s, x) => s + (x.distance_miles ?? 0), 0),
     cardio_bike_mi: cardio.filter(x => x.activity === 'bike').reduce((s, x) => s + (x.distance_miles ?? 0), 0),
     cardio_swim_mi: cardio.filter(x => x.activity === 'swim').reduce((s, x) => s + (x.distance_miles ?? 0), 0),
@@ -331,7 +340,7 @@ export function aggregatesFromRawRows(r: RawActivityData, since?: string): XPAgg
     // pre-migration/RPC-fallback. All-time is unaffected and exact.
     challenge_xp: since ? 0 : r.challengeRows.filter(x => x.status === 'completed' || x.status === 'claimed').reduce((s, x) => s + (x.xp_reward ?? 0), 0),
     goal_xp: 0,   // goals not in rawRows at all; RPC path supplies goal XP (all-time and season)
-    mood_count: mood.length,
+    mood_count: new Set(mood.map(x => x.date)).size,
     measurement_count: 0,   // measurements not in rawRows; RPC path supplies it (all-time and season)
     water_goal_days: Object.values(waterByDate).filter(oz => oz >= 64).length,
     bb_sessions: bb.length,

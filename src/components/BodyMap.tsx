@@ -82,7 +82,7 @@ function Body({ shapes, label, scores, sel, hov, mode, imb, onSel, onHov }: Body
               onFocus: () => onHov(k), onBlur: () => onHov(null),
             } : { 'aria-hidden': true })}
           />
-          {small && <path d={d} fill="none" stroke="transparent" strokeWidth={11} strokeLinejoin="round" style={{ pointerEvents: 'stroke', cursor: 'pointer' }} {...handlers} />}
+          {small && <path d={d} fill="none" stroke="transparent" strokeWidth={18} strokeLinejoin="round" style={{ pointerEvents: 'stroke', cursor: 'pointer' }} {...handlers} />}
         </g>
       )
     })

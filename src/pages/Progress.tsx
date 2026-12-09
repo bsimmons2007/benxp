@@ -41,7 +41,7 @@ export function Progress() {
         <div style={desktop ? { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 16, marginBottom: 4 } : undefined}>
           {desktop && (
             <h1 style={{ fontSize: tab === 'overview' ? 54 : 34, lineHeight: 1, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--text-primary)', margin: 0 }}>
-              {tab === 'overview' ? <>Stats<span style={{ color: 'var(--accent)' }}>.</span></> : 'Progress'}
+              {tab === 'overview' ? <>Stats<span style={{ color: 'var(--accent)' }}>.</span></> : 'Stats'}
             </h1>
           )}
           <div role="tablist" className="flex gap-1.5 mb-4 xl:flex-wrap" style={{ overflowX: 'auto', scrollbarWidth: 'none', marginBottom: desktop ? 0 : undefined }}>

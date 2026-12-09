@@ -21,11 +21,12 @@ export interface NotificationSettings {
   quietStart: string     // "HH:MM"
   quietEnd: string       // "HH:MM"
   timezone: string       // IANA tz
+  reminderHour: number   // local hour the evening window opens (6-21), 3 hours long
 }
 
 const DEFAULT_SETTINGS: NotificationSettings = {
   evening: false, streak: true, quest: false, weekly: true, meals: false, pr: false, ring: false, lapsed: true,
-  quietStart: '22:00', quietEnd: '08:00',
+  quietStart: '22:00', quietEnd: '08:00', reminderHour: 19,
   timezone: (typeof Intl !== 'undefined' && Intl.DateTimeFormat().resolvedOptions().timeZone) || 'America/Chicago',
 }
 

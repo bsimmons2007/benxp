@@ -64,6 +64,7 @@ import { checkDailyReminder } from './lib/notifications'
 import { autoSubscribeIfGranted } from './lib/push'
 import { PageLoader } from './components/loading/RingSpinner'
 import { useAuth } from './hooks/useAuth'
+import { AgeGate } from './components/auth/AgeGate'
 import { useStore } from './store/useStore'
 import { useNavStore } from './store/useNavStore'
 import { ErrorBoundary } from './components/ErrorBoundary'
@@ -97,8 +98,13 @@ function AppShellSkeleton() {
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
   const { session, loading, error } = useContext(AuthContext)
+  const [accepted, setAccepted] = useState(false)
   if (loading) return <AppShellSkeleton />
   if (error || !session) return <Navigate to="/login" replace />
+  const provider = session.user.app_metadata?.provider
+  if (provider && provider !== 'email' && !accepted && !session.user.user_metadata?.terms_accepted_at) {
+    return <AgeGate onDone={() => setAccepted(true)} />
+  }
   return <ErrorBoundary inline>{children}</ErrorBoundary>
 }
 

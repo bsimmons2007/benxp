@@ -6,6 +6,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { PageWrapper } from '../components/layout/PageWrapper'
 import { TopBar } from '../components/layout/TopBar'
 import { Card } from '../components/ui/Card'
+import { PushNudgeCard } from '../components/PushNudgeCard'
 import { useXP } from '../hooks/useXP'
 import { useStats } from '../hooks/useStats'
 import { useCountUp } from '../hooks/useCountUp'
@@ -215,6 +216,11 @@ function QuestCard() {
         if (pct >= 1) done++
         else if (!top || pct > top.pct) top = { name: c.challenge_name, tier: c.tier as 'Weekly' | 'Monthly', pct, xp: c.xp_reward }
       })
+      const snap: Record<string, number> = {}
+      data.forEach((c: { challenge_name: string; target: string | null }, i: number) => {
+        snap[c.challenge_name] = Math.round(Math.min(1, progresses[i] / (parseFloat(c.target ?? '1') || 1)) * 100) / 100
+      })
+      if (JSON.stringify(getPref<Record<string, number>>('questProgress', {})) !== JSON.stringify(snap)) setPref('questProgress', snap)
       if (!cancelled) { setClaimable(done); setBest(top); setLoaded(true) }
     }
     load()
@@ -548,6 +554,8 @@ export function Home() {
             </button>
           </Card>
         )}
+
+        <PushNudgeCard streak={streak.current} />
 
         {/* ── Quest: claimable banner or nearest-to-done ── */}
         <QuestCard />

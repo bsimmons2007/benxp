@@ -17,7 +17,11 @@ const ALL_TABLES = [
   'basketball_sessions', 'pickleball_games', 'golf_rounds', 'disc_golf_rounds',
   'hiking_sessions', 'table_tennis_games', 'chess_games', 'pool_games',
   'volleyball_sessions', 'spikeball_games', 'water_log', 'meals',
+  // account and social data (push subscription keys are deliberately left out)
+  'user_preferences', 'user_privacy_settings', 'public_profiles', 'user_audit_log',
 ]
+
+const INFRA_TABLES = new Set(['user_preferences', 'user_privacy_settings', 'public_profiles', 'user_audit_log'])
 
 function toCSV(rows: Record<string, unknown>[]): string {
   if (!rows.length) return ''
@@ -58,7 +62,10 @@ async function handleExportCSV() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) { setExporting(false); return }
   for (const table of ALL_TABLES) {
-    const { data } = await fetchAll(() => supabase.from(table).select('*').eq('user_id', user.id))
+    const infra = INFRA_TABLES.has(table)
+    const { data } = infra
+      ? await supabase.from(table).select('*').eq('user_id', user.id).limit(5000)
+      : await fetchAll(() => supabase.from(table).select('*').eq('user_id', user.id))
     if (data?.length) {
       triggerDownload(`youxp_${table}.csv`, toCSV(data as Record<string, unknown>[]))
       await new Promise(r => setTimeout(r, 250))

@@ -134,6 +134,16 @@ export function PushNotificationsSection() {
                 </div>
               ))}
 
+              <div className="py-2.5" style={{ borderTop: '1px solid var(--border-faint)', paddingLeft: 40 }}>
+                <p style={{ color: 'var(--text-primary)', fontSize: '0.875rem', fontWeight: 500, marginBottom: 8 }}>Reminder time</p>
+                <select aria-label="Reminder time" value={settings.reminderHour ?? 19}
+                  onChange={e => setSettings(saveNotificationSettings({ reminderHour: Number(e.target.value) } as Partial<NotificationSettings>))}
+                  style={{ padding: '6px 10px', borderRadius: 8, fontSize: 13, fontWeight: 600, background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text-primary)', outline: 'none' }}>
+                  {[17, 18, 19, 20, 21].map(h => <option key={h} value={h}>{h > 12 ? h - 12 : h}:00 PM</option>)}
+                </select>
+                <p style={{ color: 'var(--text-dim)', fontSize: 11, marginTop: 6 }}>Evening reminders start at this time and stay within the next 3 hours.</p>
+              </div>
+
               {/* Quiet hours */}
               <div className="py-2.5" style={{ borderTop: '1px solid var(--border-faint)', paddingLeft: 40 }}>
                 <p style={{ color: 'var(--text-primary)', fontSize: '0.875rem', fontWeight: 500, marginBottom: 8 }}>Quiet hours</p>

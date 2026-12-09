@@ -63,12 +63,12 @@ interface Sub {
 interface Settings {
   evening: boolean; streak: boolean; quest: boolean; weekly: boolean
   meals: boolean; pr: boolean; ring: boolean; lapsed: boolean
-  quietStart: string; quietEnd: string; timezone: string
+  quietStart: string; quietEnd: string; timezone: string; reminderHour: number
 }
 
 const DEFAULT_SETTINGS: Settings = {
   evening: false, streak: true, quest: false, weekly: true, meals: false, pr: false, ring: false, lapsed: true,
-  quietStart: '22:00', quietEnd: '08:00', timezone: 'America/Chicago',
+  quietStart: '22:00', quietEnd: '08:00', timezone: 'America/Chicago', reminderHour: 19,
 }
 
 function localParts(tz: string): { date: string; hour: number; minute: number; weekday: number } {
@@ -272,9 +272,9 @@ async function weeklyXP(userId: string, tz: string): Promise<number> {
     admin.from('pr_history').select('id').eq('user_id', userId).gte('date', s),
     admin.from('books').select('id').eq('user_id', userId).gte('date_finished', s),
     admin.from('fortnite_games').select('win, kills, mode').eq('user_id', userId).gte('date', s),
-    admin.from('sleep_log').select('hours_slept').eq('user_id', userId).eq('is_nap', false).gte('date', s),
+    admin.from('sleep_log').select('date, hours_slept').eq('user_id', userId).eq('is_nap', false).gte('date', s),
     admin.from('cardio_sessions').select('activity, distance_miles').eq('user_id', userId).gte('date', s),
-    admin.from('mood_log').select('id').eq('user_id', userId).gte('date', s),
+    admin.from('mood_log').select('date').eq('user_id', userId).gte('date', s),
     admin.from('water_log').select('date, oz').eq('user_id', userId).gte('date', s),
     admin.from('body_measurements').select('id').eq('user_id', userId).gte('date', s),
     admin.from('basketball_sessions').select('points').eq('user_id', userId).gte('date', s),
@@ -298,13 +298,15 @@ async function weeklyXP(userId: string, tz: string): Promise<number> {
     const isBlitz = r.mode === 'Blitz' || (typeof r.mode === 'string' && r.mode.startsWith('Blitz '))
     return a + (r.win ? (isBlitz ? XP.fn_blitz_win : XP.fn_win) : 0) + (r.kills ?? 0) * XP.fn_kill
   }, 0)
-  xp += (sleep.data ?? []).reduce((a: number, r: { hours_slept: number }) => a + XP.sleep + ((r.hours_slept ?? 0) >= 7 ? XP.sleep_bonus : 0), 0)
+  const sleepBest = new Map<string, number>()
+  for (const r of (sleep.data ?? []) as { date: string; hours_slept: number }[]) sleepBest.set(r.date, Math.max(sleepBest.get(r.date) ?? 0, r.hours_slept ?? 0))
+  for (const h of sleepBest.values()) xp += XP.sleep + (h >= 7 ? XP.sleep_bonus : 0)
   xp += (cardio.data ?? []).reduce((a: number, r: { activity: string; distance_miles: number }) => {
     const rate = r.activity === 'run' ? XP.cardio_run : r.activity === 'bike' ? XP.cardio_bike
       : r.activity === 'swim' ? XP.cardio_swim : r.activity === 'walk' ? XP.cardio_walk : XP.cardio_other
     return a + (r.distance_miles ?? 0) * rate
   }, 0)
-  xp += (mood.data ?? []).length * XP.mood
+  xp += new Set((mood.data ?? []).map((r: { date: string }) => r.date)).size * XP.mood
   xp += (measurements.data ?? []).length * XP.measurement
 
   const waterByDate: Record<string, number> = {}
@@ -373,6 +375,9 @@ async function userLevel(userId: string, tz: string): Promise<number> {
 }
 
 async function expiringQuest(userId: string): Promise<string | null> {
+  // Progress snapshot is written by the app (Home) into prefs.questProgress; only nudge quests >= 70% done.
+  const { data: pref } = await admin.from('user_preferences').select('prefs').eq('user_id', userId).maybeSingle()
+  const snap = ((pref?.prefs as { questProgress?: Record<string, number> } | null)?.questProgress) ?? {}
   const { data } = await admin.from('challenges').select('challenge_name, tier, notes, target, created_at')
     .eq('user_id', userId).eq('status', 'active').in('tier', ['Weekly', 'Monthly'])
   if (!data || data.length === 0) return null
@@ -391,7 +396,7 @@ async function expiringQuest(userId: string): Promise<string | null> {
       expiresAt = d.getTime()
     }
     const hoursLeft = (expiresAt - now) / 3600000
-    if (hoursLeft > 0 && hoursLeft <= 48) {
+    if (hoursLeft > 0 && hoursLeft <= 48 && (snap[c.challenge_name] ?? 0) >= 0.7 && (snap[c.challenge_name] ?? 0) < 1) {
       // We can't cheaply compute live progress here; treat presence as >=70%
       // eligible and let the copy stay generic. (Progress gating happens on the
       // client badge; server keeps it simple per the phase brief.)
@@ -514,7 +519,8 @@ Deno.serve(async (req: Request) => {
 
     // Evening block (19:00–22:00 local): reminder / streak / quest / meals / PR.
     // One evening push per day at most: the first one that fires wins ('any' marker)
-    if (hour >= 19 && hour < 22 && lastSent.any !== date) {
+    const rh = Math.min(21, Math.max(6, Number(settings.reminderHour) || 19))
+    if (hour >= rh && hour < rh + 3 && lastSent.any !== date) {
       const loggedToday = await anyActivityOn(sub.user_id, date)
       const streakLoggedToday = await anyActivityOn(sub.user_id, date, true)
 

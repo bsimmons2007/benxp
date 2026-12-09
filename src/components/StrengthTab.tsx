@@ -459,7 +459,7 @@ export function StrengthTab({ triggerLoad }: StrengthTabProps) {
               display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '7px 10px', borderRadius: 8, cursor: 'pointer',
               background: selected === r.muscleKey ? 'var(--surface-2)' : 'transparent', border: '1px solid var(--border-subtle)',
             }}>
-              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>{m?.name ?? r.muscleKey}</span>
+              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>{m?.name ?? r.muscleKey}{m && <span className="font-mono" style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-tertiary)', marginLeft: 8, textTransform: 'capitalize' }}>{m.group}</span>}</span>
               <span style={{ fontSize: 11, fontWeight: 700, color: r.rank.glow !== 'none' ? r.rank.glow : 'var(--text-tertiary)' }}>{r.rank.tier > 0 ? r.rank.label : 'Unranked'}</span>
             </button>
           )

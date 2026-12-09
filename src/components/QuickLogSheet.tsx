@@ -620,15 +620,17 @@ function DetailsToggle({ open, onToggle, label = 'Add details...' }: { open: boo
 
 function SaveBtn({ saving, onClick, disabled }: { saving: boolean; onClick: () => void; disabled?: boolean }) {
   return (
-    <button
-      type="button"
-      disabled={saving || disabled}
-      onClick={onClick}
-      className="w-full py-3 rounded-xl font-bold"
-      style={{ background: 'var(--accent)', color: 'var(--base-bg)', border: 'none', cursor: (saving || disabled) ? 'default' : 'pointer', opacity: (saving || disabled) ? 0.5 : 1, fontSize: 15 }}
-    >
-      {saving ? 'Logging...' : 'Log'}
-    </button>
+    <div style={{ position: 'sticky', bottom: 0, paddingTop: 8, paddingBottom: 'max(8px, env(safe-area-inset-bottom))', background: 'var(--surface-0, var(--base-bg))', zIndex: 1 }}>
+      <button
+        type="button"
+        disabled={saving || disabled}
+        onClick={onClick}
+        className="w-full py-3 rounded-xl font-bold"
+        style={{ background: 'var(--accent)', color: 'var(--base-bg)', border: 'none', cursor: (saving || disabled) ? 'default' : 'pointer', opacity: (saving || disabled) ? 0.5 : 1, fontSize: 15, minHeight: 48 }}
+      >
+        {saving ? 'Logging...' : 'Log'}
+      </button>
+    </div>
   )
 }
 
