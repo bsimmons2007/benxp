@@ -1,4 +1,5 @@
-import { forwardRef } from 'react'
+import { forwardRef, useId } from 'react'
+import { today } from '../../lib/utils'
 import type { InputHTMLAttributes } from 'react'
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -9,7 +10,9 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
   ({ label, error, hint, className = '', id, ...props }, ref) => {
-    const inputId = id ?? label?.toLowerCase().replace(/\s+/g, '-')
+    const autoId = useId()
+    const inputId = id ?? autoId
+    const noteId = `${inputId}-note`
 
     // Surface a mobile numeric keypad for number inputs unless the caller set one.
     // "decimal" when a fractional step is allowed (miles, hours), else "numeric".
@@ -38,16 +41,20 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             border: `1px solid ${error ? 'var(--error)' : 'var(--border)'}`,
             color: 'var(--text-primary)',
           }}
+          // log dates cannot be in the future (they would farm ring/season XP); callers can still pass max
+          max={props.type === 'date' && props.max == null ? today() : props.max}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error || hint ? noteId : undefined}
           {...props}
           inputMode={inputMode}
         />
         {error && (
-          <span className="text-xs font-medium" style={{ color: 'var(--error)' }}>
+          <span id={noteId} role="alert" className="text-xs font-medium" style={{ color: 'var(--error)' }}>
             {error}
           </span>
         )}
         {hint && !error && (
-          <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+          <span id={noteId} className="text-xs" style={{ color: 'var(--text-muted)' }}>
             {hint}
           </span>
         )}

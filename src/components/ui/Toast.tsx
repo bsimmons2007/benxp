@@ -55,8 +55,8 @@ export function Toast({ message, onDone, onUndo, duration, kind }: ToastProps) {
       className="dx-toast fixed left-1/2 z-50 overflow-hidden rounded-xl shadow-xl transition-all duration-280"
       style={{
         zIndex: 400,
-        bottom: 'calc(140px + env(safe-area-inset-bottom))',
-        transform: `translateX(-50%) translateY(${vis ? 0 : 12}px)`,
+        top: 'calc(64px + env(safe-area-inset-top))',
+        transform: `translateX(-50%) translateY(${vis ? 0 : -12}px)`,
         opacity: vis ? 1 : 0,
         background: 'var(--text-primary)',
         color: 'var(--surface-0)',

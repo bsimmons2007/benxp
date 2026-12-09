@@ -140,7 +140,7 @@ export function TutorialOverlay({ onDone }: TutorialOverlayProps) {
   // Keyboard navigation
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape')                          finish()
+      if (e.key === 'Escape')                          onDone()
       else if (e.key === 'ArrowRight' && !isLast)      goTo(stepIndex + 1)
       else if (e.key === 'ArrowLeft'  && !isFirst)     goTo(stepIndex - 1)
     }
@@ -156,7 +156,7 @@ export function TutorialOverlay({ onDone }: TutorialOverlayProps) {
   const showCaret  = !!highlightRect && step.tooltipPosition !== 'center' && !sideCard
 
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 9000, pointerEvents: 'all' }}>
+    <div role="dialog" aria-modal="true" aria-label="App tour" style={{ position: 'fixed', inset: 0, zIndex: 9000, pointerEvents: 'all' }}>
 
       {/* ── Spotlight overlay ── */}
       {highlightRect ? (

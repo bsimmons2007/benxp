@@ -159,3 +159,16 @@ Not done yet (Effort/Impact):
 - [x] Accessibility: Quest/Install/FreezeTokens/FreezeUsed dialogs now use useModal (focus trap + return); per-theme accent contrast test added. PushAskPopup and Strength muscle sheet done too.
 - [x] Delete account: password re-auth for email accounts + avatar files removed. Open: OAuth age/terms gate stored server-side. M/Med
 - Audit-log 90-day purge (commented out in security-hardening.sql). S/Low
+
+## From the 2026-12-08 20-reviewer pass (security items excluded on purpose)
+Shipped: offline queue race/ids/.in/empty-filter/token-expiry, partial-fetch no longer burns tokens (+ backfill refund), edit-lift e1RM + pr_history sync, ring ignores future dates + gentle day, softer push copy + 3/7/14 lapsed taper, meals FK + delete sweep (phase19), push unsubscribe on logout, toast to top, dvh modal, tour a11y + only for zero-XP accounts + lifting step, skip link/focus, Input aria + max=today, sleep/mood chips, heavy-chunk runtime cache, REST-only Supabase cache, Wrapped December-only.
+Open (Effort/Impact):
+- Per-rep-bracket PRs, set types, RPE-aware e1RM, milestone wording from actual weight (M/High). Delete pr_history by id (S/Med).
+- Incremental refreshXP (table hint / since-date) + useXP selectors + lazy Login/Home extras (L/High).
+- Distinct-day sleep/mood counting: RPC + fallback + drift tests must change together (M/Med). CHECK constraints on miles/oz/kills (M/Med).
+- Push: contextual ask outside Settings, quest-push progress check, user-chosen reminder time (M/High). send-notifications edited but must be redeployed.
+- Calm mode for ring (hide XP/confetti), label ring streak vs activity streak (S/Med).
+- Privacy: export infra tables, age gate on OAuth, consent record (M/Med).
+- Quick-log: enterKeyHint, sticky Save, mode picker above Win/Loss, Back closes sheet (S-M/Med). Body-map hit areas + non-hue cues (M/Med).
+- IA: promote Quests, unify Stats/Progress naming (S/Med). Strength scoring family grouping (M/Med). mm:ss pace display (S/Low).
+- Endurance gaps: splits in DB, elevation on Cardio (M/Med).

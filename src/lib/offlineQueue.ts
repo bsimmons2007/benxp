@@ -5,12 +5,12 @@ import { enqueueWrite, readQueue, writeQueue, currentUserId, recordFailed, NO_ID
 export { enqueueWrite }
 
 // Postgres error codes that mean "this row will never succeed" — drop rather
-// than retry forever and jam the queue behind it. Network/timeout failures
-// (no `code`, or connection-level) are left in the queue for the next flush.
+// than retry forever and jam the queue behind it. Network/timeout failures and
+// auth errors (expired token: PGRST301 / 42501) stay queued for the next flush.
 function isPermanentError(error: unknown): boolean {
   const code = (error as { code?: string } | null)?.code
   if (!code) return false
-  return code.startsWith('22') || code.startsWith('23') || code === 'PGRST301' || code === '42501'
+  return code.startsWith('22') || code.startsWith('23')
 }
 
 let flushing = false
@@ -36,7 +36,9 @@ async function flushOnce(): Promise<void> {
       if (item.op === 'update' || item.op === 'delete') {
         const base = supabase.from(item.table)
         let q = item.op === 'update' ? base.update(item.payload) : base.delete()
-        for (const [col, val] of item.filters ?? []) q = q.eq(col, val as string)
+        const filters = item.filters ?? []
+        if (!filters.length) { recordFailed(item, 'no filter'); continue }
+        for (const [col, val] of filters) q = Array.isArray(val) ? q.in(col, val as string[]) : q.eq(col, val as string)
         error = (await q).error
       } else {
         // upsert on the client-generated id: a retry after a half-finished flush cannot duplicate the row
@@ -54,7 +56,11 @@ async function flushOnce(): Promise<void> {
       remaining.push(item) // network error — keep for next attempt
     }
   }
-  writeQueue(remaining)
+  // Anything enqueued while the flush was awaiting must survive: keep every
+  // current item that wasn't part of this batch, then the ones that stayed behind.
+  const sent = new Set(q.map(i => i.id))
+  const added = readQueue().filter(i => !sent.has(i.id))
+  writeQueue([...remaining, ...added])
   if (succeeded > 0) {
     const { refreshXP, refreshActivity } = useStore.getState()
     await refreshXP()

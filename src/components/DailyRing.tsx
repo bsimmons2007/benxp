@@ -174,7 +174,7 @@ export function DailyRing() {
               )}
               {!done && s === 'sleep' && (
                 <div className="flex gap-1.5" style={{ marginLeft: 'auto' }}>
-                  {[6, 7, 8, 9].map(h => (
+                  {[5, 6, 7, 8].map(h => (
                     <button key={h} type="button" disabled={busy} onClick={() => logSleep(h)} className="font-mono" style={chip} aria-label={`Log ${h} hours of sleep`}>{h}h</button>
                   ))}
                 </div>
@@ -188,7 +188,7 @@ export function DailyRing() {
               )}
               {!done && s === 'mood' && (
                 <div className="flex gap-1.5" style={{ marginLeft: 'auto' }}>
-                  {[3, 5, 7, 9].map(v => (
+                  {[2, 4, 7, 9].map(v => (
                     <button key={v} type="button" disabled={busy} onClick={() => logMood(v)} className="font-mono" style={chip} aria-label={`Log mood ${v} out of 10`}>{v}</button>
                   ))}
                 </div>

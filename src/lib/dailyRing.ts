@@ -132,11 +132,27 @@ export function computeRing(r: RawActivityData, todayStr: string, segments: Ring
 
   const dates = new Set<string>([...sleepByDate.keys(), ...waterByDate.keys(), ...moodDates, ...moveDates])
   const closed = new Set<string>()
-  for (const d of dates) if (isClosed(frac(d), d)) closed.add(d)
+  // future-dated logs never close a day (they would farm ring XP and the streak)
+  for (const d of dates) if (d <= todayStr && isClosed(frac(d), d)) closed.add(d)
 
+  // Gentle day: a day with at least half its segments done keeps the streak alive (it adds no count),
+  // at most once per 7 days, so one rough day does not erase a long run. XP still needs a fully closed day.
+  const isGentle = (date: string) => {
+    const need = needed(date)
+    if (!need.length) return false
+    const ff = frac(date)
+    return need.filter(sg => ff[sg] >= 1).length * 2 >= need.length
+  }
   let current = 0
   let d = closed.has(todayStr) ? todayStr : prevDay(todayStr)
-  while (closed.has(d)) { current++; d = prevDay(d) }
+  let lastGentle = ''
+  for (;;) {
+    if (closed.has(d)) { current++; d = prevDay(d); continue }
+    if (current > 0 && d <= todayStr && isGentle(d) && (!lastGentle || lastGentle >= shiftDay(d, 7))) {
+      lastGentle = d; d = prevDay(d); continue
+    }
+    break
+  }
 
   let best = 0
   for (const c of closed) {

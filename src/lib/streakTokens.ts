@@ -72,6 +72,13 @@ export function recordSpend(date: string): void {
   setPref(SPENT_KEY, [...spent, date].sort())
 }
 
+/** Refund spends for days that later got real activity (a backfilled log). */
+export function refundBackfilled(activeDays: Set<string>): void {
+  const spent = getSpentDates()
+  const keep = spent.filter(d => !activeDays.has(d))
+  if (keep.length !== spent.length) setPref(SPENT_KEY, keep)
+}
+
 export function tokensSpent(): number {
   return getSpentDates().length
 }

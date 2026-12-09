@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from 'react'
+import { useEffect, useState, useMemo, useId } from 'react'
 import type { ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import type { UseFormRegister } from 'react-hook-form'
@@ -237,10 +237,11 @@ function outcomeLabel(o: GameResult): string {
 const selectStyle = { background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text-primary)' } as const
 
 function SelectInput({ field, reg }: { field: GameSelectField; reg: UseFormRegister<Record<string, string>> }) {
+  const id = useId()
   return (
     <div className="flex flex-col gap-1 flex-1">
-      <label className="text-base font-medium" style={{ color: 'var(--text-secondary)' }}>{field.label}</label>
-      <select {...reg(field.key)} className="px-3 py-2.5 rounded-lg outline-none" style={selectStyle}>
+      <label htmlFor={id} className="text-base font-medium" style={{ color: 'var(--text-secondary)' }}>{field.label}</label>
+      <select id={id} {...reg(field.key)} className="px-3 py-2.5 rounded-lg outline-none" style={selectStyle}>
         {field.options.map(o => <option key={o}>{o}</option>)}
       </select>
     </div>
@@ -309,10 +310,11 @@ function ToggleSwitch({ field, on, onToggle, showHint }: { field: GameToggleFiel
 }
 
 function EditNumber({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  const id = useId()
   return (
     <div className="flex flex-col gap-1 flex-1">
-      <label className="section-label">{label}</label>
-      <input type="number" value={value} onChange={e => onChange(e.target.value)} className="px-3 py-2.5 rounded-xl outline-none w-full text-sm" style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text-primary)' }} />
+      <label htmlFor={id} className="section-label">{label}</label>
+      <input id={id} type="number" value={value} onChange={e => onChange(e.target.value)} className="px-3 py-2.5 rounded-xl outline-none w-full text-sm" style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text-primary)' }} />
     </div>
   )
 }

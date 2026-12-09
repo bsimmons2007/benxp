@@ -338,6 +338,8 @@ function AppInner() {
     if (!seen) { sessionStorage.setItem(SPLASH_KEY, '1'); return true }
     return false
   })
+  // An existing account on a new device (totalXP > 0) is not welcomed again; a manual restart from Settings still works
+  const [tourForced, setTourForced] = useState(false)
   const [showTutorial, setShowTutorial] = useState(
     () => !isAuthRoute && !isTutorialDone() && location.pathname === '/'
   )
@@ -348,6 +350,7 @@ function AppInner() {
     checkDailyReminder()
 
     function onReset() {
+      setTourForced(true)
       setShowTutorial(true)
     }
     window.addEventListener('tutorial-reset', onReset)
@@ -357,6 +360,7 @@ function AppInner() {
   return (
     <>
       {showSplash && <SplashScreen onDone={() => setShowSplash(false)} />}
+      <a href="#main" className="skip-link">Skip to content</a>
       <OfflineBanner />
       <TopLoadBar />
       <Suspense fallback={null}><LevelUpOverlay /></Suspense>
@@ -366,7 +370,7 @@ function AppInner() {
           <OnboardingPicker onDone={() => setOnboardDone(true)} />
         </Suspense>
       )}
-      {showTutorial && !isAuthRoute && !showOnboarding && (
+      {showTutorial && !isAuthRoute && !showOnboarding && initialized && (totalXP === 0 || tourForced) && (
         <Suspense fallback={null}>
           <TutorialOverlay onDone={() => setShowTutorial(false)} />
         </Suspense>

@@ -58,9 +58,9 @@ export function checkStreakBreakWarning(currentStreak: number, activeToday: bool
   localStorage.setItem(STREAK_WARN_KEY, today)
   const body = freezeTokens > 0
     ? `You haven't logged today — but a freeze token will cover your ${currentStreak}-day streak. Log something to save the token!`
-    : `Your ${currentStreak}-day streak will reset at midnight. Log something to keep it alive!`
+    : `You are on a ${currentStreak}-day run. Log something today to keep it going!`
   try {
-    new Notification('YouXP — Streak at risk!', {
+    new Notification('YouXP — keep your run going', {
       body,
       icon: '/favicon.svg',
       badge: '/favicon.svg',

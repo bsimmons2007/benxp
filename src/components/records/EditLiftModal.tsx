@@ -34,7 +34,7 @@ export function EditLiftModal({ row, onClose, onSaved }: { row: LiftingLog; onCl
       : isWeightedBW
       ? (newReps ? epleyEst1RM(weightedLoad(row.bodyweight as number, newWeight ?? 0), newReps) : null)
       : newWeight && newReps
-        ? Math.round(newWeight * (1 + Math.min(newReps, 12) / 30))
+        ? epleyEst1RM(newWeight, newReps)
         : null
     const { error } = await supabase.from('lifting_log').update({
       weight: newWeight,
@@ -43,6 +43,10 @@ export function EditLiftModal({ row, onClose, onSaved }: { row: LiftingLog; onCl
       reps:   newReps,
       est_1rm: newEst1rm,
     }).eq('id', row.id)
+    if (!error && row.is_pr && row.est_1rm && newEst1rm !== row.est_1rm) {
+      // keep the PR history entry in step with the edited set so deleting it later finds it
+      await supabase.from('pr_history').update({ est_1rm: newEst1rm }).eq('lift', row.lift).eq('est_1rm', row.est_1rm).eq('date', row.date)
+    }
     setSaving(false)
     if (!error) { onSaved(); onClose() }
   }

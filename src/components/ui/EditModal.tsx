@@ -47,7 +47,7 @@ export function EditModal({ title, onClose, onDelete, onSave, saving, unusual, c
           border:       '1px solid var(--border-default)',
           borderRadius: 24,
           padding:      20,
-          maxHeight:    '80vh',
+          maxHeight:    'min(80vh, 85dvh)',
           overflowY:    'auto',
           maxWidth:     480,
           outline:      'none',

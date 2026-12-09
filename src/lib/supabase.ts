@@ -44,6 +44,7 @@ const rawFrom = supabase.from.bind(supabase)
     const filters: [string, unknown][] = []
     const t: Record<string, unknown> = {
       eq(col: string, val: unknown) { filters.push([col, val]); return t },
+      in(col: string, vals: unknown[]) { filters.push([col, vals]); return t },
       select() { return t }, single() { return t }, maybeSingle() { return t },
       then(res: (v: unknown) => unknown, rej?: (e: unknown) => unknown) {
         enqueueMutation(table, op, payload, filters)
@@ -63,9 +64,10 @@ const rawFrom = supabase.from.bind(supabase)
   ;(builder as { insert: unknown }).insert = (values: unknown, options?: unknown) => {
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       const list = (Array.isArray(values) ? values : [values]) as Record<string, unknown>[]
-      const id = `offline-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-      list.forEach(v => enqueueWrite(table, v, id))
-      return offlineInsertResult(list.length, id)
+      // the row's real uuid doubles as the id handed to the UI, so undo/edit/delete still work after sync
+      const rows = list.map(v => (v.id || NO_ID_TABLES.has(table) ? v : { ...v, id: crypto.randomUUID() }))
+      rows.forEach(v => enqueueWrite(table, v, v.id as string | undefined))
+      return offlineInsertResult(rows.length, (rows[0]?.id as string) ?? 'offline')
     }
     // Online but the request never reached the server (flaky connection): queue it instead of losing it.
     // Rows get a client-side id first so a retry after a lost response cannot duplicate them.
@@ -83,8 +85,7 @@ const rawFrom = supabase.from.bind(supabase)
     const rawThen = b.then.bind(b)
     b.then = (res?: (v: unknown) => unknown, rej?: (e: unknown) => unknown) => rawThen((r: { error?: { code?: string }; status?: number }) => {
       if (r && r.error && r.status === 0 && !r.error.code) {
-        const clientId = `offline-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-        withIds.forEach(v => enqueueWrite(table, v, clientId))
+        withIds.forEach(v => enqueueWrite(table, v, v.id as string | undefined))
         const data = wantsRows ? (wantsSingle ? { id: withIds[0].id } : withIds.map(v => ({ id: v.id }))) : null
         r = { data, error: null, count: null, status: 201, statusText: 'Queued after network failure' } as never
       }

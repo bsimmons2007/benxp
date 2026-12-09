@@ -480,6 +480,12 @@ export async function fetchXPAndStats(supabase: SupabaseClient, userId: string):
     fetchAll(() => supabase.from('meals').select('date, meal_type, name, calories, protein_g, carbs_g, fat_g').eq('user_id', userId)),
   ])
 
+  // A failed table must not read as "no activity": that would drop XP, burn freeze tokens and cache the wrong total.
+  // Throwing keeps the previous store state (callers catch). meals is optional (phase7 migration may not have run).
+  const required = [lifting, skate, prs, books, games, challenges, sleepLogs, cardio, goals, moodLogs, measurements, waterLog, basketball, pickleball, golf, discGolf, hiking, tableTennis, chess, volleyball, spikeball, pool]
+  const failed = required.find(r => r.error)
+  if (failed) throw new Error(`activity fetch failed: ${String((failed.error as { message?: string })?.message ?? failed.error)}`)
+
   // Rows reused by the Stats section below
   const liftRows  = lifting.data  ?? []
   const skateRows = skate.data    ?? []

@@ -891,9 +891,11 @@ export function Profile() {
             </Card>
           ))
         )}
+        {new Date().getMonth() === 11 && (
         <Link to="/wrapped" className="font-mono" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 44, marginTop: 8, fontSize: 12, fontWeight: 700, letterSpacing: '0.1em', color: 'var(--text-secondary)' }}>
           YOUR {new Date().getFullYear()} WRAPPED
         </Link>
+        )}
       </div>
       </div>
       </PageWrapper>

@@ -68,19 +68,24 @@ export function enqueueWrite(table: string, payload: Record<string, unknown>, cl
   writeQueue(q)
 }
 
-/** Queue an update/delete made offline. If it targets a row that was itself created offline
- *  (id starts with "offline-"), fold it into that queued insert instead of sending anything. */
+/** Queue an update/delete made offline. If it targets rows that were themselves created offline
+ *  and are still queued, fold it into those queued inserts instead of sending anything.
+ *  A mutation with no filters is refused: it would otherwise flush as a table-wide update/delete. */
 export function enqueueMutation(table: string, op: 'update' | 'delete', payload: Record<string, unknown>, filters: [string, unknown][]): void {
+  if (!filters.length) return
   const q = readQueue()
-  const target = filters.find(([c, v]) => c === 'id' && typeof v === 'string' && v.startsWith('offline-'))
-  if (target) {
-    const i = q.findIndex(r => r.clientId === target[1])
-    if (i >= 0) {
-      if (op === 'delete') q.splice(i, 1)
-      else q[i] = { ...q[i], payload: { ...q[i].payload, ...payload } }
+  const idFilter = filters.find(([c]) => c === 'id')
+  if (idFilter) {
+    const ids = (Array.isArray(idFilter[1]) ? idFilter[1] : [idFilter[1]]) as unknown[]
+    const queuedIdx = ids.map(v => q.findIndex(r => r.table === table && (r.clientId === v || r.payload.id === v)))
+    if (queuedIdx.every(i => i >= 0) && queuedIdx.length) {
+      queuedIdx.slice().sort((a, b) => b - a).forEach(i => {
+        if (op === 'delete') q.splice(i, 1)
+        else q[i] = { ...q[i], payload: { ...q[i].payload, ...payload } }
+      })
       writeQueue(q)
+      return
     }
-    return
   }
   q.push({ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, table, payload, timestamp: Date.now(), op, filters, owner: currentUserId() })
   writeQueue(q)

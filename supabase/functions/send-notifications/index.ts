@@ -521,7 +521,7 @@ Deno.serve(async (req: Request) => {
       if (settings.ring && lastSent.ring !== date) {
         const gap = await ringGap(sub.user_id, date)
         if (gap) {
-          await send(sub, 'Close your ring', `Still open: ${gap}. Close it for a +40 XP bonus.`, '/', 'ring')
+          await send(sub, 'Close your ring', `Still open: ${gap}. Close it today for a +40 XP bonus.`, '/', 'ring')
           await markSent(sub, 'ring', date); sent++
           continue
         }
@@ -530,7 +530,7 @@ Deno.serve(async (req: Request) => {
       if (!streakLoggedToday && settings.streak && lastSent.streak !== date) {
         const streak = await overallStreak(sub.user_id, tz)
         if (streak >= 3) {
-          await send(sub, 'Keep your streak', `Your ${streak}-day streak ends at midnight. Log anything to keep it (a freeze token may cover it).`, '/', 'streak')
+          await send(sub, 'Keep it going', `You are on a ${streak}-day run. Log anything today to keep it rolling (a freeze token may cover a missed day).`, '/', 'streak')
           await markSent(sub, 'streak', date); sent++
           continue
         }
@@ -538,8 +538,8 @@ Deno.serve(async (req: Request) => {
 
       if (settings.lapsed && lastSent.lapsed !== date) {
         const gap = await daysSinceActivity(sub.user_id, tz)
-        if (gap === 5) {
-          await send(sub, 'Miss you', 'Five days since your last log. One quick entry gets you back on the board.', '/', 'lapsed')
+        if (gap === 3 || gap === 7 || gap === 14) {
+          await send(sub, 'Ready when you are', `It has been ${gap} days. One quick entry gets you back on the board.`, '/', 'lapsed')
           await markSent(sub, 'lapsed', date); sent++
           continue
         }

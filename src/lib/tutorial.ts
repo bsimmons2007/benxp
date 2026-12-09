@@ -34,7 +34,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   {
     id:              'ring',
     title:           'Close your daily ring',
-    body:            'Sleep, water and a workout make up your ring. Close all three for a +40 XP bonus and build a ring streak. Sleep and water log in one tap right on the card.',
+    body:            'Sleep, water, mood and movement make up your ring. Close every segment for a +40 XP bonus and build a ring streak. Sleep and water log in one tap right on the card.',
     tip:             'A night of 7+ hours earns bonus sleep XP. Pick which goals count in Settings.',
     target:          '[data-tutorial="daily-ring"]',
     tooltipPosition: 'below',
@@ -48,6 +48,14 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     target:          '[data-tutorial="quick-log-fab"]',
     tooltipPosition: 'above',
     navigateTo:      '/',
+  },
+  {
+    id:    'lifting',
+    title: 'Track your lifting',
+    body:  'Under Train, log sets with weight and reps. YouXP estimates your one-rep max, tracks PRs per lift, and paints a strength map of your muscles. Each set earns 15 XP, a workout day adds 60, and a real PR pays 200.',
+    tip:   'Tap Repeat last workout to log a familiar session in seconds.',
+    tooltipPosition: 'center',
+    navigateTo: '/',
   },
   {
     id:    'quests',

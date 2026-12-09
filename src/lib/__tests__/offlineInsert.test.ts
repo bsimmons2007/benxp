@@ -14,7 +14,7 @@ describe('offline insert wrapper', () => {
     const { supabase } = await import('../supabase')
     const one = await supabase.from('water_log').insert({ user_id: 'u', date: '2026-12-06', oz: 8 }).select('id').single()
     expect(one.error).toBeNull()
-    expect((one.data as { id: string }).id).toMatch(/^offline-/)
+    expect((one.data as { id: string }).id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-/)
     const bare = await supabase.from('mood_log').insert([{ user_id: 'u', mood: 5 }, { user_id: 'u', mood: 6 }])
     expect(bare.error).toBeNull()
     const q = JSON.parse(store.get('youxp-offline-queue') ?? '[]')

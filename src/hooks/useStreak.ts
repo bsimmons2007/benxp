@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import { useStore } from '../store/useStore'
 import { localDateStr, today as appToday, isNextCalendarDay } from '../lib/utils'
-import { tokensEarned, getSpentDates, recordSpend } from '../lib/streakTokens'
+import { tokensEarned, getSpentDates, recordSpend, refundBackfilled } from '../lib/streakTokens'
 
 // Everyone starts with one freeze token so a first missed day does not erase an early streak
 const STARTER_TOKENS = 1
@@ -110,8 +110,10 @@ export function useStreak(): StreakData {
 
   // Persist any token spends the streak walk made (idempotent).
   useEffect(() => {
+    if (result.loading) return
+    refundBackfilled(result.activeDays)
     for (const d of result.toCover) recordSpend(d)
-  }, [result.toCover])
+  }, [result.toCover, result.activeDays, result.loading])
 
   const { toCover, ...data } = result
   return { ...data, justSpent: toCover }

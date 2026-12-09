@@ -17,16 +17,25 @@ export default defineConfig({
         // Push + notificationclick handlers, imported into the generated SW.
         importScripts: ['push-sw.js'],
         globPatterns: ['**/*.{css,html,ico,png,svg}', 'assets/*.js'],
+        // heavy, rarely-needed chunks are cached on first use instead of precached on every install
+        globIgnores: ['**/assets/vendor-charts-*.js', '**/assets/html2canvas*.js'],
         skipWaiting: true,
         clientsClaim: true,
         runtimeCaching: [
           {
-            urlPattern: /^https:\/\/.*\.supabase\.co\/.*/i,
+            urlPattern: /\/assets\/(vendor-charts|html2canvas)[^/]*\.js$/i,
+            handler: 'CacheFirst',
+            options: { cacheName: 'heavy-chunks', expiration: { maxEntries: 6 } },
+          },
+          {
+            // data reads only: never auth, storage or writes
+            urlPattern: /^https:\/\/.*\.supabase\.co\/rest\/v1\/.*/i,
+            method: 'GET',
             handler: 'NetworkFirst',
             options: {
               cacheName: 'supabase-cache',
               expiration: { maxEntries: 50, maxAgeSeconds: 5 * 60 },
-              networkTimeoutSeconds: 10,
+              networkTimeoutSeconds: 4,
               cacheableResponse: { statuses: [0, 200] },
             },
           },

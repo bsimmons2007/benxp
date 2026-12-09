@@ -122,7 +122,7 @@ function LogHikingPanel({ onLogged }: { onLogged: () => void }) {
         <div className="mt-3 p-4 pop-in" style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18 }}>
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
             <Input label="Date" type="date" {...register('date', { required: true })} />
-            <Input label="Trail" type="text" placeholder="Camelback Mountain — Echo Canyon" {...register('trail', { required: true })} />
+            <Input label="Trail" type="text" placeholder="Eagle Peak — North Ridge Trail" {...register('trail', { required: true })} />
 
             <div className="flex gap-3">
               <Input label={`Distance (${distanceLabel()})`} type="number" step="0.1" placeholder="3.2" className="flex-1" {...register('distance_miles', { required: true })} />
@@ -321,7 +321,7 @@ export function Hiking() {
           <EmptyState
             icon={<MountainIcon size={56} color="var(--text-muted)" />}
             title="No hikes logged yet"
-            sub="Log Camelback, South Mountain, or any trail to start tracking your elevation and miles."
+            sub="Log any trail to start tracking your elevation and miles."
           />
         )}
 

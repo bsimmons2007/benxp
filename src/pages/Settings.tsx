@@ -1,3 +1,4 @@
+import { unsubscribeFromPush } from '../lib/push'
 import { clearUserLocalState } from '../lib/session'
 import { useNavigate } from 'react-router-dom'
 import { useState } from 'react'
@@ -92,6 +93,8 @@ export function Settings() {
   }
 
   async function logout() {
+    // drop this device's push subscription so the next person to sign in here does not inherit reminders
+    await unsubscribeFromPush()
     await supabase.auth.signOut()
     await clearUserLocalState()
     resetStore()
