@@ -835,7 +835,8 @@ export async function checkForPR(
   newEst1RM: number,
   date: string,
   currentRowId: string,
-  userId: string
+  userId: string,
+  out?: { prId?: string },
 ): Promise<boolean> {
   const { data: existing } = await supabase
     .from('lifting_log')
@@ -850,7 +851,8 @@ export async function checkForPR(
 
   // First-ever log of a lift sets the baseline; it is not a PR worth bonus XP
   if (previousBest > 0 && newEst1RM > previousBest) {
-    await supabase.from('pr_history').insert({ user_id: userId, date, lift, est_1rm: newEst1RM })
+    const { data: ins } = await supabase.from('pr_history').insert({ user_id: userId, date, lift, est_1rm: newEst1RM }).select('id')
+    if (out && ins?.[0]?.id) out.prId = String(ins[0].id)
     return true
   }
   return false

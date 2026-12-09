@@ -53,6 +53,12 @@ export function fmtDistance(mi: number | null | undefined, unit: DistanceUnit = 
 }
 
 export function distanceLabel(unit: DistanceUnit = getDistanceUnit()): string { return unit }
+export function fmtPace(minPer: number): string {
+  if (!isFinite(minPer) || minPer <= 0) return '-'
+  let m = Math.floor(minPer), sec = Math.round((minPer - m) * 60)
+  if (sec === 60) { m += 1; sec = 0 }
+  return `${m}:${String(sec).padStart(2, '0')}`
+}
 export function paceLabel(unit: DistanceUnit = getDistanceUnit()): string { return `min/${unit}` }
 export function toDisplayPace(minPerMi: number, unit: DistanceUnit = getDistanceUnit()): number {
   return unit === 'km' ? round(minPerMi / KM_PER_MI, 2) : minPerMi

@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { setPref } from '../../lib/prefs'
+import { getPref, setPref } from '../../lib/prefs'
 import { loadRingSegments, RING_SEGMENTS, type RingSegment } from '../../lib/dailyRing'
 import { LedgerCard, SegButton, MONO_LABEL } from './ledgerParts'
 
 export function DailyRingCard() {
   const [ringSegs, setRingSegs] = useState<RingSegment[]>(loadRingSegments)
+  const [calm, setCalm] = useState<boolean>(() => getPref<boolean>('ringCalm', false))
 
   return (
     <LedgerCard>
@@ -31,6 +32,13 @@ export function DailyRingCard() {
               </SegButton>
             )
           })}
+        </div>
+        <p className="font-mono" style={{ ...MONO_LABEL, textTransform: 'none', letterSpacing: '0.02em', fontWeight: 500, margin: '14px 0 8px' }}>
+          Calm mode hides the bonus XP text and the confetti on the ring.
+        </p>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <SegButton on={!calm} onClick={() => { setCalm(false); setPref('ringCalm', false) }}>Show XP</SegButton>
+          <SegButton on={calm} onClick={() => { setCalm(true); setPref('ringCalm', true) }}>Calm</SegButton>
         </div>
       </div>
     </LedgerCard>

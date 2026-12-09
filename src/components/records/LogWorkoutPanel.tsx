@@ -232,7 +232,7 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
 
     // ── Step 3: PR checks sequentially to prevent duplicate pr_history rows ──
     // (parallel checks all read before any write — two sets same lift = double PR)
-    type RowResult = { isPR: boolean; xp: number; milestone: import('../../lib/xp').StrengthMilestone | null; liftName: string; rowId: string; prKey: { lift: string; est_1rm: number; date: string } | null }
+    type RowResult = { isPR: boolean; xp: number; milestone: import('../../lib/xp').StrengthMilestone | null; liftName: string; rowId: string; prKey: { lift: string; est_1rm: number; date: string; id?: string } | null }
 
     const rowResults: RowResult[] = []
     for (let i = 0; i < inserted.length; i++) {
@@ -243,9 +243,12 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
         const reps    = isTimed ? 0 : (parseInt(entry.reps) || 0)
         const est1rm  = row.est_1rm as number | null
         let isPR      = false
+        let prIdForRow: string | undefined
 
         if (est1rm) {
-          isPR = await checkForPR(supabase, entry.liftName, est1rm, date, row.id, user.id)
+          const prOut: { prId?: string } = {}
+          isPR = await checkForPR(supabase, entry.liftName, est1rm, date, row.id, user.id, prOut)
+          prIdForRow = prOut.prId
           if (isPR) await supabase.from('lifting_log').update({ is_pr: true }).eq('id', row.id)
         }
 
@@ -263,7 +266,7 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
           milestone,
           liftName: entry.liftName,
           rowId:    row.id,
-          prKey:    isPR && est1rm ? { lift: entry.liftName, est_1rm: est1rm, date } : null,
+          prKey:    isPR && est1rm ? { lift: entry.liftName, est_1rm: est1rm, date, id: prIdForRow } : null,
         })
       })()
     }
@@ -283,11 +286,12 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
     }
 
     const rowIds = rowResults.map(r => r.rowId)
-    const prKeys = rowResults.map(r => r.prKey).filter((k): k is { lift: string; est_1rm: number; date: string } => k !== null)
+    const prKeys = rowResults.map(r => r.prKey).filter((k): k is { lift: string; est_1rm: number; date: string; id?: string } => k !== null)
     setUndo(() => async () => {
       await supabase.from('lifting_log').delete().in('id', rowIds)
-      await Promise.all(prKeys.map(k =>
-        supabase.from('pr_history').delete().eq('lift', k.lift).eq('est_1rm', k.est_1rm).eq('date', k.date)
+      await Promise.all(prKeys.map(k => k.id
+        ? supabase.from('pr_history').delete().eq('id', k.id)
+        : supabase.from('pr_history').delete().eq('lift', k.lift).eq('est_1rm', k.est_1rm).eq('date', k.date)
       ))
       await refreshXP(); refreshActivity(); onLogged()
     })

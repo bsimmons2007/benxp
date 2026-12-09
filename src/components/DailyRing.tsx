@@ -6,6 +6,7 @@ import { useNavStore } from '../store/useNavStore'
 import { today } from '../lib/utils'
 import { computeRing, loadRingSegments, getWaterGoal, markRestDay, unmarkRestDay, REST_DAYS_PER_WEEK, type RingSegment } from '../lib/dailyRing'
 import { XP_RATES } from '../lib/xp'
+import { getPref } from '../lib/prefs'
 import { Toast } from './ui/Toast'
 import { Confetti } from './ui/Confetti'
 import { playGoalComplete } from '../lib/sounds'
@@ -38,6 +39,7 @@ export function DailyRing() {
   const [restTick, setRestTick] = useState(0)
   const wasClosed = useRef<boolean | null>(null)
 
+  const calm = getPref<boolean>('ringCalm', false)
   const todayStr = today()
   const ring = useMemo(
     () => rawRows ? computeRing(rawRows, todayStr, loadRingSegments()) : null,
@@ -48,9 +50,11 @@ export function DailyRing() {
   useEffect(() => {
     if (closedNow === null) return
     if (wasClosed.current === false && closedNow) {
-      setCelebrate(true)
-      playGoalComplete()
-      setToast({ id: Date.now(), msg: `Ring closed! +${XP_RATES.ring_day} XP bonus`, kind: 'silent' })
+      if (!getPref<boolean>('ringCalm', false)) {
+        setCelebrate(true)
+        playGoalComplete()
+      }
+      setToast({ id: Date.now(), msg: getPref<boolean>('ringCalm', false) ? 'Ring closed' : `Ring closed! +${XP_RATES.ring_day} XP bonus`, kind: 'silent' })
     }
     wasClosed.current = closedNow
   }, [closedNow])
@@ -140,9 +144,9 @@ export function DailyRing() {
             <span className="font-mono">Ring streak: {current} {current === 1 ? 'day' : 'days'}</span>
             {best > current && <span className="font-mono" style={{ color: 'var(--text-muted)' }}> - best {best}</span>}
           </p>
-          {t.closed
+          {!calm && (t.closed
             ? <p className="font-mono" style={{ fontSize: 11, color: 'var(--green)', marginTop: 4 }}>+{XP_RATES.ring_day} XP bonus earned</p>
-            : <p className="font-mono" style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>Close it for +{XP_RATES.ring_day} XP</p>}
+            : <p className="font-mono" style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>Close it for +{XP_RATES.ring_day} XP</p>)}
         </div>
       </div>
 

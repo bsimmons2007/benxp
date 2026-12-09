@@ -47,6 +47,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           aria-describedby={error || hint ? noteId : undefined}
           {...props}
           inputMode={inputMode}
+          enterKeyHint={props.enterKeyHint ?? (props.type === "number" || props.type === "text" || props.type == null ? "done" : undefined)}
         />
         {error && (
           <span id={noteId} role="alert" className="text-xs font-medium" style={{ color: 'var(--error)' }}>

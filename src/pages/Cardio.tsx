@@ -29,7 +29,7 @@ import { ChartSkeleton, ChartEmptyState } from '../components/ui/Skeleton'
 import { FirstUseTip } from '../components/ui/EmptyState'
 import { ErrorState } from '../components/ui/ErrorState'
 import { HistoryControls, useHistoryFilter } from '../components/ui/HistoryControls'
-import { fromDisplayDistance, toDisplayDistance, fromDisplayPace, toDisplayPace, distanceLabel, paceLabel } from '../lib/units'
+import { fromDisplayDistance, toDisplayDistance, fromDisplayPace, toDisplayPace, distanceLabel, paceLabel, fmtPace } from '../lib/units'
 
 const SPLITS_KEY = 'youxp-run-splits'
 function getSplitsMap(): Record<string, string[]> {
@@ -605,7 +605,7 @@ export function Cardio() {
           <Card noPadding className="overflow-hidden">
             <p className="px-4 pt-4 pb-2 font-bold" style={{ fontSize: 15, color: 'var(--text-primary)' }}>Sessions</p>
             {hist.filtered.slice(0, visible).map(s => {
-              const pace = s.duration_mins && s.distance ? (s.duration_mins / s.distance).toFixed(1) : null
+              const pace = s.duration_mins && s.distance ? fmtPace(s.duration_mins / s.distance) : null
               return (
                 <div key={`${s.source}-${s.id}`} className="flex items-center justify-between px-4 py-3" style={{ borderTop: '1px solid var(--border-faint)' }}>
                   <div>
@@ -614,7 +614,7 @@ export function Cardio() {
                       {s.distance.toFixed(2)} {distanceLabel()}
                       {s.fastest_mile && (
                         <span className="flex items-center gap-1 ml-1 text-xs font-normal" style={{ color: 'var(--green)' }}>
-                          <ZapIcon size={11} color="var(--green)" /> {s.fastest_mile.toFixed(2)} {paceLabel()}
+                          <ZapIcon size={11} color="var(--green)" /> {fmtPace(s.fastest_mile)} {paceLabel()}
                         </span>
                       )}
                       {pace && !s.fastest_mile && <span className="ml-1 text-xs font-normal" style={{ color: 'var(--text-muted)' }}>{pace} {paceLabel()}</span>}
