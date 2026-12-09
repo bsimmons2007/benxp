@@ -135,12 +135,16 @@ export function PushNotificationsSection() {
               ))}
 
               <div className="py-2.5" style={{ borderTop: '1px solid var(--border-faint)', paddingLeft: 40 }}>
-                <p style={{ color: 'var(--text-primary)', fontSize: '0.875rem', fontWeight: 500, marginBottom: 8 }}>Reminder time</p>
-                <select aria-label="Reminder time" value={settings.reminderHour ?? 19}
-                  onChange={e => setSettings(saveNotificationSettings({ reminderHour: Number(e.target.value) } as Partial<NotificationSettings>))}
-                  style={{ padding: '6px 10px', borderRadius: 8, fontSize: 13, fontWeight: 600, background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text-primary)', outline: 'none' }}>
-                  {[17, 18, 19, 20, 21].map(h => <option key={h} value={h}>{h > 12 ? h - 12 : h}:00 PM</option>)}
-                </select>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 48, padding: '0 14px', borderRadius: 14, background: 'var(--card-bg)', border: '1.5px solid var(--border-default)' }}>
+                  <span style={{ color: 'var(--text-primary)', fontSize: 14, fontWeight: 600, flex: 1 }}>Remind me at</span>
+                  <select aria-label="Remind me at" value={settings.reminderHour ?? 19}
+                    onChange={e => setSettings(saveNotificationSettings({ reminderHour: Number(e.target.value) } as Partial<NotificationSettings>))}
+                    className="font-mono"
+                    style={{ minHeight: 44, fontSize: 15, fontWeight: 700, background: 'transparent', border: 'none', color: 'var(--text-primary)', outline: 'none' }}>
+                    {[17, 18, 19, 20, 21].map(h => <option key={h} value={h}>{h > 12 ? h - 12 : h}:00 PM</option>)}
+                  </select>
+                  <span className="font-mono" style={{ color: 'var(--text-tertiary)', fontSize: 11 }}>local</span>
+                </label>
                 <p style={{ color: 'var(--text-dim)', fontSize: 11, marginTop: 6 }}>Evening reminders start at this time and stay within the next 3 hours.</p>
               </div>
 
