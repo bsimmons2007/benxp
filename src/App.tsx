@@ -103,7 +103,7 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
   if (error || !session) return <Navigate to="/login" replace />
   const provider = session.user.app_metadata?.provider
   if (provider && provider !== 'email' && !accepted && !session.user.user_metadata?.terms_accepted_at) {
-    return <AgeGate onDone={() => setAccepted(true)} />
+    return <AgeGate provider={provider} onDone={() => setAccepted(true)} />
   }
   return <ErrorBoundary inline>{children}</ErrorBoundary>
 }
