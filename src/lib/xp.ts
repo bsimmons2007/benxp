@@ -449,7 +449,9 @@ export async function fetchXPAndStats(supabase: SupabaseClient, userId: string):
   // Server-side XP aggregates (Phase 4a). Runs in parallel with the row fetches.
   // If the RPC is missing (migration not yet run) rpc.error is set and we fall
   // back to computing XP from rawRows below — same numbers, more bytes.
-  const aggPromise = supabase.rpc('get_xp_aggregates', { uid: userId })
+  const localJan1 = `${new Date().getFullYear()}-01-01`
+  // phase18 adds jan1_in; before it runs the extra arg errors and the row-based fallback below takes over
+  const aggPromise = supabase.rpc('get_xp_aggregates', { uid: userId, jan1_in: localJan1 })
 
   const [lifting, skate, prs, books, games, challenges, sleepLogs, cardio, goals, moodLogs, measurements, waterLog, basketball, pickleball, golf, discGolf, hiking, tableTennis, chess, volleyball, spikeball, pool, mealLog] = await Promise.all([
     fetchAll(() => supabase.from('lifting_log').select('date, lift, est_1rm, weight, sets, reps').eq('user_id', userId)),
