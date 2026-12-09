@@ -1,7 +1,8 @@
 // StrengthTab — full muscle ranking panel, embeddable inside Records or standalone.
 // triggerLoad: set to true the first time the tab is shown to lazy-fetch data.
 
-import { useEffect, useState, useMemo } from 'react'
+import { useEffect, useState, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
+import { useModal } from '../hooks/useModal'
 import { supabase } from '../lib/supabase'
 import { useStore } from '../store/useStore'
 import { Card } from './ui/Card'
@@ -311,6 +312,12 @@ interface StrengthTabProps {
   triggerLoad: boolean
 }
 
+function MuscleSheet({ onClose, style, children }: { onClose: () => void; style: CSSProperties; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useModal(true, ref, onClose)
+  return <div ref={ref} role="dialog" aria-modal="true" aria-label="Muscle detail" style={style}>{children}</div>
+}
+
 export function StrengthTab({ triggerLoad }: StrengthTabProps) {
   const [mode,     setMode]      = useState<MapMode>('rank')
   const isDesktop = useIsDesktop()
@@ -580,9 +587,7 @@ export function StrengthTab({ triggerLoad }: StrengthTabProps) {
       {selectedResult && createPortal(
         <>
           <div onClick={() => setSelected(null)} style={{ position: 'fixed', inset: 0, background: 'var(--overlay)', zIndex: 60 }} />
-          <div
-            role="dialog"
-            aria-label="Muscle detail"
+          <MuscleSheet onClose={() => setSelected(null)}
             style={{
               position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 61, maxHeight: '75vh', overflowY: 'auto',
               background: 'var(--surface-1)', borderTopLeftRadius: 22, borderTopRightRadius: 22,
@@ -594,7 +599,7 @@ export function StrengthTab({ triggerLoad }: StrengthTabProps) {
             <Link to="/lifting" className="font-mono" style={{ display: 'inline-block', marginTop: 12, fontSize: 12, fontWeight: 700, color: 'var(--accent)', textDecoration: 'none' }}>
               Lift history
             </Link>
-          </div>
+          </MuscleSheet>
         </>,
         document.body,
       )}

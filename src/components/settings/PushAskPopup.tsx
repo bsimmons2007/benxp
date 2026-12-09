@@ -1,8 +1,13 @@
+import { useRef } from 'react'
 import { BellIcon } from '../ui/Icon'
+import { useModal } from '../../hooks/useModal'
 
 export function PushAskPopup({ busy, onAccept, onDismiss }: { busy?: boolean; onAccept: () => void; onDismiss: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useModal(true, ref, onDismiss)
   return (
     <div
+      ref={ref}
       role="dialog"
       aria-modal="true"
       aria-labelledby="push-ask-title"

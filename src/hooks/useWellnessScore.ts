@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useStore } from '../store/useStore'
 import { localDateStr } from '../lib/utils'
+import { mondayOf } from '../lib/weekRecap'
 
 export interface WellnessScore {
   total:     number   // 0-100
@@ -14,14 +15,7 @@ export interface WellnessScore {
   error:     string | null
 }
 
-function weekStartStr(): string {
-  const now = new Date()
-  const dow = now.getDay()
-  const monOff = dow === 0 ? -6 : 1 - dow
-  const monday = new Date(now)
-  monday.setDate(now.getDate() + monOff)
-  return localDateStr(monday)
-}
+const weekStartStr = () => mondayOf(localDateStr(new Date()))
 
 export function useWellnessScore(): WellnessScore {
   const rawRows     = useStore(s => s.rawRows)

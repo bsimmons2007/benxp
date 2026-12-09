@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { DeskCard, DeskRow, DeskLine } from '../logs/desktopCharts'
+import { mondayOf } from '../../lib/weekRecap'
 import { localDateStr } from '../../lib/utils'
 import type { LiftingLog } from '../../types'
 
@@ -10,11 +11,7 @@ interface Props {
   onAddSet: () => void
 }
 
-function weekStart(iso: string): string {
-  const d = new Date(iso + 'T12:00:00')
-  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
-  return localDateStr(d)
-}
+const weekStart = mondayOf
 
 /** Desktop (>=1280px) Lifting board: Today table, strength trend, muscles this week. */
 export function DesktopLift({ history, today, groupByLift, onAddSet }: Props) {

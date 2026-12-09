@@ -47,6 +47,8 @@ export function DataAccountCard({ open, onToggleOpen, onNotice }: {
   const resetStore = useStore(s => s.reset)
   const [deleteStep, setDeleteStep] = useState<'idle' | 'confirm' | 'type-email'>('idle')
   const [deleteEmailInput, setDeleteEmailInput] = useState('')
+  const [deletePassword, setDeletePassword] = useState('')
+  const [hasPassword, setHasPassword] = useState(false)
   const [accountEmail, setAccountEmail] = useState('')
   const [deleting, setDeleting] = useState(false)
   const [exporting, setExporting] = useState(false)
@@ -69,6 +71,20 @@ async function handleDeleteAccount() {
   setDeleting(true)
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) { setDeleting(false); return }
+
+  // Re-authenticate password accounts so a borrowed, unlocked phone cannot erase everything
+  if (user.app_metadata?.provider === 'email' && user.email) {
+    const { error: authError } = await supabase.auth.signInWithPassword({ email: user.email, password: deletePassword })
+    if (authError) {
+      setDeleting(false)
+      setDeletePassword('')
+      onNotice('Password did not match. Your account was not deleted.')
+      return
+    }
+  }
+
+  // Best effort: remove the stored profile picture (files live under <user id>/avatar.<ext>)
+  try { await supabase.storage.from('avatars').remove(['jpg', 'png', 'webp'].map(e => `${user.id}/avatar.${e}`)) } catch { /* bucket policy may refuse; the account delete still proceeds */ }
 
   // Deletes the auth user itself; every table cascades (migrations/phase15-account-delete-cascade.sql)
   const { error: rpcError } = await supabase.rpc('delete_my_account')
@@ -116,6 +132,8 @@ async function handleDeleteAccount() {
               onClick={async () => {
                 const { data: { user } } = await supabase.auth.getUser()
                 setAccountEmail(user?.email ?? '')
+                setHasPassword(user?.app_metadata?.provider === 'email')
+                setDeletePassword('')
                 setDeleteEmailInput('')
                 setDeleteStep('confirm')
               }}
@@ -140,12 +158,22 @@ async function handleDeleteAccount() {
                 placeholder={accountEmail || 'your@email.com'}
                 style={{ ...FIELD_STYLE, width: '100%', marginBottom: 10 }}
               />
+              {hasPassword && (
+                <input
+                  type="password"
+                  autoComplete="current-password"
+                  value={deletePassword}
+                  onChange={e => setDeletePassword(e.target.value)}
+                  placeholder="Your password"
+                  style={{ ...FIELD_STYLE, width: '100%', marginBottom: 10 }}
+                />
+              )}
               <div style={{ display: 'flex', gap: 8 }}>
                 <button type="button" onClick={() => setDeleteStep('idle')} style={{ ...pill, flex: 1, background: 'transparent', color: 'var(--text-primary)', border: '1.5px solid var(--border-default)' }}>Cancel</button>
                 <button
                   type="button"
                   onClick={handleDeleteAccount}
-                  disabled={deleting || !emailOk}
+                  disabled={deleting || !emailOk || (hasPassword && !deletePassword)}
                   style={{
                     ...pill, flex: 1, background: 'color-mix(in srgb, var(--red) 15%, transparent)', color: 'var(--red)', border: '1.5px solid var(--red)',
                     cursor: deleting || !emailOk ? 'not-allowed' : 'pointer', opacity: emailOk ? 1 : 0.5,
