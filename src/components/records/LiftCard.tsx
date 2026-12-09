@@ -6,6 +6,7 @@ import type { LiftType, LiftingLog, PrHistory } from '../../types'
 import { EditLiftModal } from './EditLiftModal'
 import { liftIcon } from './ExercisePicker'
 import { TIMED_EXERCISES, WEIGHTED_EXERCISES } from './workoutSession'
+import { fmtWeight, toDisplayWeight, weightLabel } from '../../lib/units'
 
 // ── Mini stat block ───────────────────────────────────────────────
 
@@ -134,10 +135,10 @@ export function LiftCard({ lift, pr, history, onSaved }: { lift: LiftType; pr: P
                 ? (bestDurSecs > 0 ? `Best ${fmtSecs(bestDurSecs)}` : 'No data')
                 : isBWLift
                 ? (maxReps > 0 ? `Best ${maxReps} reps` : 'No data')
-                : (pr ? `PR · ${pr.est_1rm.toFixed(0)} lbs est 1RM` : 'No data')}
+                : (pr ? `PR · ${fmtWeight(pr.est_1rm, undefined, 0)} est 1RM` : 'No data')}
               {totalVolume > 0 && (
                 <span style={{ color: 'var(--text-dim)', marginLeft: 6 }}>
-                  · {totalVolume >= 1000 ? `${(totalVolume / 1000).toFixed(1)}k` : totalVolume.toLocaleString()} lbs
+                  · {(() => { const v = toDisplayWeight(totalVolume); return v >= 1000 ? `${(v / 1000).toFixed(1)}k` : Math.round(v).toLocaleString() })()} {weightLabel()}
                 </span>
               )}
             </p>
@@ -160,8 +161,8 @@ export function LiftCard({ lift, pr, history, onSaved }: { lift: LiftType; pr: P
             )}
             {!isTimedLift && !isBWLift && pr && (
               <span style={{ fontWeight: 700, fontSize: 17, color: 'var(--accent)', letterSpacing: '-0.02em' }}>
-                {pr.est_1rm.toFixed(0)}
-                <span style={{ fontWeight: 400, fontSize: 11, color: 'var(--text-muted)', marginLeft: 3 }}>lbs</span>
+                {toDisplayWeight(pr.est_1rm).toFixed(0)}
+                <span style={{ fontWeight: 400, fontSize: 11, color: 'var(--text-muted)', marginLeft: 3 }}>{weightLabel()}</span>
               </span>
             )}
           </div>
@@ -193,7 +194,7 @@ export function LiftCard({ lift, pr, history, onSaved }: { lift: LiftType; pr: P
 
           {!isTimedLift && !isBWLift && quick1rm && (
             <div className="mb-4">
-              <MiniStat label="Est 1RM (latest set)" value={`${quick1rm} lbs`} color="var(--accent)" wide />
+              <MiniStat label="Est 1RM (latest set)" value={fmtWeight(Number(quick1rm), undefined, 0)} color="var(--accent)" wide />
             </div>
           )}
 
@@ -223,12 +224,12 @@ export function LiftCard({ lift, pr, history, onSaved }: { lift: LiftType; pr: P
                     <div className="flex items-center gap-2 flex-wrap">
                       {!isTimedLift && !isBWLift && row.weight && (
                         <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
-                          {WEIGHTED_EXERCISES.has(lift) ? '+' : ''}{row.weight} lbs
+                          {WEIGHTED_EXERCISES.has(lift) ? '+' : ''}{fmtWeight(row.weight)}
                         </span>
                       )}
                       {row.assist_lbs != null && row.assist_lbs > 0 && (
                         <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
-                          -{row.assist_lbs} lbs assist
+                          -{fmtWeight(row.assist_lbs)} assist
                         </span>
                       )}
                       <span style={{ fontSize: 13, color: isTimedLift || isBWLift ? 'var(--accent)' : 'var(--text-secondary)' }}>

@@ -1,4 +1,5 @@
 ﻿import { useEffect, useMemo, useState } from 'react'
+import { fmtWeight } from '../lib/units'
 import type { ReactNode } from 'react'
 import { Card } from '../components/ui/Card'
 import { supabase } from '../lib/supabase'
@@ -217,7 +218,7 @@ function MonthlyPhone() {
       const topMoments: { icon: ReactNode; text: string }[] = []
       if (newPRs.length > 0) {
         const best = newPRs[0]
-        topMoments.push({ icon: <TrophyIcon size={16} color="var(--accent)" />, text: `New ${best.lift} PR — ${best.est_1rm.toFixed(0)} lbs est. 1RM` })
+        topMoments.push({ icon: <TrophyIcon size={16} color="var(--accent)" />, text: `New ${best.lift} PR — ${fmtWeight(best.est_1rm, undefined, 0)} est. 1RM` })
       }
       if (bestSkateSession && bestSkateSession.miles >= 5) {
         topMoments.push({ icon: <SkateIcon size={16} color="var(--text-secondary)" />, text: `Best skate session — ${bestSkateSession.miles} miles` })
@@ -226,7 +227,7 @@ function MonthlyPhone() {
         topMoments.push({ icon: <GamepadIcon size={16} color="var(--text-secondary)" />, text: `Best game — ${bestKillGame.kills} kills${bestKillGame.win ? ' + WIN' : ''}` })
       }
       if (bestLiftRow) {
-        topMoments.push({ icon: <DumbbellIcon size={16} color="var(--text-secondary)" />, text: `Top lift — ${bestLiftRow.lift} ${bestLiftRow.weight ? `${bestLiftRow.weight}lbs` : 'BW'} ×${bestLiftRow.reps}` })
+        topMoments.push({ icon: <DumbbellIcon size={16} color="var(--text-secondary)" />, text: `Top lift — ${bestLiftRow.lift} ${bestLiftRow.weight ? fmtWeight(bestLiftRow.weight) : 'BW'} ×${bestLiftRow.reps}` })
       }
       booksRead.forEach(b => topMoments.push({ icon: <BookIcon size={16} color="var(--text-secondary)" />, text: `Finished "${b.title}"` }))
 
@@ -314,7 +315,7 @@ function MonthlyPhone() {
                   {data.newPRs.map((pr, i) => (
                     <div key={i} className="flex items-center justify-between">
                       <span className="text-sm" style={{ color: 'var(--text-primary)' }}>{pr.lift}</span>
-                      <span className="font-bold text-sm" style={{ color: 'var(--accent)' }}>{pr.est_1rm.toFixed(0)} lbs</span>
+                      <span className="font-bold text-sm" style={{ color: 'var(--accent)' }}>{fmtWeight(pr.est_1rm, undefined, 0)}</span>
                     </div>
                   ))}
                 </div>

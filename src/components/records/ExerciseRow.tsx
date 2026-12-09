@@ -1,4 +1,5 @@
 import { CloseIcon } from '../ui/Icon'
+import { getWeightUnit, weightInputValue } from '../../lib/units'
 import { useStore } from '../../store/useStore'
 import { ExercisePicker } from './ExercisePicker'
 import type { ExerciseMeta } from './ExercisePicker'
@@ -25,7 +26,7 @@ export function ExerciseRow({
       (best, r) => (!best || r.date > best.date ? r : best), null)
     if (!last) return {}
     const patch: Partial<SessionEntry> = {}
-    if (last.weight) patch.weight = String(last.weight)
+    if (last.weight) patch.weight = weightInputValue(last.weight)
     if (last.sets) patch.sets = String(last.sets)
     if (last.reps) patch.reps = String(last.reps)
     return patch
@@ -40,6 +41,9 @@ export function ExerciseRow({
   const num = (v: string) => parseFloat(v) || 0
   const bump = (key: 'weight' | 'reps', d: number) =>
     onChange({ [key]: String(Math.max(0, Math.round((num(entry[key]) + d) * 100) / 100)) })
+  const unit = getWeightUnit()
+  const step = unit === 'kg' ? 2.5 : 5
+  const unitWord = unit === 'kg' ? 'kilograms' : 'pounds'
   const sameAsLast = () => {
     const src = lastSet ?? { weight: lastFromHistory.weight ?? '', reps: lastFromHistory.reps ?? '' }
     onChange({ weight: src.weight, reps: src.reps })
@@ -111,9 +115,9 @@ export function ExerciseRow({
           </div>
           <div style={{ display: 'flex', gap: 10, marginTop: 6 }}>
             <label style={bigBox}>
-              <input type="number" inputMode="decimal" step="2.5" aria-label={assisted ? 'Assistance in pounds' : weightedBW ? 'Added weight in pounds' : 'Weight in pounds'} placeholder="0" value={entry.weight}
+              <input type="number" inputMode="decimal" step="2.5" aria-label={assisted ? `Assistance in ${unitWord}` : weightedBW ? `Added weight in ${unitWord}` : `Weight in ${unitWord}`} placeholder="0" value={entry.weight}
                 onChange={e => onChange({ weight: e.target.value })} style={bigInput} />
-              <span className="font-mono" style={{ fontSize: 13, color: 'var(--text-secondary)', marginLeft: 4 }}>{assisted ? 'lb assist' : weightedBW ? 'lb added' : 'lb'}</span>
+              <span className="font-mono" style={{ fontSize: 13, color: 'var(--text-secondary)', marginLeft: 4 }}>{assisted ? `${unit} assist` : weightedBW ? `${unit} added` : unit}</span>
             </label>
             <label style={bigBox}>
               <input type="number" inputMode="numeric" aria-label="Reps" placeholder="0" value={entry.reps}
@@ -122,8 +126,8 @@ export function ExerciseRow({
             </label>
           </div>
           <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
-            <Chip onClick={() => bump('weight', -5)} ariaLabel="Minus 5 pounds">-5</Chip>
-            <Chip onClick={() => bump('weight', 5)} ariaLabel="Plus 5 pounds">+5</Chip>
+            <Chip onClick={() => bump('weight', -step)} ariaLabel={`Minus ${step} ${unitWord}`}>-{step}</Chip>
+            <Chip onClick={() => bump('weight', step)} ariaLabel={`Plus ${step} ${unitWord}`}>+{step}</Chip>
             <Chip onClick={() => bump('reps', -1)} ariaLabel="Minus 1 rep">-1 rep</Chip>
             <Chip onClick={() => bump('reps', 1)} ariaLabel="Plus 1 rep">+1 rep</Chip>
             {(lastSet || lastFromHistory.weight) && (
@@ -159,7 +163,7 @@ export function ExerciseRow({
         {/* Weight — hidden for bodyweight & timed (bodyweight) */}
         {!entry.isBodyweight && !isTimed && !live && (
           <div>
-            <label style={{ display: 'block', color: 'var(--text-muted)', fontSize: 11, marginBottom: 3, textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--font-mono)', fontWeight: 600 }}>Weight lbs</label>
+            <label style={{ display: 'block', color: 'var(--text-muted)', fontSize: 11, marginBottom: 3, textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--font-mono)', fontWeight: 600 }}>Weight {getWeightUnit()}</label>
             <input
               type="number" step="2.5" placeholder="135"
               value={entry.weight}
@@ -173,7 +177,7 @@ export function ExerciseRow({
         {/* Bodyweight field */}
         {entry.isBodyweight && (
           <div>
-            <label style={{ display: 'block', color: 'var(--text-muted)', fontSize: 11, marginBottom: 3, textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--font-mono)', fontWeight: 600 }}>BW lbs</label>
+            <label style={{ display: 'block', color: 'var(--text-muted)', fontSize: 11, marginBottom: 3, textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--font-mono)', fontWeight: 600 }}>BW {getWeightUnit()}</label>
             <input
               type="number" step="0.1" placeholder="160"
               value={entry.bodyweight}

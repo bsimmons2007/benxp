@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { toDisplayWeight, weightLabel } from '../../lib/units'
 import { LineChart, Line, AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine, CartesianGrid } from 'recharts'
 import { supabase } from '../../lib/supabase'
 import { CHART_TOOLTIP_STYLE, CHART_AXIS_TICK_COLOR, formatDate, formatDateTooltip, localDateStr } from '../../lib/utils'
@@ -91,7 +92,7 @@ export function LiftTrendChart({ lift, pr, isBWLift = false }: { lift: string; p
         .eq('lift', lift)
         .not('est_1rm', 'is', null)
         .order('date', { ascending: true })
-        .then(({ data: rows }) => setData((rows ?? []).map(r => ({ ...r, reps: null }))))
+        .then(({ data: rows }) => setData((rows ?? []).map(r => ({ ...r, est_1rm: r.est_1rm == null ? null : toDisplayWeight(r.est_1rm), reps: null }))))
     }
   }, [lift, isBWLift])
 
@@ -109,7 +110,7 @@ export function LiftTrendChart({ lift, pr, isBWLift = false }: { lift: string; p
 
   if (compare && hasPriorData) {
     const compareData = buildCompareData(data, dataKey as 'est_1rm' | 'reps')
-    const unit = isBWLift ? 'reps' : 'lbs'
+    const unit = isBWLift ? 'reps' : weightLabel()
     return (
       <div>
         <div className="flex items-center justify-between mb-2">
@@ -201,7 +202,7 @@ export function LiftTrendChart({ lift, pr, isBWLift = false }: { lift: string; p
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             formatter={(v: any) => isBWLift
               ? [`${Number(v)} reps`, 'Best set']
-              : [`${Number(v).toFixed(1)} lbs`, 'Est 1RM']
+              : [`${Number(v).toFixed(1)} ${weightLabel()}`, 'Est 1RM']
             }
             cursor={{ stroke: 'var(--border-subtle)', strokeWidth: 1 }}
           />

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { fmtWeight } from '../lib/units'
 import { HistoryControls, HistoryShowMore, useHistoryFilter, HISTORY_RANGES } from '../components/ui/HistoryControls'
 import { useIsDesktop } from '../hooks/useMediaQuery'
 import { SearchIcon } from '../components/ui/Icon'
@@ -70,7 +71,7 @@ export function buildXPEvents(sources: XPSources): XPEvent[] {
   for (const r of (prs.data ?? []) as { date: string; lift: string; est_1rm: number }[]) {
     events.push({
       date: r.date,
-      label: `New PR — ${r.lift} ${r.est_1rm.toFixed(0)} lbs`,
+      label: `New PR — ${r.lift} ${fmtWeight(r.est_1rm, undefined, 0)}`,
       icon: <TrophyIcon size={18} color={CAT_COLORS.pr.icon} />,
       xp: XP_RATES.new_pr,
       key: `pr-${r.date}-${r.lift}`,

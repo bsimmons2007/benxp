@@ -2,6 +2,7 @@
 // triggerLoad: set to true the first time the tab is shown to lazy-fetch data.
 
 import { useEffect, useState, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
+import { fmtWeight } from '../lib/units'
 import { useModal } from '../hooks/useModal'
 import { supabase } from '../lib/supabase'
 import { useStore } from '../store/useStore'
@@ -144,7 +145,7 @@ function MuscleDetail({ result }: { result: MuscleScoreResult }) {
                     </div>
                   </div>
                   <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                    <p style={{ fontSize: 11, color: 'var(--text-tertiary)', fontFamily: 'var(--font-mono)' }}>{c.bestReps ? `${c.bestReps} reps` : `${c.oneRM.toFixed(0)} lbs`}</p>
+                    <p style={{ fontSize: 11, color: 'var(--text-tertiary)', fontFamily: 'var(--font-mono)' }}>{c.bestReps ? `${c.bestReps} reps` : fmtWeight(c.oneRM, undefined, 0)}</p>
                     {c.isStale && <p style={{ fontSize: 11, color: 'var(--warning)' }}>{c.daysAgo}d ago</p>}
                   </div>
                 </div>

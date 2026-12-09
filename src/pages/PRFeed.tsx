@@ -1,4 +1,5 @@
 import { liftKey } from '../lib/liftNames'
+import { toDisplayWeight, getWeightUnit } from '../lib/units'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { EmptyState } from '../components/ui/EmptyState'
@@ -86,7 +87,7 @@ function BestLiftRanking({ prs }: { prs: PrHistory[] }) {
             <p style={MONO_LABEL}>{liftLabel(r.lift)}</p>
             <p className="font-mono" style={{ ...BIG_NUM, fontSize: 44 }}>{r.est1rm.toFixed(0)}</p>
             <p className="font-mono" style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase' }}>
-              {formatDate(r.date)}{r.delta ? ` / +${r.delta} lb` : tier ? ` / ${tier.label}` : ''}
+              {formatDate(r.date)}{r.delta ? ` / +${toDisplayWeight(r.delta)} ${getWeightUnit()}` : tier ? ` / ${tier.label}` : ''}
             </p>
           </div>
         )
@@ -259,7 +260,7 @@ export function PRFeedContent() {
                   <p className="font-mono" style={{ ...BIG_NUM, fontSize: 44, minWidth: 84 }}>{pr.est_1rm.toFixed(0)}</p>
                   <div className="flex-1 min-w-0">
                     <p style={{ fontWeight: 700, fontSize: 15 }}>{liftLabel(pr.lift)}</p>
-                    <p className="font-mono" style={{ fontSize: 11, fontWeight: 500, opacity: 0.85 }}>{formatDate(pr.date)}{gain ? ` / +${gain} lb` : ' / lb'}</p>
+                    <p className="font-mono" style={{ fontSize: 11, fontWeight: 500, opacity: 0.85 }}>{formatDate(pr.date)}{gain ? ` / +${toDisplayWeight(gain)} ${getWeightUnit()}` : ` / ${getWeightUnit()}`}</p>
                   </div>
                   {isBest && (
                     <span className="font-mono" style={{ display: 'inline-flex', alignItems: 'center', height: 26, padding: '0 10px', borderRadius: 13, background: 'var(--color-ink)', color: 'var(--color-paper)', fontSize: 12, fontWeight: 700 }}>

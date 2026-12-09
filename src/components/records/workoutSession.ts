@@ -1,4 +1,5 @@
 import { getPref, setPref } from '../../lib/prefs'
+import { fromDisplayWeight, toDisplayWeight } from '../../lib/units'
 
 // ── Workout Templates ─────────────────────────────────────────────
 
@@ -19,7 +20,21 @@ export function getTemplates(): WorkoutTemplate[] {
 function saveTemplates(ts: WorkoutTemplate[]) {
   setPref('workoutTemplates', ts)
 }
-export function addTemplate(name: string, exercises: Omit<SessionEntry, 'uid'>[]): WorkoutTemplate {
+// Entries on screen hold weights in the user's unit; templates and the repeat-last-workout copy are stored in lb
+// so a later unit switch does not rescale them.
+const convertStr = (s: string, f: (n: number) => number): string => {
+  const n = parseFloat(s)
+  return s && Number.isFinite(n) ? String(f(n)) : s
+}
+export function entryToLb<T extends { weight: string; bodyweight: string }>(e: T): T {
+  return { ...e, weight: convertStr(e.weight, n => fromDisplayWeight(n)), bodyweight: convertStr(e.bodyweight, n => fromDisplayWeight(n)) }
+}
+export function entryFromLb<T extends { weight: string; bodyweight: string }>(e: T): T {
+  return { ...e, weight: convertStr(e.weight, n => toDisplayWeight(n)), bodyweight: convertStr(e.bodyweight, n => toDisplayWeight(n)) }
+}
+
+export function addTemplate(name: string, exercisesOnScreen: Omit<SessionEntry, 'uid'>[]): WorkoutTemplate {
+  const exercises = exercisesOnScreen.map(entryToLb)
   const t: WorkoutTemplate = { id: crypto.randomUUID(), name, exercises, createdAt: new Date().toISOString() }
   saveTemplates([t, ...getTemplates()])
   return t

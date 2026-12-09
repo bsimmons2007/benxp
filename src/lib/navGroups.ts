@@ -1,4 +1,5 @@
 import { getPref, setPref } from './prefs'
+import { toDisplayWeight, getWeightUnit } from './units'
 import type { AppStats } from './xp'
 import {
   TrophyIcon,
@@ -40,7 +41,7 @@ export const HUB_GROUPS: Record<GroupId, HubGroup> = {
   train: {
     id: 'train', label: 'Train', blurb: 'Lift, run, move',
     items: [
-      { to: '/lifting',  label: 'Lifting',  Icon: DumbbellIcon, sub: 'Sets, PRs & body map', value: s => fmt(s.benchPR, 'lb bench') },
+      { to: '/lifting',  label: 'Lifting',  Icon: DumbbellIcon, sub: 'Sets, PRs & body map', value: s => fmt(s.benchPR == null ? s.benchPR : toDisplayWeight(s.benchPR), getWeightUnit() + ' bench') },
       { to: '/cardio',   label: 'Cardio',   Icon: RunIcon,      sub: 'Run, bike, swim, walk', value: s => fmt(Math.round(s.cardioMiles), 'mi') },
       { to: '/skate',    label: 'Skate',    Icon: SkateIcon,    sub: 'Miles skated',          value: s => fmt(Math.round(s.totalMiles), 'mi') },
       { to: '/strength', label: 'Strength', Icon: TargetIcon,   sub: 'Strength score & trends' },
@@ -53,7 +54,7 @@ export const HUB_GROUPS: Record<GroupId, HubGroup> = {
       { to: '/nutrition',    label: 'Nutrition',    Icon: UtensilsIcon, sub: 'Meals & macros' },
       { to: '/water',        label: 'Water',        Icon: DropletIcon,  sub: 'Daily hydration',      value: s => fmt(s.waterOzToday, 'oz today') },
       { to: '/mood',         label: 'Mood',         Icon: BrainIcon,    sub: 'How you feel',         value: s => fmt(s.moodAvg30, '/10 avg') },
-      { to: '/measurements', label: 'Measurements', Icon: RulerIcon,    sub: 'Body composition',     value: s => fmt(s.latestWeight, 'lb') },
+      { to: '/measurements', label: 'Measurements', Icon: RulerIcon,    sub: 'Body composition',     value: s => fmt(s.latestWeight == null ? s.latestWeight : toDisplayWeight(s.latestWeight), getWeightUnit()) },
       { to: '/play',         label: 'Play',         Icon: GridIcon,     sub: 'Sports, games & hobbies' },
     ],
   },

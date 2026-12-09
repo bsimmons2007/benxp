@@ -5,6 +5,7 @@ import { CURRENT_VERSION } from '../../lib/changelog'
 import { ChevronRightIcon } from '../ui/Icon'
 import { LedgerCard, Row, MONO_LABEL } from './ledgerParts'
 import { DailyRingCard } from './DailyRingCard'
+import { UnitsCard } from './UnitsCard'
 import { InstallSheet, isStandalone } from './InstallSheet'
 
 const ACTION: CSSProperties = { ...MONO_LABEL, fontSize: 13, color: 'var(--text-primary)', letterSpacing: '0.02em', textTransform: 'none', fontWeight: 700 }
@@ -77,6 +78,7 @@ export function AdvancedCard({ onNotice }: { onNotice: (m: string) => void }) {
         />
       </LedgerCard>
       {ringOpen && <DailyRingCard />}
+      <UnitsCard />
       <LedgerCard>
         <Row last label="Version" sub={CURRENT_VERSION} />
       </LedgerCard>

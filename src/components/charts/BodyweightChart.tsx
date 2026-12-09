@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { parseWeightInput, toDisplayWeight, weightLabel } from '../../lib/units'
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine, CartesianGrid } from 'recharts'
 import { supabase } from '../../lib/supabase'
 import { CHART_TOOLTIP_STYLE, CHART_AXIS_TICK_COLOR, formatDate, formatDateTooltip, localDateStr } from '../../lib/utils'
@@ -39,7 +40,7 @@ export function BodyweightChart() {
   const [goalInput, setGoalInput]     = useState('')
 
   function saveGoal() {
-    const v = parseFloat(goalInput)
+    const v = parseWeightInput(goalInput)
     if (!isNaN(v) && v > 0) {
       localStorage.setItem(BW_GOAL_KEY, String(v))
       setGoal(v)
@@ -71,13 +72,14 @@ export function BodyweightChart() {
         setData(
           Object.entries(byDate)
             .sort(([a], [b]) => a.localeCompare(b))
-            .map(([date, bodyweight]) => ({ date, bodyweight }))
+            .map(([date, bodyweight]) => ({ date, bodyweight: toDisplayWeight(bodyweight) }))
         )
       })
   }, [])
 
   const latest = data.length ? data[data.length - 1].bodyweight : null
-  const diff   = goal && latest ? (latest - goal).toFixed(1) : null
+  const dgoal  = goal != null ? toDisplayWeight(goal) : null
+  const diff   = dgoal && latest ? (latest - dgoal).toFixed(1) : null
 
   if (data.length === 0) return (
     <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>
@@ -94,10 +96,10 @@ export function BodyweightChart() {
         <div>
           {goal ? (
             <div className="flex items-center gap-2">
-              <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>Goal: <span style={{ color: 'var(--accent)', fontWeight: 700 }}>{goal} lbs</span></span>
+              <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>Goal: <span style={{ color: 'var(--accent)', fontWeight: 700 }}>{dgoal} {weightLabel()}</span></span>
               {diff && (
                 <span style={{ fontSize: 11, color: parseFloat(diff) <= 0 ? SUCCESS : 'var(--warning, #f97316)' }}>
-                  ({parseFloat(diff) > 0 ? '+' : ''}{diff} lbs)
+                  ({parseFloat(diff) > 0 ? '+' : ''}{diff} {weightLabel()})
                 </span>
               )}
             </div>
@@ -106,7 +108,7 @@ export function BodyweightChart() {
           )}
         </div>
         <button
-          onClick={() => { setGoalInput(goal ? String(goal) : ''); setEditingGoal(e => !e) }}
+          onClick={() => { setGoalInput(goal ? String(toDisplayWeight(goal)) : ''); setEditingGoal(e => !e) }}
           style={{ fontSize: 11, color: 'var(--accent)', background: 'var(--input-bg)', border: 'none', borderRadius: 6, padding: '3px 10px', cursor: 'pointer' }}
         >
           {editingGoal ? 'Cancel' : goal ? 'Edit Goal' : 'Set Goal'}
@@ -119,7 +121,7 @@ export function BodyweightChart() {
           <input
             type="number"
             step="0.1"
-            placeholder="Target weight (lbs)"
+            placeholder={`Target weight (${weightLabel()})`}
             value={goalInput}
             onChange={e => setGoalInput(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') saveGoal() }}
@@ -163,16 +165,16 @@ export function BodyweightChart() {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             labelFormatter={(label: any) => (typeof label === 'string' ? formatDateTooltip(label) : label)}
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            formatter={(v: any) => [`${v} lbs`, 'Bodyweight']}
+            formatter={(v: any) => [`${v} ${weightLabel()}`, 'Bodyweight']}
             cursor={{ stroke: 'var(--border-subtle)', strokeWidth: 1 }}
           />
-          {goal && (
+          {dgoal && (
             <ReferenceLine
-              y={goal}
+              y={dgoal}
               stroke={SUCCESS}
               strokeDasharray="5 3"
               strokeOpacity={0.7}
-              label={{ value: `Goal ${goal}`, fill: SUCCESS, fontSize: 9, position: 'insideTopRight' }}
+              label={{ value: `Goal ${dgoal}`, fill: SUCCESS, fontSize: 9, position: 'insideTopRight' }}
             />
           )}
           <Area

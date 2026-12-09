@@ -6,12 +6,16 @@ import { formatDate } from '../../lib/utils'
 import { epleyEst1RM } from '../../lib/xp'
 import { assistedLoad, weightedLoad, WEIGHTED_EXERCISES } from './workoutSession'
 import type { LiftingLog } from '../../types'
+import { getWeightUnit, weightInputValue, parseWeightInput } from '../../lib/units'
 
 // ── Edit modal ────────────────────────────────────────────────────
 
 export function EditLiftModal({ row, onClose, onSaved }: { row: LiftingLog; onClose: () => void; onSaved: () => void }) {
-  const [weight, setWeight] = useState(String(row.weight ?? ''))
-  const [assist, setAssist] = useState(String(row.assist_lbs ?? ''))
+  const unit = getWeightUnit()
+  const initWeight = weightInputValue(row.weight)
+  const initAssist = weightInputValue(row.assist_lbs)
+  const [weight, setWeight] = useState(initWeight)
+  const [assist, setAssist] = useState(initAssist)
   const [sets, setSets] = useState(String(row.sets ?? ''))
   const [reps, setReps] = useState(String(row.reps ?? ''))
   const [saving, setSaving] = useState(false)
@@ -19,9 +23,10 @@ export function EditLiftModal({ row, onClose, onSaved }: { row: LiftingLog; onCl
   async function save() {
     setSaving(true)
     const isAssisted = row.assist_lbs != null
-    const newWeight = isAssisted ? null : (weight ? parseFloat(weight) : null)
+    // untouched fields keep their exact stored lb value (kg display is rounded)
+    const newWeight = isAssisted ? null : (weight === initWeight ? row.weight : (weight ? parseWeightInput(weight) : null))
     const newReps   = reps   ? parseInt(reps)     : null
-    const newAssist = isAssisted ? (parseFloat(assist) || 0) : null
+    const newAssist = isAssisted ? (assist === initAssist ? Number(row.assist_lbs) || 0 : (parseWeightInput(assist) || 0)) : null
     // Recompute est_1rm so PR comparisons stay accurate after an edit
     const isWeightedBW = WEIGHTED_EXERCISES.has(row.lift) && !!row.bodyweight
     const newEst1rm = isAssisted
@@ -60,13 +65,13 @@ export function EditLiftModal({ row, onClose, onSaved }: { row: LiftingLog; onCl
       <div className="flex flex-col gap-4">
         {row.assist_lbs != null && (
           <div className="flex flex-col gap-1">
-            <label className="section-label">Assistance (lbs)</label>
+            <label className="section-label">Assistance ({unit})</label>
             <input type="number" step="2.5" value={assist} onChange={e => setAssist(e.target.value)} className="px-3 py-2.5 rounded-xl outline-none w-full text-sm" style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text-primary)' }} />
           </div>
         )}
         {row.weight !== null && (
           <div className="flex flex-col gap-1">
-            <label className="section-label">Weight (lbs)</label>
+            <label className="section-label">Weight ({unit})</label>
             <input type="number" step="2.5" value={weight} onChange={e => setWeight(e.target.value)} className="px-3 py-2.5 rounded-xl outline-none w-full text-sm" style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text-primary)' }} />
           </div>
         )}

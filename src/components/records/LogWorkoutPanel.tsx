@@ -12,8 +12,9 @@ import type { PrHistory } from '../../types'
 import { useStore } from '../../store/useStore'
 import { ExerciseRow } from './ExerciseRow'
 import type { ExerciseMeta } from './ExercisePicker'
+import { parseWeightInput } from '../../lib/units'
 import { FirstWorkoutGuide } from './FirstWorkoutGuide'
-import { TIMED_EXERCISES, ASSISTED_EXERCISES, WEIGHTED_EXERCISES, assistedLoad, weightedLoad, FIELD_STYLE, parseDuration, newEntry, expandSetLog, seedStarterTemplates, getTemplates, addTemplate, deleteTemplate } from './workoutSession'
+import { TIMED_EXERCISES, ASSISTED_EXERCISES, WEIGHTED_EXERCISES, assistedLoad, weightedLoad, FIELD_STYLE, parseDuration, newEntry, expandSetLog, entryToLb, entryFromLb, seedStarterTemplates, getTemplates, addTemplate, deleteTemplate } from './workoutSession'
 import type { SessionEntry, WorkoutTemplate } from './workoutSession'
 
 const DRAFT_KEY = 'youxp-workout-draft'
@@ -87,11 +88,12 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
       if (!e.liftName || !log?.length || ASSISTED_EXERCISES.has(e.liftName) || WEIGHTED_EXERCISES.has(e.liftName)) continue
       const st = log[log.length - 1]
       const w = parseFloat(st.weight) || 0
+      const wLb = parseWeightInput(st.weight) || 0
       const r = parseInt(st.reps) || 0
       if (!w || !r) return null
-      const est = epleyEst1RM(w, r)
+      const est = epleyEst1RM(wLb, r)
       const prior = Math.max(prs?.[e.liftName]?.est_1rm ?? 0, ...log.slice(0, -1).map(x => {
-        const pw = parseFloat(x.weight) || 0, pr = parseInt(x.reps) || 0
+        const pw = parseWeightInput(x.weight) || 0, pr = parseInt(x.reps) || 0
         return pw && pr ? epleyEst1RM(pw, pr) : 0
       }))
       return { w, r, isPR: prs ? est > prior : false }
@@ -130,7 +132,7 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
 
   async function handleSubmit(ev: React.FormEvent) {
     ev.preventDefault()
-    const valid = expandSetLog(entries.filter(e => e.liftName.trim()))
+    const valid = expandSetLog(entries.filter(e => e.liftName.trim())).map(entryToLb)
     if (!valid.length) return
     setSubmitting(true)
 
@@ -340,7 +342,7 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
         {!open && lastWorkout && (
           <button
             onClick={() => {
-              setEntries(lastWorkout.map(e => ({ ...e, uid: crypto.randomUUID() })))
+              setEntries(lastWorkout.map(e => ({ ...entryFromLb(e), uid: crypto.randomUUID() })))
               setOpen(true)
               setTmplOpen(false)
             }}
@@ -398,7 +400,7 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
               </div>
               <button
                 onClick={() => {
-                  setEntries(t.exercises.map(e => ({ ...e, uid: crypto.randomUUID() })))
+                  setEntries(t.exercises.map(e => ({ ...entryFromLb(e), uid: crypto.randomUUID() })))
                   setOpen(true)
                   setTmplOpen(false)
                 }}

@@ -1,4 +1,5 @@
 ﻿import { useEffect, useMemo, useState } from 'react'
+import { fmtWeight } from '../lib/units'
 import { Card } from '../components/ui/Card'
 import { ProgressBar } from '../components/ui/ProgressBar'
 import { ChevronLeftIcon, ChevronRightIcon, CheckIcon } from '../components/ui/Icon'
@@ -306,7 +307,7 @@ function WeeklyPhone() {
                   )}
                   {data.bestLift && (
                     <p style={{ color: 'var(--text-muted)', fontSize: 11 }}>
-                      Best: {data.bestLift.lift} {data.bestLift.weight}lbs ×{data.bestLift.reps}
+                      Best: {data.bestLift.lift} {fmtWeight(data.bestLift.weight)} ×{data.bestLift.reps}
                     </p>
                   )}
                 </Card>

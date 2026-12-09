@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { toDisplayWeight, weightLabel } from '../../lib/units'
 import { animate } from '../../lib/motion'
 import { Link } from 'react-router-dom'
 import { useCountUp } from '../../hooks/useCountUp'
@@ -160,8 +161,8 @@ export function StatWidget({ label, value, unit, trendDir, delta, to, color, edi
       {delta != null && (
         <p style={{ fontSize: 11, color: delta > 0 ? 'var(--green)' : 'var(--red)', marginTop: 4, display: 'inline-flex', alignItems: 'center', gap: 2 }}>
           {delta > 0
-            ? <><ArrowUpIcon size={10} color="var(--green)" /> {delta} lbs</>
-            : <><ArrowDownIcon size={10} color="var(--red)" /> {Math.abs(delta)} lbs</>}
+            ? <><ArrowUpIcon size={10} color="var(--green)" /> {toDisplayWeight(delta)} {weightLabel()}</>
+            : <><ArrowDownIcon size={10} color="var(--red)" /> {toDisplayWeight(Math.abs(delta))} {weightLabel()}</>}
         </p>
       )}
     </div>
@@ -195,10 +196,10 @@ export function StatWidget({ label, value, unit, trendDir, delta, to, color, edi
 export function makeCardProps(id: StatId, stats: AppStats, trends: TrendResult, strengthSQ: number | null) {
   const yr = new Date().getFullYear()
   switch (id) {
-    case 'bench':        return { label: 'Bench PR',       value: stats.benchPR    ? stats.benchPR.toFixed(1)    : '—', unit: 'lbs',  trendDir: trends.dirs['bench']    as TrendDir, delta: trends.prDeltas.bench,    to: '/records',      color: CAT_COLORS.lifting  }
-    case 'squat':        return { label: 'Squat PR',       value: stats.squatPR    ? stats.squatPR.toFixed(1)    : '—', unit: 'lbs',  trendDir: trends.dirs['squat']    as TrendDir, delta: trends.prDeltas.squat,    to: '/records',      color: CAT_COLORS.lifting  }
-    case 'deadlift':     return { label: 'Deadlift PR',    value: stats.deadliftPR ? stats.deadliftPR.toFixed(1) : '—', unit: 'lbs',  trendDir: trends.dirs['deadlift'] as TrendDir, delta: trends.prDeltas.deadlift, to: '/records',      color: CAT_COLORS.lifting  }
-    case 'ohp':          return { label: 'OHP PR',         value: stats.ohpPR      ? stats.ohpPR.toFixed(1)      : '—', unit: 'lbs',  to: '/records',      color: CAT_COLORS.lifting  }
+    case 'bench':        return { label: 'Bench PR',       value: stats.benchPR    ? toDisplayWeight(stats.benchPR).toFixed(1)    : '—', unit: weightLabel(),  trendDir: trends.dirs['bench']    as TrendDir, delta: trends.prDeltas.bench,    to: '/records',      color: CAT_COLORS.lifting  }
+    case 'squat':        return { label: 'Squat PR',       value: stats.squatPR    ? toDisplayWeight(stats.squatPR).toFixed(1)    : '—', unit: weightLabel(),  trendDir: trends.dirs['squat']    as TrendDir, delta: trends.prDeltas.squat,    to: '/records',      color: CAT_COLORS.lifting  }
+    case 'deadlift':     return { label: 'Deadlift PR',    value: stats.deadliftPR ? toDisplayWeight(stats.deadliftPR).toFixed(1) : '—', unit: weightLabel(),  trendDir: trends.dirs['deadlift'] as TrendDir, delta: trends.prDeltas.deadlift, to: '/records',      color: CAT_COLORS.lifting  }
+    case 'ohp':          return { label: 'OHP PR',         value: stats.ohpPR      ? toDisplayWeight(stats.ohpPR).toFixed(1)      : '—', unit: weightLabel(),  to: '/records',      color: CAT_COLORS.lifting  }
     case 'strength':     return { label: 'Strength Score', value: strengthSQ !== null ? String(strengthSQ) : '—', unit: '/100', to: '/strength',     color: CAT_COLORS.lifting  }
     case 'total_sets':   return { label: 'Sets Logged',    value: stats.totalSets,  to: '/lifting',      color: CAT_COLORS.lifting  }
     case 'cardio_miles': return { label: 'Cardio Miles',   value: stats.cardioMiles.toFixed(1), unit: 'mi', to: '/cardio',       color: CAT_COLORS.cardio   }
@@ -208,7 +209,7 @@ export function makeCardProps(id: StatId, stats: AppStats, trends: TrendResult, 
     case 'sleep_avg':    return { label: 'Sleep Avg (7d)', value: stats.sleepAvg7 != null ? stats.sleepAvg7.toFixed(1) : '—', unit: 'hrs', to: '/sleep',       color: CAT_COLORS.sleep    }
     case 'mood_avg':     return { label: 'Mood Avg (30d)', value: stats.moodAvg30 != null ? stats.moodAvg30.toFixed(1) : '—', unit: '/10', to: '/mood',        color: CAT_COLORS.mood     }
     case 'water_today':  return { label: 'Water Today',    value: stats.waterOzToday, unit: 'oz', to: '/water',        color: CAT_COLORS.wellness }
-    case 'weight':       return { label: 'Bodyweight',     value: stats.latestWeight  != null ? stats.latestWeight.toFixed(1)  : '—', unit: 'lbs', to: '/measurements', color: CAT_COLORS.wellness }
+    case 'weight':       return { label: 'Bodyweight',     value: stats.latestWeight  != null ? toDisplayWeight(stats.latestWeight).toFixed(1)  : '—', unit: weightLabel(), to: '/measurements', color: CAT_COLORS.wellness }
     case 'body_fat':     return { label: 'Body Fat',       value: stats.latestBodyFat != null ? stats.latestBodyFat.toFixed(1) : '—', unit: '%',   to: '/measurements', color: CAT_COLORS.wellness }
     case 'books':        return { label: `Books ${yr}`,    value: stats.booksThisYear, trendDir: trends.dirs['books'] as TrendDir, to: '/books',  color: CAT_COLORS.books    }
     case 'basketball':   return { label: 'Basketball',     value: stats.basketballGames, unit: 'games', to: '/basketball',   color: CAT_COLORS.sports   }

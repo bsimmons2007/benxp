@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { fmtWeight } from '../lib/units'
 import { useStore } from '../store/useStore'
 import { CalendarIcon, TrophyIcon, BookIcon, GamepadIcon, type IconComponent } from './ui/Icon'
 
@@ -23,7 +24,7 @@ export function OnThisDayCard() {
       const targetDate = `${now.getFullYear() - yearsAgo}-${mmdd}`
 
       const pr = rawRows.prRows.find(p => p.date === targetDate)
-      if (pr) { found.push({ yearsAgo, text: `${pr.lift} PR: ${Math.round(pr.est_1rm)} lbs`, Icon: TrophyIcon }); continue }
+      if (pr) { found.push({ yearsAgo, text: `${pr.lift} PR: ${fmtWeight(pr.est_1rm, undefined, 0)}`, Icon: TrophyIcon }); continue }
 
       const book = rawRows.bookRows.find(b => b.date_finished === targetDate)
       if (book) { found.push({ yearsAgo, text: `Finished "${book.title}"`, Icon: BookIcon }); continue }

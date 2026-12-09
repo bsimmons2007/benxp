@@ -1,4 +1,5 @@
 ﻿import { useEffect, useState } from 'react'
+import { parseWeightInput, toDisplayWeight, fmtWeight, getWeightUnit, weightLabel } from '../lib/units'
 import { useForm } from 'react-hook-form'
 import { TopBar } from '../components/layout/TopBar'
 import { DesktopLogHeader, LogColumns } from '../components/logs/desktopLog'
@@ -183,7 +184,7 @@ export function Measurements() {
     if (!user) { setSaving(false); return }
 
     const payload: Record<string, unknown> = { user_id: user.id, date: form.date }
-    for (const k of filled) payload[k] = parseFloat(form[k])
+    for (const k of filled) payload[k] = k === 'weight_lbs' ? parseWeightInput(form[k]) : parseFloat(form[k])
     if (form.notes.trim()) payload['notes'] = form.notes.trim()
 
     // One entry per day — update if date already exists, insert otherwise
@@ -237,13 +238,13 @@ export function Measurements() {
   const chartData = [...rows]
     .reverse()
     .filter(r => r[activeChart] != null)
-    .map(r => ({ date: r.date, v: r[activeChart] as number }))
+    .map(r => ({ date: r.date, v: activeChart === 'weight_lbs' ? toDisplayWeight(r[activeChart] as number) : r[activeChart] as number }))
 
   const latest = rows[0]
   const prev   = rows[1]
 
   const CHART_OPTIONS: Array<{ key: keyof Measurement; label: string; unit: string }> = [
-    { key: 'weight_lbs',   label: 'Weight',    unit: 'lbs' },
+    { key: 'weight_lbs',   label: 'Weight',    unit: weightLabel() },
     { key: 'waist_in',     label: 'Waist',     unit: 'in'  },
     { key: 'chest_in',     label: 'Chest',     unit: 'in'  },
     { key: 'bicep_l_in',   label: 'Bicep',     unit: 'in'  },
@@ -257,9 +258,9 @@ export function Measurements() {
 
         <DesktopLogHeader
           title="Measurements"
-          sub={latest?.weight_lbs != null ? `Weight ${latest.weight_lbs.toFixed(0)} lb` : undefined}
+          sub={latest?.weight_lbs != null ? `Weight ${fmtWeight(latest.weight_lbs, undefined, 0)}` : undefined}
           stats={[
-            { label: 'Weight', value: latest?.weight_lbs != null ? latest.weight_lbs.toFixed(0) : '—', unit: latest?.weight_lbs != null ? 'lb' : undefined },
+            { label: 'Weight', value: latest?.weight_lbs != null ? toDisplayWeight(latest.weight_lbs).toFixed(0) : '—', unit: latest?.weight_lbs != null ? getWeightUnit() : undefined },
             { label: 'Body fat', value: latest?.body_fat_pct != null ? latest.body_fat_pct.toFixed(0) : '—', unit: latest?.body_fat_pct != null ? '%' : undefined },
             { label: 'Waist', value: latest?.waist_in != null ? latest.waist_in.toFixed(0) : '—', unit: latest?.waist_in != null ? 'in' : undefined },
             { label: 'Chest', value: latest?.chest_in != null ? latest.chest_in.toFixed(0) : '—', unit: latest?.chest_in != null ? 'in' : undefined },
@@ -291,7 +292,7 @@ export function Measurements() {
                   <div className="grid grid-cols-2 gap-2">
                     {group.fields.map(f => (
                       <div key={f.key}>
-                        <p style={{ color: 'var(--text-muted)', fontSize: 11, marginBottom: 3 }}>{f.label} <span style={{ color: 'var(--text-tertiary)' }}>({f.unit})</span></p>
+                        <p style={{ color: 'var(--text-muted)', fontSize: 11, marginBottom: 3 }}>{f.label} <span style={{ color: 'var(--text-tertiary)' }}>({f.key === 'weight_lbs' ? weightLabel() : f.unit})</span></p>
                         <Input
                           type="number"
                           step="0.1"
@@ -339,13 +340,13 @@ export function Measurements() {
             <LedgerCard style={{ marginBottom: 12 }}>
               {latest.weight_lbs != null && (
                 <div className="flex items-start justify-between gap-3" style={{ marginBottom: 14 }}>
-                  <BigStat label="Weight" value={latest.weight_lbs.toFixed(1)} unit="lb" size={38} />
+                  <BigStat label="Weight" value={toDisplayWeight(latest.weight_lbs).toFixed(1)} unit={getWeightUnit()} size={38} />
                   {prev?.weight_lbs != null && (
                     <Pill
                       bg={latest.weight_lbs <= prev.weight_lbs ? 'var(--green)' : 'var(--accent)'}
                       fg={latest.weight_lbs <= prev.weight_lbs ? 'var(--surface-0)' : 'var(--color-ink)'}
                     >
-                      {latest.weight_lbs - prev.weight_lbs > 0 ? '+' : ''}{(latest.weight_lbs - prev.weight_lbs).toFixed(1)} since last
+                      {latest.weight_lbs - prev.weight_lbs > 0 ? '+' : ''}{(toDisplayWeight(latest.weight_lbs) - toDisplayWeight(prev.weight_lbs)).toFixed(1)} since last
                     </Pill>
                   )}
                 </div>
@@ -396,7 +397,7 @@ export function Measurements() {
                     { key: 'bicep_l_in' as const, label: 'Bicep', unit: '"' },
                     { key: 'thigh_l_in' as const, label: 'Thigh', unit: '"' },
                   ].filter(f => row[f.key] != null).map(f => `${f.label} ${(row[f.key] as number).toFixed(1)}${f.unit}`).join(' · ') || row.notes || undefined}
-                  right={row.weight_lbs != null ? `${row.weight_lbs.toFixed(1)} lb` : i === 0 ? 'Latest' : undefined}
+                  right={row.weight_lbs != null ? fmtWeight(row.weight_lbs) : i === 0 ? 'Latest' : undefined}
                 />
               ))}
             </LedgerList>
