@@ -79,9 +79,9 @@ export function DailyRing() {
     const id = data.id as string
     setToast({
       id: Date.now(), msg, kind,
-      undo: async () => { await supabase.from(table).delete().eq('id', id); await refreshXP(); refreshActivity() },
+      undo: async () => { await supabase.from(table).delete().eq('id', id); await refreshXP([table]); refreshActivity() },
     })
-    await refreshXP(); refreshActivity()
+    await refreshXP([table]); refreshActivity()
   }
 
   const logSleep = (h: number) => insert('sleep_log', { hours_slept: h },

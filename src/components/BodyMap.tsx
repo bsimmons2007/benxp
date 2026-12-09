@@ -24,6 +24,11 @@ const TIER_COLORS: Record<string, string> = {
   diamond: '#3f84e0', elite: '#8b55dc', champion: '#e5443f', god: '#1c1b19',
 }
 
+const TIER_ORDER = Object.keys(TIER_COLORS)
+// Non-color cue: denser diagonal hatching for higher tiers (bronze sparse ... god crosshatched).
+function hatchSpacing(familyIndex: number): number { return Math.max(3, 14 - familyIndex * 1.5) }
+function hatchInk(family: string): string { return family === 'god' ? 'var(--card-bg)' : 'var(--text-primary)' }
+
 export function tierFamily(rankId: string): string {
   return rankId.replace(/[0-9]+$/, '')
 }
@@ -86,10 +91,29 @@ function Body({ shapes, label, scores, sel, hov, mode, imb, onSel, onHov }: Body
         </g>
       )
     })
+  const pid = `hatch-${label.toLowerCase()}`
   return (
     <div style={{ flex: 1, minWidth: 0 }}>
       <svg viewBox="12 40 176 382" overflow="visible" style={{ width: '100%', display: 'block', userSelect: 'none' }} role="group" aria-label={label}>
+        <defs>
+          {TIER_ORDER.map((fam, i) => {
+            const sp = hatchSpacing(i)
+            return (
+              <pattern key={fam} id={`${pid}-${fam}`} width={sp} height={sp} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <line x1="0" y1="0" x2="0" y2={sp} stroke={hatchInk(fam)} strokeWidth={1} opacity={0.4} />
+                {fam === 'god' && <line x1="0" y1="0" x2={sp} y2="0" stroke={hatchInk(fam)} strokeWidth={1} opacity={0.4} />}
+              </pattern>
+            )
+          })}
+        </defs>
         {keys.map(k => draw(k, null))}
+        {mode === 'rank' && keys.flatMap(k => {
+          const r = scores.find(x => x.muscleKey === k)
+          if (!r || r.rank.tier === 0) return []
+          const fam = tierFamily(r.rank.id)
+          if (!TIER_COLORS[fam]) return []
+          return shapes[k].map((d, i) => <path key={`h-${k}-${i}`} d={d} fill={`url(#${pid}-${fam})`} stroke="none" style={{ pointerEvents: 'none' }} />)
+        })}
         {imb && keys.filter(k => imb.has(k)).map(k => draw(k, 'imb'))}
         {sel && shapes[sel] && draw(sel, 'sel')}
       </svg>
@@ -118,7 +142,12 @@ export function MapLegend({ mode }: { mode: MapMode }) {
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 10px', justifyContent: 'center', marginTop: 8 }}>
       {items.map(([l, c]) => (
         <span key={l} className="font-mono" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 10, color: 'var(--text-tertiary)' }}>
-          <span style={{ width: 9, height: 9, borderRadius: 3, background: c, display: 'inline-block' }} />{l}
+          <span style={{
+            width: 11, height: 11, borderRadius: 3, background: c, display: 'inline-block',
+            ...(mode === 'rank' && TIER_ORDER.indexOf(l.toLowerCase()) >= 0 ? {
+              backgroundImage: `repeating-linear-gradient(45deg, transparent 0 ${hatchSpacing(TIER_ORDER.indexOf(l.toLowerCase())) - 1}px, ${l === 'God' ? 'var(--card-bg)' : 'color-mix(in srgb, var(--text-primary) 45%, transparent)'} ${hatchSpacing(TIER_ORDER.indexOf(l.toLowerCase())) - 1}px ${hatchSpacing(TIER_ORDER.indexOf(l.toLowerCase()))}px)`,
+            } : {}),
+          }} />{l}
         </span>
       ))}
     </div>

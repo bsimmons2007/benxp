@@ -227,10 +227,10 @@ function InlineForm({ act, onSaved }: { act: QuickActivity; onSaved: (msg: strin
   function finish(msg: string, table: string, id: string, isPR: boolean, keepOpen = false) {
     const undo = async () => {
       await supabase.from(table).delete().eq('id', id)
-      await refreshXP(); refreshActivity()
+      await refreshXP([table]); refreshActivity()
     }
     if (isPR) playPR(); else playXPGain()
-    refreshXP().then(() => refreshActivity())
+    refreshXP([table]).then(() => refreshActivity())
     onSaved(msg, undo, isPR, keepOpen)
   }
 

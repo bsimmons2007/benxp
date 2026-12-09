@@ -454,39 +454,48 @@ export function getCachedXPTimestamp(userId: string): number | null {
 /** Fetch XP, stats, and raw activity rows in one parallel batch.
  *  Raw rows are shared with useStreak and useAchievements to eliminate ~35 duplicate queries per session.
  */
-export async function fetchXPAndStats(supabase: SupabaseClient, userId: string): Promise<{ totalXP: number; seasonXP: number; stats: AppStats; rawRows: RawActivityData }> {
+export interface PartialRefresh { prev: RawActivityData; tables: string[] }
+
+export async function fetchXPAndStats(supabase: SupabaseClient, userId: string, partial?: PartialRefresh): Promise<{ totalXP: number; seasonXP: number; stats: AppStats; rawRows: RawActivityData }> {
   // Server-side XP aggregates (Phase 4a). Runs in parallel with the row fetches.
   // If the RPC is missing (migration not yet run) rpc.error is set and we fall
   // back to computing XP from rawRows below — same numbers, more bytes.
   const localJan1 = `${new Date().getFullYear()}-01-01`
   // phase18 adds jan1_in; before it runs the extra arg errors and the row-based fallback below takes over
+  // Partial refresh: tables not named in `partial.tables` reuse the rows from the last full fetch.
+  // Everything downstream (aggregates, stats, ring) runs on the merged rows exactly as for a full fetch.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const pick = (table: string, key: keyof RawActivityData, load: () => Promise<{ data: any[] | null; error: unknown }>) =>
+    partial && !partial.tables.includes(table)
+      ? Promise.resolve({ data: partial.prev[key] as unknown[] | null, error: null })
+      : load()
   const aggPromise = supabase.rpc('get_xp_aggregates', { uid: userId, jan1_in: localJan1 })
 
   const [lifting, skate, prs, books, games, challenges, sleepLogs, cardio, goals, moodLogs, measurements, waterLog, basketball, pickleball, golf, discGolf, hiking, tableTennis, chess, volleyball, spikeball, pool, mealLog] = await Promise.all([
-    fetchAll(() => supabase.from('lifting_log').select('date, lift, est_1rm, weight, sets, reps').eq('user_id', userId)),
-    fetchAll(() => supabase.from('skate_sessions').select('miles, date').eq('user_id', userId)),
-    fetchAll(() => supabase.from('pr_history').select('lift, est_1rm, date').eq('user_id', userId)),
-    fetchAll(() => supabase.from('books').select('date_finished, title').eq('user_id', userId).not('date_finished', 'is', null)),
-    fetchAll(() => supabase.from('fortnite_games').select('win, kills, mode, date, accuracy').eq('user_id', userId)),
-    fetchAll(() => supabase.from('challenges').select('status, xp_reward').eq('user_id', userId)),
-    fetchAll(() => supabase.from('sleep_log').select('hours_slept, date').eq('user_id', userId).eq('is_nap', false)),
-    fetchAll(() => supabase.from('cardio_sessions').select('distance_miles, activity, date').eq('user_id', userId)),
+    pick('lifting_log', 'liftingRows', () => fetchAll(() => supabase.from('lifting_log').select('date, lift, est_1rm, weight, sets, reps').eq('user_id', userId))),
+    pick('skate_sessions', 'skateRows', () => fetchAll(() => supabase.from('skate_sessions').select('miles, date').eq('user_id', userId))),
+    pick('pr_history', 'prRows', () => fetchAll(() => supabase.from('pr_history').select('lift, est_1rm, date').eq('user_id', userId))),
+    pick('books', 'bookRows', () => fetchAll(() => supabase.from('books').select('date_finished, title').eq('user_id', userId).not('date_finished', 'is', null))),
+    pick('fortnite_games', 'gameRows', () => fetchAll(() => supabase.from('fortnite_games').select('win, kills, mode, date, accuracy').eq('user_id', userId))),
+    pick('challenges', 'challengeRows', () => fetchAll(() => supabase.from('challenges').select('status, xp_reward').eq('user_id', userId))),
+    pick('sleep_log', 'sleepRows', () => fetchAll(() => supabase.from('sleep_log').select('hours_slept, date').eq('user_id', userId).eq('is_nap', false))),
+    pick('cardio_sessions', 'cardioRows', () => fetchAll(() => supabase.from('cardio_sessions').select('distance_miles, activity, date').eq('user_id', userId))),
     fetchAll(() => supabase.from('goals').select('xp_reward').eq('user_id', userId).eq('status', 'completed')),
-    fetchAll(() => supabase.from('mood_log').select('date, mood').eq('user_id', userId)),
+    pick('mood_log', 'moodRows', () => fetchAll(() => supabase.from('mood_log').select('date, mood').eq('user_id', userId))),
     fetchAll(() => supabase.from('body_measurements').select('date, weight_lbs, body_fat_pct').eq('user_id', userId).order('date', { ascending: false })),
-    fetchAll(() => supabase.from('water_log').select('date, oz').eq('user_id', userId)),
-    fetchAll(() => supabase.from('basketball_sessions').select('points, date, fg_made, fg_attempted').eq('user_id', userId)),
-    fetchAll(() => supabase.from('pickleball_games').select('win, date, my_score, opp_score').eq('user_id', userId)),
-    fetchAll(() => supabase.from('golf_rounds').select('score, par, date, holes, course').eq('user_id', userId)),
-    fetchAll(() => supabase.from('disc_golf_rounds').select('score, par, date, holes, course').eq('user_id', userId)),
-    fetchAll(() => supabase.from('hiking_sessions').select('distance_miles, elevation_gain_ft, date, difficulty, trail').eq('user_id', userId)),
-    fetchAll(() => supabase.from('table_tennis_games').select('win, date, my_score, opp_score').eq('user_id', userId)),
-    fetchAll(() => supabase.from('chess_games').select('result, date, rating_after, opening').eq('user_id', userId)),
-    fetchAll(() => supabase.from('volleyball_sessions').select('win, date, format, kills').eq('user_id', userId)),
-    fetchAll(() => supabase.from('spikeball_games').select('win, date').eq('user_id', userId)),
-    fetchAll(() => supabase.from('pool_games').select('win, break_and_run, date, game_type').eq('user_id', userId)),
+    pick('water_log', 'waterRows', () => fetchAll(() => supabase.from('water_log').select('date, oz').eq('user_id', userId))),
+    pick('basketball_sessions', 'bbRows', () => fetchAll(() => supabase.from('basketball_sessions').select('points, date, fg_made, fg_attempted').eq('user_id', userId))),
+    pick('pickleball_games', 'pbRows', () => fetchAll(() => supabase.from('pickleball_games').select('win, date, my_score, opp_score').eq('user_id', userId))),
+    pick('golf_rounds', 'golfRows', () => fetchAll(() => supabase.from('golf_rounds').select('score, par, date, holes, course').eq('user_id', userId))),
+    pick('disc_golf_rounds', 'dgRows', () => fetchAll(() => supabase.from('disc_golf_rounds').select('score, par, date, holes, course').eq('user_id', userId))),
+    pick('hiking_sessions', 'hikeRows', () => fetchAll(() => supabase.from('hiking_sessions').select('distance_miles, elevation_gain_ft, date, difficulty, trail').eq('user_id', userId))),
+    pick('table_tennis_games', 'ttRows', () => fetchAll(() => supabase.from('table_tennis_games').select('win, date, my_score, opp_score').eq('user_id', userId))),
+    pick('chess_games', 'chessRows', () => fetchAll(() => supabase.from('chess_games').select('result, date, rating_after, opening').eq('user_id', userId))),
+    pick('volleyball_sessions', 'vbRows', () => fetchAll(() => supabase.from('volleyball_sessions').select('win, date, format, kills').eq('user_id', userId))),
+    pick('spikeball_games', 'sbRows', () => fetchAll(() => supabase.from('spikeball_games').select('win, date').eq('user_id', userId))),
+    pick('pool_games', 'poolRows', () => fetchAll(() => supabase.from('pool_games').select('win, break_and_run, date, game_type').eq('user_id', userId))),
     // meals table may not exist yet (phase7 migration) — error → empty rows below
-    fetchAll(() => supabase.from('meals').select('date, meal_type, name, calories, protein_g, carbs_g, fat_g').eq('user_id', userId)),
+    pick('meals', 'mealRows', () => fetchAll(() => supabase.from('meals').select('date, meal_type, name, calories, protein_g, carbs_g, fat_g').eq('user_id', userId))),
   ])
 
   // A failed table must not read as "no activity": that would drop XP, burn freeze tokens and cache the wrong total.

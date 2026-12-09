@@ -59,13 +59,20 @@ interface AppState {
   dismissLevelUp:          () => void
   reset:                   () => void
   init:                    () => Promise<void>
-  refreshXP:               () => Promise<void>
+  /** Pass the tables just written to re-read only those; omit for a full refresh. */
+  refreshXP:               (tables?: string[]) => Promise<void>
   refreshActivity:         () => void
   refreshUser:             () => Promise<void>
   addOptimisticActivity:   (entry: ActivityEntry) => void
 }
 
+// Partial refresh bookkeeping. Anything uncertain falls back to a full fetch.
+const FULL_REFRESH_EVERY_MS = 5 * 60 * 1000
+const MAX_PARTIALS_IN_A_ROW = 5
 let refreshQueued = false
+let queuedTables: Set<string> | 'full' = new Set()
+let lastFullAt = 0
+let partialsInARow = 0
 
 export const useStore = create<AppState>((set, get) => ({
   totalXP:        0,
@@ -93,7 +100,7 @@ export const useStore = create<AppState>((set, get) => ({
     set({ levelUpPending: null })
   },
 
-  reset: () => set({
+  reset: () => { lastFullAt = 0; partialsInARow = 0; set({
     totalXP:        0,
     seasonXP:       0,
     level:          1,
@@ -110,7 +117,7 @@ export const useStore = create<AppState>((set, get) => ({
     initialized:    false,
     _initializing:  false,
     _refreshingXP:  false,
-  }),
+  }) },
 
   /** Full cold-start load — called once on boot. */
   init: async () => {
@@ -186,15 +193,25 @@ export const useStore = create<AppState>((set, get) => ({
   },
 
   /** XP + stats refresh — called after logging any activity. */
-  refreshXP: async () => {
+  refreshXP: async (tables?: string[]) => {
     if (!get().initialized) return
     // A refresh already running may have read before this write landed: remember to run once more after it
-    if (get()._refreshingXP) { refreshQueued = true; return }
+    if (get()._refreshingXP) {
+      refreshQueued = true
+      if (!tables || queuedTables === 'full') queuedTables = 'full'
+      else tables.forEach(t => (queuedTables as Set<string>).add(t))
+      return
+    }
     set({ _refreshingXP: true })
     try {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) { set({ _refreshingXP: false }); return }
-      const { totalXP, seasonXP, stats, rawRows } = await fetchXPAndStats(supabase, user.id)
+      const prev = get().rawRows
+      const usePartial = !!tables?.length && !!prev && get().userId === user.id
+        && Date.now() - lastFullAt < FULL_REFRESH_EVERY_MS && partialsInARow < MAX_PARTIALS_IN_A_ROW
+      const { totalXP, seasonXP, stats, rawRows } = await fetchXPAndStats(supabase, user.id, usePartial ? { prev: prev!, tables: tables! } : undefined)
+      if (usePartial) partialsInARow++
+      else { partialsInARow = 0; lastFullAt = Date.now() }
       setCachedXPData(user.id, { totalXP, seasonXP, stats })
       const level    = calculateLevel(totalXP)
       const lastSeen = parseInt(localStorage.getItem(LS_LEVEL_KEY) ?? '1', 10) || 1
@@ -217,7 +234,11 @@ export const useStore = create<AppState>((set, get) => ({
       console.error('[useStore] refreshXP() failed:', err)
       set({ _refreshingXP: false })
     }
-    if (refreshQueued) { refreshQueued = false; void get().refreshXP() }
+    if (refreshQueued) {
+      const q = queuedTables
+      refreshQueued = false; queuedTables = new Set()
+      void get().refreshXP(q === 'full' ? undefined : [...q])
+    }
   },
 
   refreshActivity: () => {
