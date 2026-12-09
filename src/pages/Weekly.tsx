@@ -140,7 +140,7 @@ function WeeklyPhone() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) { setLoading(false); return }
       const [lifting, prs, skate, books, games, sleep] = await Promise.all([
-        supabase.from('lifting_log').select('date, lift, weight, reps, est_1rm').eq('user_id', user.id).gte('date', monday).lte('date', sunday),
+        supabase.from('lifting_log').select('date, lift, weight, reps, est_1rm').eq('user_id', user.id).neq('set_type', 'warmup').gte('date', monday).lte('date', sunday),
         supabase.from('pr_history').select('lift, est_1rm, date').eq('user_id', user.id).gte('date', monday).lte('date', sunday),
         supabase.from('skate_sessions').select('miles, date').eq('user_id', user.id).gte('date', monday).lte('date', sunday),
         supabase.from('books').select('title, date_finished').eq('user_id', user.id).not('date_finished', 'is', null).gte('date_finished', monday).lte('date_finished', sunday),

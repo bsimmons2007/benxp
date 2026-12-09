@@ -8,7 +8,8 @@ import { useModal } from '../../hooks/useModal'
 import { animateLevelUpOverlay } from '../../lib/animations'
 
 export function LevelUpOverlay() {
-  const { levelUpPending, dismissLevelUp } = useStore()
+  const levelUpPending = useStore(s => s.levelUpPending)
+  const dismissLevelUp = useStore(s => s.dismissLevelUp)
   const [dismissing,   setDismissing]   = useState(false)
   const [showConfetti, setShowConfetti] = useState(false)
 

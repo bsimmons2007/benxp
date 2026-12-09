@@ -297,6 +297,7 @@ function qualitySleepDays(rows: { date: string; hours_slept: number | null }[]):
 export function aggregatesFromRawRows(r: RawActivityData, since?: string): XPAggregates {
   const on = (d: string | null | undefined) => !since || (!!d && d >= since)
   const lift  = r.liftingRows.filter(x => on(x.date))
+  const working = lift.filter(x => x.set_type !== 'warmup')
   const skate = r.skateRows.filter(x => on(x.date))
   const pr    = r.prRows.filter(x => on(x.date))
   const book  = r.bookRows.filter(x => x.date_finished && on(x.date_finished))
@@ -319,8 +320,8 @@ export function aggregatesFromRawRows(r: RawActivityData, since?: string): XPAgg
   for (const m of meals) mealsByDate[m.date] = (mealsByDate[m.date] ?? 0) + 1
 
   return {
-    set_count: lift.length,
-    workout_days: new Set(lift.map(x => x.date)).size,
+    set_count: working.length,
+    workout_days: new Set(working.map(x => x.date)).size,
     pr_count: pr.length,
     book_count: book.length,
     skate_miles: skate.reduce((s, x) => s + (x.miles ?? 0), 0),
@@ -400,7 +401,7 @@ export interface AppStats {
 
 /** Raw rows from the 22-table fetch — shared with useStreak, useAchievements, activity feed, and trend computation to eliminate duplicate queries. */
 export interface RawActivityData {
-  liftingRows:   { date: string; lift: string; est_1rm: number | null; weight: number | null; sets: number | null; reps: number | null }[]
+  liftingRows:   { date: string; lift: string; est_1rm: number | null; weight: number | null; sets: number | null; reps: number | null; set_type?: string | null }[]
   prRows:        { lift: string; est_1rm: number; date: string }[]
   skateRows:     { miles: number; date: string }[]
   bookRows:      { date_finished: string | null; title: string }[]
@@ -472,7 +473,7 @@ export async function fetchXPAndStats(supabase: SupabaseClient, userId: string, 
   const aggPromise = supabase.rpc('get_xp_aggregates', { uid: userId, jan1_in: localJan1 })
 
   const [lifting, skate, prs, books, games, challenges, sleepLogs, cardio, goals, moodLogs, measurements, waterLog, basketball, pickleball, golf, discGolf, hiking, tableTennis, chess, volleyball, spikeball, pool, mealLog] = await Promise.all([
-    pick('lifting_log', 'liftingRows', () => fetchAll(() => supabase.from('lifting_log').select('date, lift, est_1rm, weight, sets, reps').eq('user_id', userId))),
+    pick('lifting_log', 'liftingRows', () => fetchAll(() => supabase.from('lifting_log').select('date, lift, est_1rm, weight, sets, reps, set_type').eq('user_id', userId))),
     pick('skate_sessions', 'skateRows', () => fetchAll(() => supabase.from('skate_sessions').select('miles, date').eq('user_id', userId))),
     pick('pr_history', 'prRows', () => fetchAll(() => supabase.from('pr_history').select('lift, est_1rm, date').eq('user_id', userId))),
     pick('books', 'bookRows', () => fetchAll(() => supabase.from('books').select('date_finished, title').eq('user_id', userId).not('date_finished', 'is', null))),

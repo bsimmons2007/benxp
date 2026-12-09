@@ -247,13 +247,28 @@ export function ExerciseRow({
         </div>
         <label className="flex items-center gap-3" style={{ minHeight: 44, cursor: 'pointer' }}>
           <input type="checkbox" checked={!!entry.warmup} onChange={e => onChange({ warmup: e.target.checked })}
-            style={{ position: 'absolute', opacity: 0, width: 24, height: 24, margin: 0 }} aria-label="Warm-up set, never counts as a PR" />
+            style={{ position: 'absolute', opacity: 0, width: 24, height: 24, margin: 0 }} aria-label="Warm-up set, earns no XP and never counts as a PR" />
           <span aria-hidden="true" style={{ width: 24, height: 24, flexShrink: 0, borderRadius: 7, boxSizing: 'border-box', border: '2.5px solid var(--text-primary)', background: entry.warmup ? 'var(--accent)' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             {entry.warmup && <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3.2 3L13 4.5" stroke="var(--card-bg)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>}
           </span>
           <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>Warm-up set</span>
-          <span className="font-mono" style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>no PR</span>
+          <span className="font-mono" style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>no XP</span>
         </label>
+        {!entry.warmup && (
+          <div role="group" aria-label="Set type" className="flex gap-2" style={{ paddingBottom: 4 }}>
+            {([['dropset', 'Drop set'], ['failure', 'To failure']] as const).map(([k, label]) => {
+              const on = entry.setType === k
+              return (
+                <button key={k} type="button" aria-pressed={on} onClick={() => onChange({ setType: on ? undefined : k })}
+                  style={{ minHeight: 36, padding: '0 14px', borderRadius: 18, fontSize: 13, fontWeight: 700, cursor: 'pointer',
+                    background: on ? 'var(--text-primary)' : 'transparent', color: on ? 'var(--surface-0)' : 'var(--text-primary)',
+                    border: '1.5px solid var(--text-primary)' }}>
+                  {label}
+                </button>
+              )
+            })}
+          </div>
+        )}
       </div>
     </div>
   )

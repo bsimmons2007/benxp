@@ -267,7 +267,7 @@ async function weeklyXP(userId: string, tz: string): Promise<number> {
     lift, skate, pr, books, fn, sleep, cardio, mood, water, measurements,
     bb, pb, golf, dg, hike, tt, chess, vb, sb, pool, meals,
   ] = await Promise.all([
-    admin.from('lifting_log').select('date').eq('user_id', userId).gte('date', s),
+    admin.from('lifting_log').select('date').eq('user_id', userId).neq('set_type', 'warmup').gte('date', s),
     admin.from('skate_sessions').select('miles').eq('user_id', userId).gte('date', s),
     admin.from('pr_history').select('id').eq('user_id', userId).gte('date', s),
     admin.from('books').select('id').eq('user_id', userId).gte('date_finished', s),

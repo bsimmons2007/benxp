@@ -124,7 +124,33 @@ describe('level curve', () => {
   })
 })
 
+describe('season rollover', () => {
+  it('Dec 31 belongs to last season and Jan 1 starts the new one', () => {
+    const rows = emptyRawRows()
+    const base = { lift: 'Bench', est_1rm: 100, weight: 95, sets: 1, reps: 5 }
+    rows.liftingRows = [{ date: '2026-12-31', ...base }, { date: '2027-01-01', ...base }, { date: '2027-01-02', ...base }]
+    const season = aggregatesFromRawRows(rows, '2027-01-01')
+    expect(season.set_count).toBe(2)
+    expect(season.workout_days).toBe(2)
+    expect(aggregatesFromRawRows(rows).set_count).toBe(3)
+  })
+})
+
 describe('aggregatesFromRawRows', () => {
+  it('warm-up sets earn no set or workout-day XP', () => {
+    const rows = emptyRawRows()
+    const base = { lift: 'Bench', est_1rm: 100, weight: 95, sets: 1, reps: 5 }
+    rows.liftingRows = [
+      { date: '2026-01-01', ...base, set_type: 'warmup' },
+      { date: '2026-01-01', ...base, set_type: 'working' },
+      { date: '2026-01-02', ...base, set_type: 'warmup' },
+      { date: '2026-01-03', ...base },
+    ]
+    const agg = aggregatesFromRawRows(rows)
+    expect(agg.set_count).toBe(2)
+    expect(agg.workout_days).toBe(2)
+  })
+
   it('caps meals_logged at 4/day and counts nutrition_full_days at >= 3 meals/day', () => {
     const rows = emptyRawRows()
     // Day 1: 5 meals logged -> capped contribution of 4, and counts as a full day (>=3)

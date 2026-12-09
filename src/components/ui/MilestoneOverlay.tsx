@@ -29,6 +29,7 @@ function PlateBar({ perSide }: { perSide: number }) {
 }
 
 export function MilestoneOverlay({ milestone, liftName, onDismiss }: Props) {
+  const isReps = /-ups?/i.test(milestone.desc)
   const [visible,      setVisible]      = useState(false)
   const [showConfetti, setShowConfetti] = useState(true)
   const dialogRef      = useRef<HTMLDivElement>(null)
@@ -89,7 +90,7 @@ export function MilestoneOverlay({ milestone, liftName, onDismiss }: Props) {
             </div>
             <div style={{ fontFamily: 'var(--font-sans)', fontWeight: 700, fontSize: 44, lineHeight: 1, letterSpacing: '-0.03em' }}>{milestone.name}.</div>
             <div style={{ fontSize: 15, fontWeight: 500, color: 'var(--text-secondary)', margin: '8px 0 18px' }}>
-              {liftName} {milestone.threshold} lb is a real number.
+              {liftName} {milestone.threshold}{isReps ? ' reps' : ' lb est. max'} is a real number.
             </div>
             <button
               type="button"
@@ -133,7 +134,7 @@ export function MilestoneOverlay({ milestone, liftName, onDismiss }: Props) {
           <PlateBar perSide={Math.min(4, Math.max(1, Math.round((milestone.threshold - 45) / 90)))} />
         </div>
         <p style={{ fontSize: 96, fontWeight: 700, lineHeight: 1, letterSpacing: '-0.05em', color: 'var(--text-primary)', marginTop: 10 }}>
-          {milestone.threshold}<span style={{ fontSize: 26 }}> lb</span>
+          {milestone.threshold}<span style={{ fontSize: 26 }}>{isReps ? ' reps' : ' lb'}</span>
         </p>
         <p style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.15 }}>
           {milestone.name}

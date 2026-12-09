@@ -52,7 +52,7 @@ function collectEvents(r: RawActivityData): DayEvent[] {
 function xpForYear(r: RawActivityData, year: number): number {
   const inYear = (d: string | null | undefined) => !!d && d.startsWith(`${year}-`)
 
-  const lifting = r.liftingRows.filter(x => inYear(x.date))
+  const lifting = r.liftingRows.filter(x => inYear(x.date) && x.set_type !== 'warmup')
   const setXP   = lifting.length * XP_RATES.per_set
   const dayXP   = new Set(lifting.map(x => x.date)).size * XP_RATES.workout_day
   const prXP    = r.prRows.filter(x => inYear(x.date)).length * XP_RATES.new_pr

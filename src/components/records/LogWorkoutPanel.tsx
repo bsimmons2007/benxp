@@ -179,7 +179,7 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
           bodyweight: userBW,
           is_pr: false,
           rpe: entry.rpe ? parseFloat(entry.rpe) : null,
-          set_type: entry.warmup ? 'warmup' : 'working',
+          set_type: entry.warmup ? 'warmup' : (entry.setType ?? 'working'),
           duration_secs: null,
         }
       }
@@ -195,7 +195,7 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
           bodyweight: userBW,
           is_pr: false,
           rpe: entry.rpe ? parseFloat(entry.rpe) : null,
-          set_type: entry.warmup ? 'warmup' : 'working',
+          set_type: entry.warmup ? 'warmup' : (entry.setType ?? 'working'),
           duration_secs: null,
         }
       }
@@ -217,7 +217,7 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
         bodyweight:    bw,
         is_pr:         false,
         rpe:           entry.rpe ? parseFloat(entry.rpe) : null,
-        set_type:      entry.warmup ? 'warmup' : 'working',
+        set_type:      entry.warmup ? 'warmup' : (entry.setType ?? 'working'),
         duration_secs: durSecs,
       }
     })
@@ -264,12 +264,14 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
           const newVal    = entry.isBodyweight ? reps : (est1rm ?? 0)
           const prevBest  = prevBestMap[entry.liftName] ?? 0
           milestone       = getMilestoneHit(liftKey(entry.liftName), prevBest, newVal) ?? null
+          // weight milestones fire on estimated 1RM, so the copy must not claim that exact weight was lifted
+          if (milestone && !entry.isBodyweight) milestone = { ...milestone, desc: `Estimated one-rep max of ${milestone.threshold} lbs.` }
         }
 
         rowResults.push({
           isPR,
           // XP engine awards per logged entry (row), not per the sets column
-          xp:       XP_RATES.per_set + (isPR ? XP_RATES.new_pr : 0),
+          xp:       entry.warmup ? 0 : XP_RATES.per_set + (isPR ? XP_RATES.new_pr : 0),
           milestone,
           liftName: entry.liftName,
           rowId:    row.id,

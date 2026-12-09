@@ -41,7 +41,7 @@ export function TrainExtras() {
     if (!raw) return { recent: [], prs: [] }
     const items: { date: string; title: string; sub: string; xp: number; kind: 'lift' | 'run' | 'skate' }[] = []
     const byDay = new Map<string, number>()
-    raw.liftingRows.forEach(r => byDay.set(r.date, (byDay.get(r.date) ?? 0) + 1))
+    raw.liftingRows.filter(r => r.set_type !== 'warmup').forEach(r => byDay.set(r.date, (byDay.get(r.date) ?? 0) + 1))
     byDay.forEach((sets, date) => items.push({ date, title: 'Lifting', sub: `${sets} sets`, xp: sets * XP_RATES.per_set + XP_RATES.workout_day, kind: 'lift' }))
     raw.cardioRows.forEach(r => items.push({ date: r.date, title: `${r.activity} ${toDisplayDistance(r.distance_miles)} ${distanceLabel()}`, sub: '', xp: 0, kind: 'run' }))
     raw.skateRows.forEach(r => items.push({ date: r.date, title: `Skate ${toDisplayDistance(r.miles)} ${distanceLabel()}`, sub: '', xp: Math.round(r.miles * XP_RATES.skate_per_mile), kind: 'skate' }))

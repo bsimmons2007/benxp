@@ -109,7 +109,7 @@ interface XPEntry {
 
 async function fetchXPEntries(): Promise<{ entries: XPEntry[]; total: number }> {
   const [lifting, skate, prs, books, games, challenges, sleep] = await Promise.all([
-    supabase.from('lifting_log').select('date, lift, sets, reps, weight').order('date', { ascending: false }),
+    supabase.from('lifting_log').select('date, lift, sets, reps, weight').neq('set_type', 'warmup').order('date', { ascending: false }),
     supabase.from('skate_sessions').select('date, miles').order('date', { ascending: false }),
     supabase.from('pr_history').select('date, lift, est_1rm').order('date', { ascending: false }),
     supabase.from('books').select('date_finished, title').not('date_finished', 'is', null).order('date_finished', { ascending: false }),

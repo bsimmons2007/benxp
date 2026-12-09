@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { animateStreakDots, animateWidgets } from '../lib/animations'
 import { StreakFire } from '../components/ui/StreakFire'
 import { FreezeTokens } from '../components/ui/FreezeTokens'
@@ -28,8 +28,9 @@ import { getPref, setPref } from '../lib/prefs'
 import { StatWidget, STAT_DEFS, DEFAULT_STAT_PICKS, useTrends, makeCardProps } from '../components/stats/statWidgets'
 import type { StatId } from '../components/stats/statWidgets'
 import { TodayCard } from '../components/TodayCard'
-import { MondayRecap } from '../components/recap/MondayRecap'
-import { FreezeUsedOverlay } from '../components/recap/FreezeUsedOverlay'
+// Rarely shown (Mondays / the day a freeze token is spent): keep them out of the Home chunk
+const MondayRecap = lazy(() => import('../components/recap/MondayRecap').then(m => ({ default: m.MondayRecap })))
+const FreezeUsedOverlay = lazy(() => import('../components/recap/FreezeUsedOverlay').then(m => ({ default: m.FreezeUsedOverlay })))
 import { BannerCard } from '../components/banners/Banner'
 import { PullRing } from '../components/loading/RingSpinner'
 import { DailyRing } from '../components/DailyRing'
@@ -530,13 +531,13 @@ export function Home() {
 
         <div>
 
-        <FreezeUsedOverlay loading={streak.loading} current={streak.current} freezeTokens={streak.freezeTokens} justSpent={streak.justSpent} />
+        <Suspense fallback={null}><FreezeUsedOverlay loading={streak.loading} current={streak.current} freezeTokens={streak.freezeTokens} justSpent={streak.justSpent} /></Suspense>
         {new Date().getMonth() === 11 && !isNewAccount && (
           <div className="mb-5">
             <BannerCard Icon={TrophyIcon} tone="gold" title={`Your ${new Date().getFullYear()} wrapped`} sub="A look back at your year" actionLabel="OPEN" onAction={() => navigate('/wrapped')} />
           </div>
         )}
-        {new Date().getDay() === 1 && <div className="mb-5"><MondayRecap /></div>}
+        {new Date().getDay() === 1 && <div className="mb-5"><Suspense fallback={null}><MondayRecap /></Suspense></div>}
         <TodayCard />
 
         {isNewAccount && (

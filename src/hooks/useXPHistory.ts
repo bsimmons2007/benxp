@@ -4,7 +4,7 @@ import { fetchAll } from '../lib/fetchAll'
 
 export function fetchXPSources(userId: string) {
   return Promise.all([
-    fetchAll(() => supabase.from('lifting_log').select('date').eq('user_id', userId).order('date', { ascending: false })),
+    fetchAll(() => supabase.from('lifting_log').select('date').eq('user_id', userId).neq('set_type', 'warmup').order('date', { ascending: false })),
     fetchAll(() => supabase.from('pr_history').select('date, lift, est_1rm').eq('user_id', userId).order('date', { ascending: false })),
     fetchAll(() => supabase.from('books').select('date_finished, title').eq('user_id', userId).not('date_finished', 'is', null).order('date_finished', { ascending: false })),
     fetchAll(() => supabase.from('skate_sessions').select('date, miles').eq('user_id', userId).order('date', { ascending: false })),

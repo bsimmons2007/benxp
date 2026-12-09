@@ -11,9 +11,7 @@ Everything shipped has been cleared from this list (see git history). Effort: S 
 - [ ] **Golf scorecards and Basketball box scores stay bespoke pages.** `Golf.tsx` needs an "N sub-scores per entry" concept and course autocomplete; `Basketball.tsx` has multi-metric shooting stats and a coaching card. Not worth forcing into `GameLogPage`.
 
 ## Small leftovers (low priority)
-- [ ] Warm-up sets still earn XP (card says "no PR"). Making them earn none means changing SQL, `xp.ts`, the edge function and the extension. M / Low.
-- [ ] Dropset and failure set types exist in the DB (`lifting_log.set_type`) but nothing writes them. S / Low.
-- [ ] Milestone wording uses the e1RM rather than the actual weight lifted. S / Low.
-- [ ] `useXP` selectors and lazy-loading the Login/Home extras. S / Low.
-- [ ] XP math is still hand-synced across TS, SQL, the edge function and the extension; drift tests guard keys and rates, not values. A single generated rates file would fix it. L / 3.
-- [ ] Not audited: season rollover at midnight Jan 1 on a real device; `.catch` swallowing beyond a grep (4 empty catches remain).
+- [ ] The SQL copy of the XP math (`get_xp_aggregates`) cannot be value-tested in CI; TS, the edge function and the extension are (`xpFormulaParity.test.ts`). Re-run a spot check against the live RPC after SQL changes.
+- [ ] Quest progress queries in `challenges.ts` swallow errors to 0 (a failed query shows 0 progress, never an error). S / Low.
+
+Done Dec 8 (audit notes): Jan 1 season rollover is computed from the current date on every fetch and tested (`xp.test.ts`); the remaining empty catches are storage-quota or offline fallbacks and were left alone.

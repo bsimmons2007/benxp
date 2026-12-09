@@ -158,7 +158,7 @@ function MonthlyPhone() {
       const { start, end } = monthRange(year, month)
 
       const [lifting, prs, skate, books, games, sleep] = await Promise.all([
-        supabase.from('lifting_log').select('date, lift, weight, reps, est_1rm').eq('user_id', user.id).gte('date', start).lte('date', end),
+        supabase.from('lifting_log').select('date, lift, weight, reps, est_1rm').eq('user_id', user.id).neq('set_type', 'warmup').gte('date', start).lte('date', end),
         supabase.from('pr_history').select('lift, est_1rm, date').eq('user_id', user.id).gte('date', start).lte('date', end).order('est_1rm', { ascending: false }),
         supabase.from('skate_sessions').select('miles, date').eq('user_id', user.id).gte('date', start).lte('date', end).order('miles', { ascending: false }),
         supabase.from('books').select('title, date_finished').eq('user_id', user.id).not('date_finished', 'is', null).gte('date_finished', start).lte('date_finished', end),
