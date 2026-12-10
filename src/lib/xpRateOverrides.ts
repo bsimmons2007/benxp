@@ -16,6 +16,12 @@ export const EDITABLE_RATES: { key: EditableRate; label: string }[] = [
 
 const DEFAULTS: Record<EditableRate, number> = EDITABLE_RATES.reduce((o, r) => ({ ...o, [r.key]: XP_RATES[r.key] }), {} as Record<EditableRate, number>)
 
+export const MAX_RATE_MULTIPLIER = 2
+
+export function maxRate(key: EditableRate): number {
+  return DEFAULTS[key] * MAX_RATE_MULTIPLIER
+}
+
 export function defaultRates(): Record<EditableRate, number> {
   return { ...DEFAULTS }
 }
@@ -29,13 +35,16 @@ export function applyXpRateOverrides(): void {
   const o = loadRateOverrides()
   for (const r of EDITABLE_RATES) {
     const v = o[r.key]
-    XP_RATES[r.key] = typeof v === 'number' && v >= 0 ? v : DEFAULTS[r.key]
+    XP_RATES[r.key] = typeof v === 'number' && v >= 0 ? Math.min(v, maxRate(r.key)) : DEFAULTS[r.key]
   }
 }
 
 export function saveRateOverrides(rates: Record<EditableRate, number>): void {
   const diff: Partial<Record<EditableRate, number>> = {}
-  for (const r of EDITABLE_RATES) if (rates[r.key] !== DEFAULTS[r.key]) diff[r.key] = rates[r.key]
+  for (const r of EDITABLE_RATES) {
+    const v = Math.min(rates[r.key], maxRate(r.key))
+    if (v !== DEFAULTS[r.key]) diff[r.key] = v
+  }
   setPref('xpRateOverrides', diff)
   applyXpRateOverrides()
 }

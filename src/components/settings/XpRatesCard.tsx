@@ -3,7 +3,7 @@ import { usePanelForced } from './panelContext'
 import { XP_RATES, aggregatesFromRawRows } from '../../lib/xp'
 import { useStore } from '../../store/useStore'
 import { localDateStr } from '../../lib/utils'
-import { EDITABLE_RATES, defaultRates, loadRateOverrides, saveRateOverrides, type EditableRate } from '../../lib/xpRateOverrides'
+import { EDITABLE_RATES, defaultRates, loadRateOverrides, maxRate, saveRateOverrides, type EditableRate } from '../../lib/xpRateOverrides'
 import { LedgerCard, CardHead, MONO_LABEL } from './ledgerParts'
 
 const FIXED: { label: string; xp: string }[] = [
@@ -20,13 +20,13 @@ type Rates = Record<EditableRate, number>
 function currentRates(): Rates {
   const r = defaultRates()
   const o = loadRateOverrides()
-  for (const k of Object.keys(r) as EditableRate[]) if (typeof o[k] === 'number') r[k] = o[k]!
+  for (const k of Object.keys(r) as EditableRate[]) if (typeof o[k] === 'number') r[k] = Math.min(o[k]!, maxRate(k))
   return r
 }
 
 const stepFor = (v: number) => (v >= 100 ? 10 : 5)
 
-function Stepper({ label, value, onChange, big }: { label: string; value: number; onChange: (v: number) => void; big: boolean }) {
+function Stepper({ label, value, max, onChange, big }: { label: string; value: number; max: number; onChange: (v: number) => void; big: boolean }) {
   const dim = big ? 44 : 32
   const btn = { width: dim, height: dim, borderRadius: dim / 2, border: '1.5px solid var(--border-default)', background: 'transparent', color: 'var(--text-primary)', cursor: 'pointer', fontSize: 16, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' } as const
   return (
@@ -35,7 +35,7 @@ function Stepper({ label, value, onChange, big }: { label: string; value: number
       <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <button type="button" className="font-mono" aria-label={`Decrease ${label}`} disabled={value <= 0} onClick={() => onChange(Math.max(0, value - (value > 100 ? 10 : 5)))} style={{ ...btn, opacity: value <= 0 ? 0.4 : 1 }}>-</button>
         <b className="font-mono" aria-live="polite" style={{ fontSize: 18, fontWeight: 700, minWidth: 40, textAlign: 'center', color: 'var(--text-primary)' }}>{value}</b>
-        <button type="button" className="font-mono" aria-label={`Increase ${label}`} onClick={() => onChange(Math.min(999, value + stepFor(value)))} style={btn}>+</button>
+        <button type="button" className="font-mono" aria-label={`Increase ${label}`} disabled={value >= max} onClick={() => onChange(Math.min(max, value + stepFor(value)))} style={{ ...btn, opacity: value >= max ? 0.4 : 1 }}>+</button>
       </span>
     </div>
   )
@@ -74,10 +74,10 @@ export function XpRatesCard() {
   const steppers = (
     <>
       <p style={{ fontSize: 13, fontWeight: 500, lineHeight: 1.4, color: 'var(--text-secondary)', margin: forced ? '0 0 6px' : '12px 0 6px' }}>
-        Changing a rate recalculates every past log and your level.
+        Changing a rate recalculates every past log and your level. Rates can be lowered freely but raised only up to 2x the default.
       </p>
       {EDITABLE_RATES.map(r => (
-        <Stepper key={r.key} label={r.label} value={rates[r.key]} big={!forced} onChange={v => commit({ ...rates, [r.key]: v })} />
+        <Stepper key={r.key} label={r.label} value={rates[r.key]} max={maxRate(r.key)} big={!forced} onChange={v => commit({ ...rates, [r.key]: v })} />
       ))}
       <p className="font-mono" style={{ ...MONO_LABEL, margin: '14px 0 2px' }}>Fixed rates</p>
       {FIXED.map((r, i) => (
