@@ -12,7 +12,7 @@ export function DailyRingCard() {
       <div style={{ padding: '14px 0 16px' }}>
         <p style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>Daily ring goals</p>
         <p className="font-mono" style={{ ...MONO_LABEL, textTransform: 'none', letterSpacing: '0.02em', fontWeight: 500, margin: '2px 0 10px' }}>
-          The ring closes when every selected goal is done.
+          The ring closes when every selected goal is done. Turn off Move on a no-workout stretch, or add Fuel (3 meals logged).
         </p>
         <div style={{ display: 'flex', gap: 8 }}>
           {RING_SEGMENTS.map(seg => {

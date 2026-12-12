@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { TopBar } from '../components/layout/TopBar'
 import { PageWrapper } from '../components/layout/PageWrapper'
 import { Card } from '../components/ui/Card'
+import { QuickFood } from '../components/nutrition/QuickFood'
 import { Input } from '../components/ui/Input'
 import { Toast } from '../components/ui/Toast'
 import { EditModal } from '../components/ui/EditModal'
@@ -308,6 +309,18 @@ export function Nutrition() {
         <LogColumns
           mainFirst
           main={<>
+        <QuickFood
+          userId={userId}
+          meals={allMeals}
+          todayStr={todayStr}
+          yesterdayStr={lastNDays(2, todayStr)[0].iso}
+          onLogged={(msg, undo) => {
+            playXPGain(); setToast(msg)
+            setToastUndo(undo ? () => async () => { await undo(); await load(); refreshXP(['meals']); refreshActivity() } : undefined)
+            void load(); refreshXP(['meals']); refreshActivity()
+          }}
+        />
+
         {/* TODAY HERO */}
         <Card className="mb-4">
           <div className="flex items-center justify-between mb-3">

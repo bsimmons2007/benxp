@@ -119,3 +119,28 @@ export function mondayKey(dateStr: string): string {
   const dd = String(d.getDate()).padStart(2, '0')
   return `${d.getFullYear()}-${mm}-${dd}`
 }
+
+// ── On-target days (XP for hitting the plan, not just logging) ──
+// Derived client-side from meal rows like the ring bonus; the edge function and extension do not include it.
+// Counts only from NUTRITION_TARGET_START so shipping it never rewrites past levels.
+export const NUTRITION_TARGET_START = '2026-12-13'
+export const NUTRITION_TARGET_DAY_XP = 30
+
+interface DayMeal { date: string; calories: number; protein_g: number | null }
+
+/** Days with protein at 90%+ of target and calories within 85-115% of target. */
+export function nutritionTargetDays(meals: DayMeal[], t: Pick<CalorieTargets, 'target' | 'proteinTarget'> | null): string[] {
+  if (!t || t.target <= 0) return []
+  const cal = new Map<string, number>()
+  const pro = new Map<string, number>()
+  for (const m of meals) {
+    if (m.date < NUTRITION_TARGET_START) continue
+    cal.set(m.date, (cal.get(m.date) ?? 0) + (m.calories || 0))
+    pro.set(m.date, (pro.get(m.date) ?? 0) + (m.protein_g ?? 0))
+  }
+  const out: string[] = []
+  for (const [d, c] of cal) {
+    if (c >= t.target * 0.85 && c <= t.target * 1.15 && (pro.get(d) ?? 0) >= t.proteinTarget * 0.9) out.push(d)
+  }
+  return out.sort()
+}

@@ -1,9 +1,14 @@
 import type { RawActivityData } from './xp'
 import { getPref, setPref } from './prefs'
 
-export type RingSegment = 'sleep' | 'water' | 'mood' | 'move'
+export type RingSegment = 'sleep' | 'water' | 'mood' | 'move' | 'fuel'
 
-export const RING_SEGMENTS: RingSegment[] = ['sleep', 'water', 'mood', 'move']
+// Every segment a user can switch on. Fuel (meals logged) is opt-in, so the default set stays the original four.
+export const RING_SEGMENTS: RingSegment[] = ['sleep', 'water', 'mood', 'move', 'fuel']
+export const DEFAULT_RING_SEGMENTS: RingSegment[] = ['sleep', 'water', 'mood', 'move']
+export const RING_FUEL_MEALS = 3
+// Fuel only counts toward a closed day from this date, so switching it on never rewrites past days.
+export const RING_FUEL_START = '2026-12-13'
 export const RING_WATER_GOAL = 64
 
 // One goal for the Water page, ring and quick-log. Pref first, then the legacy
@@ -31,7 +36,7 @@ export const REST_DAYS_PER_WEEK = 2
 export function loadRingSegments(): RingSegment[] {
   const saved = getPref<RingSegment[] | null>('ringSegments', null)
   const valid = (saved ?? []).filter((s): s is RingSegment => RING_SEGMENTS.includes(s))
-  return valid.length ? valid : RING_SEGMENTS
+  return valid.length ? valid : DEFAULT_RING_SEGMENTS
 }
 
 export interface RingToday {
@@ -39,6 +44,8 @@ export interface RingToday {
   water: number      // 0..1
   mood: number       // 0..1
   move: number       // 0..1 (1 on a rest day)
+  fuel: number       // 0..1 (meals logged / RING_FUEL_MEALS)
+  meals: number
   rest: boolean
   sleepHours: number | null
   waterOz: number
@@ -120,17 +127,20 @@ export function computeRing(r: RawActivityData, todayStr: string, segments: Ring
   ])
 
   const moodDates = new Set<string>((r.moodRows ?? []).map(x => x.date))
+  const mealsByDate = new Map<string, number>()
+  for (const m of r.mealRows ?? []) mealsByDate.set(m.date, (mealsByDate.get(m.date) ?? 0) + 1)
 
   const frac = (date: string) => ({
     sleep: sleepByDate.has(date) ? 1 : 0,
     water: Math.min(1, (waterByDate.get(date) ?? 0) / getWaterGoal()),
     mood:  moodDates.has(date) ? 1 : 0,
     move:  moveDates.has(date) || rest.has(date) ? 1 : 0,
+    fuel:  Math.min(1, (mealsByDate.get(date) ?? 0) / RING_FUEL_MEALS),
   })
-  const needed = (date: string) => segments.filter(s => s !== 'mood' || date >= RING_MOOD_START)
-  const isClosed = (f: { sleep: number; water: number; mood: number; move: number }, date: string) => needed(date).every(s => f[s] >= 1)
+  const needed = (date: string) => segments.filter(s => (s !== 'mood' || date >= RING_MOOD_START) && (s !== 'fuel' || date >= RING_FUEL_START))
+  const isClosed = (f: Record<RingSegment, number>, date: string) => { const nd = needed(date); return nd.length > 0 && nd.every(s => f[s] >= 1) }
 
-  const dates = new Set<string>([...sleepByDate.keys(), ...waterByDate.keys(), ...moodDates, ...moveDates])
+  const dates = new Set<string>([...sleepByDate.keys(), ...waterByDate.keys(), ...moodDates, ...moveDates, ...mealsByDate.keys()])
   const closed = new Set<string>()
   // future-dated logs never close a day (they would farm ring XP and the streak)
   for (const d of dates) if (d <= todayStr && isClosed(frac(d), d)) closed.add(d)
@@ -169,6 +179,7 @@ export function computeRing(r: RawActivityData, todayStr: string, segments: Ring
       rest: rest.has(todayStr),
       sleepHours: sleepByDate.get(todayStr) && sleepByDate.get(todayStr)! > 0.05 ? sleepByDate.get(todayStr)! : null,
       waterOz: waterByDate.get(todayStr) ?? 0,
+      meals: mealsByDate.get(todayStr) ?? 0,
       closed: isClosed(f, todayStr),
     },
     segments,

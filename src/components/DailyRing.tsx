@@ -10,7 +10,8 @@ import { getPref } from '../lib/prefs'
 import { Toast } from './ui/Toast'
 import { Confetti } from './ui/Confetti'
 import { playGoalComplete } from '../lib/sounds'
-import { CheckIcon, MoonIcon, DropletIcon, DumbbellIcon, FlameIcon, BrainIcon, type IconComponent } from './ui/Icon'
+import { CheckIcon, MoonIcon, DropletIcon, DumbbellIcon, FlameIcon, BrainIcon, UtensilsIcon, type IconComponent } from './ui/Icon'
+import { usualMeals } from '../lib/mealQuick'
 import { toDisplayDistance, distanceLabel } from '../lib/units'
 
 const R = 46
@@ -21,6 +22,7 @@ const SEG_META: Record<RingSegment, { label: string; Icon: IconComponent; color:
   water: { label: 'Water', Icon: DropletIcon,  color: 'var(--cat-wellness)' },
   mood:  { label: 'Mood',  Icon: BrainIcon,    color: 'var(--cat-mood)' },
   move:  { label: 'Move',  Icon: DumbbellIcon, color: 'var(--accent)' },
+  fuel:  { label: 'Fuel',  Icon: UtensilsIcon, color: 'var(--cat-nutrition, var(--cat-mood))' },
 }
 
 const chip: React.CSSProperties = {
@@ -101,6 +103,12 @@ export function DailyRing() {
     const xp = Math.round(m * (CARDIO_RATE[lastCardio.activity] ?? XP_RATES.cardio_per_mile))
     insert('cardio_sessions', { activity: lastCardio.activity, distance_miles: m }, `+${xp} XP · ${toDisplayDistance(m)} ${distanceLabel()} ${lastCardio.activity}`)
   }
+  const usuals = usualMeals(rawRows?.mealRows ?? [], 2)
+  const logUsual = (u: typeof usuals[number]) => {
+    const hr = new Date().getHours()
+    const meal_type = hr < 11 ? 'Breakfast' : hr < 15 ? 'Lunch' : hr < 21 ? 'Dinner' : 'Snack'
+    return insert('meals', { meal_type, name: u.name, calories: u.calories, protein_g: u.protein_g, carbs_g: u.carbs_g, fat_g: u.fat_g }, `+${XP_RATES.meal_logged} XP · ${u.name}`)
+  }
   const logMood = (score: number) => insert('mood_log', { mood: score }, `+${XP_RATES.mood_log} XP · Mood ${score}/10`)
   const toggleRest = () => {
     if (ring?.today.rest) { unmarkRestDay(todayStr); setRestTick(x => x + 1); return }
@@ -171,6 +179,7 @@ export function DailyRing() {
                   {s === 'sleep' && (t.sleepHours != null ? `Logged, ${t.sleepHours}h` : 'Not logged')}
                   {s === 'water' && `${Math.round(t.waterOz)} of ${getWaterGoal()} oz`}
                   {s === 'mood' && (done ? 'Logged' : 'Not logged')}
+                  {s === 'fuel' && `${t.meals} of 3 meals`}
                   {s === 'move' && (t.rest ? 'Rest day' : done ? 'Done' : 'Any workout or sport')}
                 </div>
               </div>
@@ -198,6 +207,14 @@ export function DailyRing() {
                   {[2, 4, 7, 9].map(v => (
                     <button key={v} type="button" disabled={busy} onClick={() => logMood(v)} className="font-mono" style={chip} aria-label={`Log mood ${v} out of 10`}>{v}</button>
                   ))}
+                </div>
+              )}
+              {!done && s === 'fuel' && (
+                <div className="flex gap-1.5" style={{ marginLeft: 'auto', flexWrap: 'wrap' }}>
+                  {usuals.map(u => (
+                    <button key={u.name + u.calories} type="button" disabled={busy} onClick={() => logUsual(u)} className="font-mono" style={chip} aria-label={`Log ${u.name} again`}>{u.name.length > 14 ? u.name.slice(0, 13) + '...' : u.name}</button>
+                  ))}
+                  <Link to="/nutrition" className="font-mono" style={{ ...chip, textDecoration: 'none' }}>Log meal</Link>
                 </div>
               )}
               {s === 'move' && t.rest && (

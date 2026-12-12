@@ -3,6 +3,7 @@ import { liftKey, liftNamesFor } from './liftNames'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { localDateStr } from './utils'
 import { computeRing, loadRingSegments, RING_START } from './dailyRing'
+import { computeTargets, getNutritionProfile, nutritionTargetDays, NUTRITION_TARGET_DAY_XP } from './nutrition'
 
 export interface ActivityEntry {
   type: string
@@ -583,6 +584,12 @@ export async function fetchXPAndStats(supabase: SupabaseClient, userId: string, 
   const ringClosed = computeRing(rawRows, localDateStr(new Date()), loadRingSegments()).closedDates.filter(d => d >= RING_START)
   totalXP  += ringClosed.length * XP_RATES.ring_day
   seasonXP += ringClosed.filter(d => d >= jan1).length * XP_RATES.ring_day
+
+  // On-target nutrition days: same idea, from meal rows plus the saved nutrition profile.
+  const m0 = (measurements.data ?? [])[0] as { weight_lbs: number | null; body_fat_pct: number | null } | undefined
+  const onTarget = nutritionTargetDays(rawRows.mealRows, computeTargets(m0?.weight_lbs ?? null, m0?.body_fat_pct ?? null, getNutritionProfile()))
+  totalXP  += onTarget.length * NUTRITION_TARGET_DAY_XP
+  seasonXP += onTarget.filter(d => d >= jan1).length * NUTRITION_TARGET_DAY_XP
 
   // ── Stats ────────────────────────────────────────────────────
   const prMap: Record<string, number> = {}
