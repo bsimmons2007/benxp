@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { computeTargets, getNutritionProfile, nutritionTargetDays } from './nutrition'
 
 export type ActivitySection =
   | 'lifting' | 'run' | 'bike' | 'swim' | 'walk' | 'skate'
@@ -294,9 +295,11 @@ export const CHALLENGE_TEMPLATES: ChallengeTemplate[] = [
   { key: 'nutrition_days_w1', section: 'nutrition', period: 'weekly', name: (n) => `Log meals ${n} day${n === 1 ? '' : 's'} this week`, unit: 'days', progressKey: 'nutrition_days', displayMode: 'count', scaleTarget: (s) => Math.min(7, Math.max(3, cr(s.nutrition.avgMealsPerWeek > 0 ? s.nutrition.avgFullDaysPerWeek * 1.5 + 1 : 3))), xpForTarget: (n) => n * 18 },
   { key: 'nutrition_meals_w1', section: 'nutrition', period: 'weekly', name: (n) => `Log ${n} meals this week`, unit: 'meals', progressKey: 'nutrition_meals', displayMode: 'count', scaleTarget: (s) => sc(s.nutrition.avgMealsPerWeek, 1.5, 6), xpForTarget: (n) => n * 6 },
   { key: 'nutrition_full_days_w1', section: 'nutrition', period: 'weekly', name: (n) => `Hit 3+ meals logged ${n} day${n === 1 ? '' : 's'} this week`, unit: 'days', progressKey: 'nutrition_full_days', displayMode: 'count', scaleTarget: (s) => Math.min(7, Math.max(2, cr(s.nutrition.avgFullDaysPerWeek * 1.5 + 1))), xpForTarget: (n) => n * 30 },
+  { key: 'nutrition_target_w1', section: 'nutrition', period: 'weekly', name: (n) => `Hit your calorie and protein targets ${n} day${n === 1 ? '' : 's'} this week`, unit: 'days', progressKey: 'nutrition_target_days', displayMode: 'count', scaleTarget: (s) => Math.min(5, Math.max(2, cr(s.nutrition.avgFullDaysPerWeek * 0.8 + 1))), xpForTarget: (n) => n * 35 },
   // ── NUTRITION MONTHLY ──
   { key: 'nutrition_days_m1', section: 'nutrition', period: 'monthly', name: (n) => `Log meals ${n} day${n === 1 ? '' : 's'} this month`, unit: 'days', progressKey: 'nutrition_days', displayMode: 'count', scaleTarget: (s) => Math.min(30, Math.max(10, cr(s.nutrition.avgFullDaysPerWeek * 4 * 1.4 + 4))), xpForTarget: (n) => n * 6 },
   { key: 'nutrition_full_days_m1', section: 'nutrition', period: 'monthly', name: (n) => `Hit 3+ meals logged ${n} day${n === 1 ? '' : 's'} this month`, unit: 'days', progressKey: 'nutrition_full_days', displayMode: 'count', scaleTarget: (s) => Math.min(28, Math.max(6, cr(s.nutrition.avgFullDaysPerWeek * 4 * 1.4))), xpForTarget: (n) => n * 20 },
+  { key: 'nutrition_target_m1', section: 'nutrition', period: 'monthly', name: (n) => `Hit your calorie and protein targets ${n} day${n === 1 ? '' : 's'} this month`, unit: 'days', progressKey: 'nutrition_target_days', displayMode: 'count', scaleTarget: (s) => Math.min(20, Math.max(5, cr(s.nutrition.avgFullDaysPerWeek * 4 * 0.9))), xpForTarget: (n) => n * 25 },
 ]
 
 // ── Progress functions ────────────────────────────────────────────
@@ -490,6 +493,14 @@ export const PROGRESS_FNS: Record<string, (sb: SupabaseClient, since: string, us
   nutrition_meals: async (sb, since, userId) => {
     const { count } = await sb.from('meals').select('id', { count: 'exact', head: true }).eq('user_id', userId).gte('date', since)
     return count ?? 0
+  },
+  nutrition_target_days: async (sb, since, userId) => {
+    const meals = await sb.from('meals').select('date, calories, protein_g').eq('user_id', userId).gte('date', since)
+    if (meals.error || !meals.data || meals.data.length === 0) return 0
+    const bm = await sb.from('body_measurements').select('weight_lbs, body_fat_pct').eq('user_id', userId).order('date', { ascending: false }).limit(1)
+    const m0 = (bm.data ?? [])[0] as { weight_lbs: number | null; body_fat_pct: number | null } | undefined
+    const t = computeTargets(m0?.weight_lbs ?? null, m0?.body_fat_pct ?? null, getNutritionProfile())
+    return nutritionTargetDays(meals.data as { date: string; calories: number; protein_g: number | null }[], t).length
   },
   nutrition_full_days: async (sb, since, userId) => {
     const { data } = await sb.from('meals').select('date').eq('user_id', userId).gte('date', since)

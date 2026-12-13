@@ -129,7 +129,11 @@ export const NUTRITION_TARGET_DAY_XP = 30
 interface DayMeal { date: string; calories: number; protein_g: number | null }
 
 /** Days with protein at 90%+ of target and calories within 85-115% of target. */
-export function nutritionTargetDays(meals: DayMeal[], t: Pick<CalorieTargets, 'target' | 'proteinTarget'> | null): string[] {
+export function nutritionTargetDays(
+  meals: DayMeal[],
+  t: Pick<CalorieTargets, 'target' | 'proteinTarget'> | null,
+  targetForDate?: (date: string) => number,
+): string[] {
   if (!t || t.target <= 0) return []
   const cal = new Map<string, number>()
   const pro = new Map<string, number>()
@@ -140,7 +144,46 @@ export function nutritionTargetDays(meals: DayMeal[], t: Pick<CalorieTargets, 't
   }
   const out: string[] = []
   for (const [d, c] of cal) {
-    if (c >= t.target * 0.85 && c <= t.target * 1.15 && (pro.get(d) ?? 0) >= t.proteinTarget * 0.9) out.push(d)
+    const tgt = targetForDate ? targetForDate(d) : t.target
+    if (tgt > 0 && c >= tgt * 0.85 && c <= tgt * 1.15 && (pro.get(d) ?? 0) >= t.proteinTarget * 0.9) out.push(d)
   }
   return out.sort()
+}
+
+// ── Training-aware targets (opt-in via pref) ───────────────────
+export const TRAIN_BONUS = 150
+export const REST_CUT = 100
+const TRAINING_AWARE_KEY = 'trainingAwareTargets'
+
+export function getTrainingAware(): boolean {
+  return getPref<boolean>(TRAINING_AWARE_KEY, false) === true
+}
+export function setTrainingAware(on: boolean): void {
+  setPref(TRAINING_AWARE_KEY, on)
+}
+
+/** Dates with any lifting, cardio, skate or hiking entry. */
+export function workoutDates(r: {
+  liftingRows?: { date: string }[]; cardioRows?: { date: string }[]
+  skateRows?: { date: string }[]; hikeRows?: { date: string }[]
+}): Set<string> {
+  const out = new Set<string>()
+  for (const rows of [r.liftingRows, r.cardioRows, r.skateRows, r.hikeRows]) for (const x of rows ?? []) out.add(x.date)
+  return out
+}
+
+/** Day-type calorie target: training day +TRAIN_BONUS, rest day -REST_CUT but never below BMR (nor raised to it). */
+export function adjustTargetForDay(t: Pick<CalorieTargets, 'target' | 'bmr'>, isTrainingDay: boolean): number {
+  if (isTrainingDay) return t.target + TRAIN_BONUS
+  return Math.max(t.target - REST_CUT, Math.min(t.target, t.bmr))
+}
+
+/** Per-date target resolver; with the feature off (or no targets) every day resolves to the base target. */
+export function makeTargetResolver(
+  t: Pick<CalorieTargets, 'target' | 'bmr'>,
+  workouts: Set<string>,
+  enabled: boolean,
+): (date: string) => number {
+  if (!enabled) return () => t.target
+  return d => adjustTargetForDay(t, workouts.has(d))
 }

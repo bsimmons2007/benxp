@@ -24,11 +24,12 @@ interface Props {
   todayStr: string
   yesterdayStr: string
   onLogged: (msg: string, undo?: () => void) => void
+  onSaveDraft?: (d: { name: string; calories: number; protein_g: number; carbs_g: number; fat_g: number }) => void
 }
 
 type Draft = (FoodItem & { confidence?: MealEstimate['confidence'] }) | null
 
-export function QuickFood({ userId, meals, todayStr, yesterdayStr, onLogged }: Props) {
+export function QuickFood({ userId, meals, todayStr, yesterdayStr, onLogged, onSaveDraft }: Props) {
   const mealType = guessType()
   const usuals = useMemo(() => usualMeals(meals, 6), [meals])
   const yesterday = useMemo(() => mealsOn(meals, yesterdayStr), [meals, yesterdayStr])
@@ -195,8 +196,9 @@ export function QuickFood({ userId, meals, todayStr, yesterdayStr, onLogged }: P
             <div style={{ display: 'flex', gap: 6, margin: '10px 0', flexWrap: 'wrap' }}>
               {[0.5, 1, 1.5, 2].map(m => <button key={m} type="button" style={seg(mult === m)} onClick={() => setMult(m)} aria-pressed={mult === m}>{m}x</button>)}
             </div>
-            <div style={{ display: 'flex', gap: 8 }}>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <button type="button" disabled={busy} onClick={() => void logDraft()} style={{ ...chip, background: 'var(--accent)', border: '1.5px solid var(--accent)', color: 'var(--color-ink)' }}>Log it as {mealType}</button>
+              {onSaveDraft && <button type="button" style={chip} onClick={() => onSaveDraft(d)}>Save as usual</button>}
               <button type="button" style={chip} onClick={() => { setDraft(null); setMult(1) }}>Discard</button>
             </div>
           </div>

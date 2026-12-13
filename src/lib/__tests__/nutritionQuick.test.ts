@@ -69,3 +69,30 @@ describe('food lookup helpers', () => {
     expect(isBarcode('chicken')).toBe(false)
   })
 })
+
+import { adjustTargetForDay, makeTargetResolver, workoutDates, TRAIN_BONUS, REST_CUT } from '../nutrition'
+
+describe('training-aware targets', () => {
+  const t = { target: 2400, proteinTarget: 150, bmr: 1800 }
+  const d = NUTRITION_TARGET_START
+  it('adjusts by day type and floors rest days at BMR', () => {
+    expect(adjustTargetForDay(t, true)).toBe(2400 + TRAIN_BONUS)
+    expect(adjustTargetForDay(t, false)).toBe(2400 - REST_CUT)
+    expect(adjustTargetForDay({ target: 1850, bmr: 1800 }, false)).toBe(1800)
+    expect(adjustTargetForDay({ target: 1700, bmr: 1800 }, false)).toBe(1700)
+  })
+  it('detects workout dates', () => {
+    expect([...workoutDates({ liftingRows: [{ date: d }], cardioRows: [{ date: '2026-12-14' }] })].sort()).toEqual([d, '2026-12-14'])
+    expect(workoutDates({}).size).toBe(0)
+  })
+  it('pref off: identical to the unresolved behavior', () => {
+    const meals = [meal(d, 'a', 2400, 150), meal('2026-12-14', 'b', 2800, 150), meal('2026-12-15', 'c', 2100, 150)]
+    const off = makeTargetResolver(t, new Set([d]), false)
+    expect(nutritionTargetDays(meals, t, off)).toEqual(nutritionTargetDays(meals, t))
+  })
+  it('pref on: each day uses its own target', () => {
+    const on = makeTargetResolver({ target: 2400, bmr: 1800 }, new Set([d]), true)
+    expect(nutritionTargetDays([meal(d, 'a', 2860, 150)], t, on)).toEqual([d])
+    expect(nutritionTargetDays([meal('2026-12-14', 'a', 2860, 150)], t, on)).toEqual([])
+  })
+})

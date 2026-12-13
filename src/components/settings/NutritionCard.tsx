@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { usePanelForced } from './panelContext'
-import { getNutritionProfile, setNutritionProfile, ACTIVITY_LABELS, type ActivityLevel } from '../../lib/nutrition'
+import { getNutritionProfile, setNutritionProfile, ACTIVITY_LABELS, getTrainingAware, setTrainingAware, TRAIN_BONUS, REST_CUT, type ActivityLevel } from '../../lib/nutrition'
 import { LedgerCard, CardHead, Row, SegButton, MONO_LABEL, FIELD_STYLE } from './ledgerParts'
 
 export function NutritionCard() {
@@ -8,6 +8,7 @@ export function NutritionCard() {
   const [nutritionOpenLocal, setNutritionOpen] = useState(false)
   const nutritionOpen = forced || nutritionOpenLocal
   const [nutrition, setNutritionState] = useState(getNutritionProfile)
+  const [trainAware, setTrainAware] = useState(getTrainingAware)
 
 function patchNutrition(patch: Partial<ReturnType<typeof getNutritionProfile>>) {
   setNutritionState(prev => ({ ...prev, ...patch }))
@@ -142,6 +143,18 @@ function patchNutrition(patch: Partial<ReturnType<typeof getNutritionProfile>>) 
               />
             }
           />
+
+          <div style={{ padding: '12px 0', borderBottom: '1px solid var(--border-default)' }}>
+            <p className="font-mono" style={{ ...MONO_LABEL, marginBottom: 4 }}>Training-aware target</p>
+            <p style={{ color: 'var(--text-secondary)', fontSize: 12, lineHeight: 1.5, marginBottom: 8 }}>
+              +{TRAIN_BONUS} kcal on days you lift or do cardio, -{REST_CUT} on rest days (never below BMR). Also used for on-target XP days.
+            </p>
+            <div style={{ display: 'flex', gap: 8 }}>
+              {([true, false] as const).map(v => (
+                <SegButton key={String(v)} on={trainAware === v} onClick={() => { setTrainAware(v); setTrainingAware(v) }}>{v ? 'on' : 'off'}</SegButton>
+              ))}
+            </div>
+          </div>
 
           <p style={{ color: 'var(--text-secondary)', fontSize: 12, lineHeight: 1.5, padding: '12px 0 8px' }}>
             When a body-fat % is logged in Measurements, the calorie formula uses it directly (Katch-McArdle) and height/age/sex are not needed. Otherwise these fields are required for the fallback formula.

@@ -1,7 +1,9 @@
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js'
 
 const DEFAULT_WATER_GOAL = 64
-const SEGMENTS = ['sleep', 'water', 'mood', 'move']
+const DEFAULT_SEGMENTS = ['sleep', 'water', 'mood', 'move']
+const SEGMENTS = [...DEFAULT_SEGMENTS, 'fuel']
+const FUEL_MEALS = 3
 const MOVE_TABLES = [
   'lifting_log', 'cardio_sessions', 'skate_sessions', 'hiking_sessions', 'basketball_sessions',
   'pickleball_games', 'golf_rounds', 'disc_golf_rounds', 'table_tennis_games', 'pool_games',
@@ -9,6 +11,7 @@ const MOVE_TABLES = [
 ]
 const RING_START = '2026-12-05'
 const RING_MOOD_START = '2026-12-08'
+const RING_FUEL_START = '2026-12-13'
 const REST_DAYS_PER_WEEK = 2
 
 function weekStartOf(d) {
@@ -117,19 +120,20 @@ async function loadPrefs(session) {
     const valid = Array.isArray(prefs.ringSegments) ? prefs.ringSegments.filter(s => SEGMENTS.includes(s)) : []
     const goal = Number(prefs.waterGoalOz)
     const restDays = validRestDates(Array.isArray(prefs.ringRestDates) ? prefs.ringRestDates.filter(d => typeof d === 'string') : [])
-    return { segments: valid.length ? valid : SEGMENTS, goal: goal > 0 ? goal : DEFAULT_WATER_GOAL, rest: restDays }
-  } catch { return { segments: SEGMENTS, goal: DEFAULT_WATER_GOAL, rest: new Set() } }
+    return { segments: valid.length ? valid : DEFAULT_SEGMENTS, goal: goal > 0 ? goal : DEFAULT_WATER_GOAL, rest: restDays }
+  } catch { return { segments: DEFAULT_SEGMENTS, goal: DEFAULT_WATER_GOAL, rest: new Set() } }
 }
 
 export async function loadRing(session) {
   const today = appToday()
   const since = [shiftDay(today, -120), RING_START].sort()[0]
   const safe = p => p.catch(() => [])
-  const [{ segments, goal, rest: restSet }, sleep, water, mood, ...moves] = await Promise.all([
+  const [{ segments, goal, rest: restSet }, sleep, water, mood, meals, ...moves] = await Promise.all([
     loadPrefs(session),
     safe(rest(session, `sleep_log?select=date,hours_slept&is_nap=eq.false&date=gte.${since}`)),
     safe(rest(session, `water_log?select=date,oz&date=gte.${since}`)),
     safe(rest(session, `mood_log?select=date&date=gte.${since}`)),
+    safe(rest(session, `meals?select=date&date=gte.${since}`)),
     ...MOVE_TABLES.map(t => safe(rest(session, `${t}?select=date&date=gte.${since}`))),
   ])
 
@@ -139,14 +143,18 @@ export async function loadRing(session) {
   for (const w of water) waterByDate.set(w.date, (waterByDate.get(w.date) ?? 0) + Number(w.oz))
   const moveDates = new Set(moves.flat().map(r => r.date))
   const moodDates = new Set(mood.map(r => r.date))
+  const mealsByDate = new Map()
+  for (const m of meals) mealsByDate.set(m.date, (mealsByDate.get(m.date) ?? 0) + 1)
 
   const frac = d => ({
     sleep: sleepDates.has(d) ? 1 : 0,
     water: Math.min(1, (waterByDate.get(d) ?? 0) / goal),
     mood: moodDates.has(d) ? 1 : 0,
     move: moveDates.has(d) || restSet.has(d) ? 1 : 0,
+    fuel: Math.min(1, (mealsByDate.get(d) ?? 0) / FUEL_MEALS),
   })
-  const closed = d => { const f = frac(d); return segments.filter(s => s !== 'mood' || d >= RING_MOOD_START).every(s => f[s] >= 1) }
+  const needed = d => segments.filter(s => (s !== 'mood' || d >= RING_MOOD_START) && (s !== 'fuel' || d >= RING_FUEL_START))
+  const closed = d => { const f = frac(d), nd = needed(d); return nd.length > 0 && nd.every(s => f[s] >= 1) }
 
   let ringDays = 0
   for (let x = RING_START; x <= today; x = shiftDay(x, 1)) if (closed(x)) ringDays++
@@ -159,6 +167,7 @@ export async function loadRing(session) {
   return {
     segments, goal, streak, ringDays, closed: closed(today),
     done: segments.filter(s => t[s] >= 1).length,
+    mealCount: mealsByDate.get(today) ?? 0,
     today: { ...t, waterOz: Math.round(waterByDate.get(today) ?? 0), sleepHours: sleepDates.get(today) > 0.05 ? sleepDates.get(today) : null },
   }
 }

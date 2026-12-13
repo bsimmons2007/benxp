@@ -14,11 +14,13 @@ const SEG = {
   water: { label: 'Water', color: 'var(--water)' },
   mood:  { label: 'Mood',  color: 'var(--mood)' },
   move:  { label: 'Move',  color: 'var(--accent)' },
+  fuel:  { label: 'Fuel',  color: 'var(--water)' },
 }
 const ICON = {
   sleep: '<path d="M20 14.5A8 8 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/>',
   water: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
   move: '<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>',
+  fuel: '<path d="M7 3v8a2 2 0 0 0 2 2v8M11 3v8M9 3v8M17 3c-2 2-3 5-3 8h3v10"/>',
   mood: '<circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9.5h.01M15 9.5h.01"/>',
 }
 let open = null
@@ -61,12 +63,13 @@ function render() {
   if (!ring) { app.innerHTML = '<p class="muted">Loading...</p>'; return }
 
   const t = ring.today
-  const BADGE = { sleep: 'var(--sleep)', water: 'var(--water)', mood: 'var(--mood)', move: 'var(--accent)' }
+  const BADGE = { sleep: 'var(--sleep)', water: 'var(--water)', mood: 'var(--mood)', move: 'var(--accent)', fuel: 'var(--water)' }
   const rowDefs = [
     { k: 'sleep', label: 'Sleep', sub: t.sleepHours != null ? `${t.sleepHours}h logged` : '', btn: 'Log', attr: 'data-open="sleep"', done: ring.segments.includes('sleep') && t.sleep >= 1 },
     { k: 'water', label: 'Water', sub: `${t.waterOz}/${ring.goal}oz`, btn: '+8 oz', attr: 'data-water="8"', done: ring.segments.includes('water') && t.water >= 1 },
     { k: 'mood', label: 'Mood', sub: '', btn: 'Log', attr: 'data-open="mood"', done: ring.segments.includes('mood') && t.mood >= 1 },
   ]
+  if (ring.segments.includes('fuel')) rowDefs.push({ k: 'fuel', label: 'Fuel', sub: `${ring.mealCount}/3 meals`, btn: 'Log', attr: `data-href="${APP_URL}/nutrition"`, done: t.fuel >= 1 })
   const pickerFor = k => k === 'sleep' && open === 'sleep'
     ? `<div class="picker">${chips([6, 7, 8, 9].map(h => ({ v: h, t: `${h}h` })), 'data-sleep')}</div>`
     : k === 'mood' && open === 'mood'
@@ -91,6 +94,7 @@ function render() {
     <div class="bar"><a href="${APP_URL}" target="_blank">Open YouXP</a><button class="link" id="out">Sign out</button></div>`
 
   app.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => { open = open === b.dataset.open ? null : b.dataset.open; render() }))
+  app.querySelectorAll('[data-href]').forEach(b => b.addEventListener('click', () => chrome.tabs.create({ url: b.dataset.href })))
   app.querySelectorAll('[data-sleep]').forEach(b => b.addEventListener('click', () => log('sleep_log', { hours_slept: +b.dataset.sleep }, `Sleep ${b.dataset.sleep}h, undo`)))
   app.querySelectorAll('[data-water]').forEach(b => b.addEventListener('click', () => log('water_log', { oz: +b.dataset.water }, `Water +${b.dataset.water}oz, undo`)))
   app.querySelectorAll('[data-mood]').forEach(b => b.addEventListener('click', () => log('mood_log', { mood: +b.dataset.mood }, `Mood ${b.dataset.mood}, undo`)))

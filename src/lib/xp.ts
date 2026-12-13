@@ -3,7 +3,7 @@ import { liftKey, liftNamesFor } from './liftNames'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { localDateStr } from './utils'
 import { computeRing, loadRingSegments, RING_START } from './dailyRing'
-import { computeTargets, getNutritionProfile, nutritionTargetDays, NUTRITION_TARGET_DAY_XP } from './nutrition'
+import { computeTargets, getNutritionProfile, nutritionTargetDays, NUTRITION_TARGET_DAY_XP, getTrainingAware, makeTargetResolver, workoutDates } from './nutrition'
 
 export interface ActivityEntry {
   type: string
@@ -587,7 +587,11 @@ export async function fetchXPAndStats(supabase: SupabaseClient, userId: string, 
 
   // On-target nutrition days: same idea, from meal rows plus the saved nutrition profile.
   const m0 = (measurements.data ?? [])[0] as { weight_lbs: number | null; body_fat_pct: number | null } | undefined
-  const onTarget = nutritionTargetDays(rawRows.mealRows, computeTargets(m0?.weight_lbs ?? null, m0?.body_fat_pct ?? null, getNutritionProfile()))
+  const nutTargets = computeTargets(m0?.weight_lbs ?? null, m0?.body_fat_pct ?? null, getNutritionProfile())
+  const onTarget = nutritionTargetDays(
+    rawRows.mealRows, nutTargets,
+    nutTargets && getTrainingAware() ? makeTargetResolver(nutTargets, workoutDates(rawRows), true) : undefined,
+  )
   totalXP  += onTarget.length * NUTRITION_TARGET_DAY_XP
   seasonXP += onTarget.filter(d => d >= jan1).length * NUTRITION_TARGET_DAY_XP
 

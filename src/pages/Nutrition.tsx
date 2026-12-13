@@ -4,6 +4,9 @@ import { TopBar } from '../components/layout/TopBar'
 import { PageWrapper } from '../components/layout/PageWrapper'
 import { Card } from '../components/ui/Card'
 import { QuickFood } from '../components/nutrition/QuickFood'
+import { ProteinHero } from '../components/nutrition/ProteinHero'
+import { SavedMeals, useSavedMeals, SAVE_MSG } from '../components/nutrition/SavedMeals'
+import { NutritionStreak } from '../components/nutrition/NutritionStreak'
 import { Input } from '../components/ui/Input'
 import { Toast } from '../components/ui/Toast'
 import { EditModal } from '../components/ui/EditModal'
@@ -14,6 +17,7 @@ import { HistoryControls, useHistoryFilter } from '../components/ui/HistoryContr
 import { UtensilsIcon, EditIcon, ChevronIcon, FlameIcon } from '../components/ui/Icon'
 import { CalorieVolumeChart } from '../components/charts/CalorieVolumeChart'
 import { SurplusWeightChart } from '../components/charts/SurplusWeightChart'
+import { IntakeTrendChart } from '../components/charts/IntakeTrendChart'
 import { NutritionWellnessChart } from '../components/charts/NutritionWellnessChart'
 import { supabase } from '../lib/supabase'
 import { deleteWithUndo } from '../lib/deleteWithUndo'
@@ -22,7 +26,7 @@ import { getLastUsed, setLastUsed } from '../lib/lastUsed'
 import { playXPGain } from '../lib/sounds'
 import { XP_RATES } from '../lib/xp'
 import {
-  getNutritionProfile, setNutritionProfile, computeTargets,
+  getNutritionProfile, setNutritionProfile, computeTargets, getTrainingAware, adjustTargetForDay, workoutDates,
   type GoalMode, type CalorieTargets,
 } from '../lib/nutrition'
 import { useStore } from '../store/useStore'
@@ -84,11 +88,15 @@ export function Nutrition() {
   const [visibleGroups, setVisibleGroups] = useState(10)
 
   const todayStr = appToday()
+  const savedList = useSavedMeals()
+  const saveAsUsual = (m: Parameters<typeof savedList.save>[0]) => { setToast(SAVE_MSG[savedList.save(m)]); setToastUndo(undefined) }
 
-  const targets: CalorieTargets | null = useMemo(
-    () => computeTargets(stats.latestWeight, stats.latestBodyFat, { ...getNutritionProfile(), goal }),
-    [stats.latestWeight, stats.latestBodyFat, goal],
-  )
+  const rawRows = useStore(s => s.rawRows)
+  const targets: CalorieTargets | null = useMemo(() => {
+    const base = computeTargets(stats.latestWeight, stats.latestBodyFat, { ...getNutritionProfile(), goal })
+    if (!base || !getTrainingAware()) return base
+    return { ...base, target: adjustTargetForDay(base, workoutDates(rawRows ?? {}).has(todayStr)) }
+  }, [stats.latestWeight, stats.latestBodyFat, goal, rawRows, todayStr])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -306,10 +314,15 @@ export function Nutrition() {
           </div>
         </DeskRow>
 
+        <NutritionStreak dates={allMeals.map(m => m.date)} todayStr={todayStr} />
+
         <LogColumns
           mainFirst
           main={<>
+        <ProteinHero protein={proteinToday} calories={caloriesToday} proteinTarget={targets ? targets.proteinTarget : null} calorieTarget={targets ? targets.target : null} />
+
         <QuickFood
+          onSaveDraft={saveAsUsual}
           userId={userId}
           meals={allMeals}
           todayStr={todayStr}
@@ -320,6 +333,13 @@ export function Nutrition() {
             void load(); refreshXP(['meals']); refreshActivity()
           }}
         />
+
+        <SavedMeals list={savedList} userId={userId} todayStr={todayStr}
+          onLogged={(msg, undo) => {
+            playXPGain(); setToast(msg)
+            setToastUndo(undo ? () => async () => { await undo(); await load(); refreshXP(['meals']); refreshActivity() } : undefined)
+            void load(); refreshXP(['meals']); refreshActivity()
+          }} />
 
         {/* TODAY HERO */}
         <Card className="mb-4">
@@ -509,6 +529,13 @@ export function Nutrition() {
                     </p>
                   </div>
                   <button
+                    onClick={() => saveAsUsual(m)}
+                    aria-label="Save as usual"
+                    style={{ height: 28, padding: '0 8px', marginLeft: 'auto', marginRight: 6, borderRadius: 8, flexShrink: 0, fontSize: 11, fontWeight: 700, background: 'var(--surface-1)', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)' }}
+                  >
+                    Save
+                  </button>
+                  <button
                     onClick={() => openEdit(m)}
                     aria-label="Edit meal"
                     style={{ width: 28, height: 28, borderRadius: 8, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--surface-1)', border: 'none', cursor: 'pointer' }}
@@ -533,6 +560,11 @@ export function Nutrition() {
         <Card className="mb-4">
           <p className="card-title mb-2">Surplus vs Bodyweight</p>
           <SurplusWeightChart target={targets ? targets.target : null} />
+        </Card>
+
+        <Card className="mb-4">
+          <p className="card-title mb-2">12-Week Intake Trend</p>
+          <IntakeTrendChart />
         </Card>
 
         <Card className="mb-4">

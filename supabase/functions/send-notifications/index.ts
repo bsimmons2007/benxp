@@ -181,8 +181,10 @@ const RING_MOVE_TABLES = [
   'volleyball_sessions', 'spikeball_games',
 ]
 const RING_MOOD_START = '2026-12-08'
+const RING_FUEL_START = '2026-12-13'
+const RING_FUEL_MEALS = 3
 const REST_DAYS_PER_WEEK = 2
-type RingSeg = 'sleep' | 'water' | 'mood' | 'move'
+type RingSeg = 'sleep' | 'water' | 'mood' | 'move' | 'fuel'
 
 function weekStartOf(d: string): string {
   const x = new Date(d + 'T12:00:00Z')
@@ -209,6 +211,7 @@ interface RingData {
   mood: Set<string>
   rest: Set<string>
   move: Set<string>
+  meals: Map<string, number>
 }
 
 async function ringData(userId: string, from: string, to: string): Promise<RingData> {
@@ -217,7 +220,7 @@ async function ringData(userId: string, from: string, to: string): Promise<RingD
   const saved = prefs?.ringSegments
   const goalPref = Number(prefs?.waterGoalOz)
   const goal = goalPref > 0 ? goalPref : 64
-  const valid = (saved ?? []).filter((s): s is RingSeg => s === 'sleep' || s === 'water' || s === 'mood' || s === 'move')
+  const valid = (saved ?? []).filter((s): s is RingSeg => s === 'sleep' || s === 'water' || s === 'mood' || s === 'move' || s === 'fuel')
   const segments: RingSeg[] = valid.length ? valid : ['sleep', 'water', 'mood', 'move']
 
   const dates = async (table: string, napsOut = false): Promise<string[]> => {
@@ -225,28 +228,32 @@ async function ringData(userId: string, from: string, to: string): Promise<RingD
     const { data } = await (napsOut ? base.eq('is_nap', false) : base)
     return (data ?? []).map((r: { date: string }) => r.date)
   }
-  const [sleepD, moodD, waterRows, ...moves] = await Promise.all([
+  const [sleepD, moodD, waterRows, mealD, ...moves] = await Promise.all([
     dates('sleep_log', true),
     dates('mood_log'),
     admin.from('water_log').select('date, oz').eq('user_id', userId).gte('date', from).lte('date', to).then((r) => r.data ?? []),
+    dates('meals').catch(() => [] as string[]),
     ...RING_MOVE_TABLES.map((t) => dates(t).catch(() => [] as string[])),
   ])
   const water = new Map<string, number>()
   for (const w of waterRows as { date: string; oz: number }[]) water.set(w.date, (water.get(w.date) ?? 0) + Number(w.oz))
+  const meals = new Map<string, number>()
+  for (const d of mealD as string[]) meals.set(d, (meals.get(d) ?? 0) + 1)
   const rest = validRestDates(Array.isArray(prefs?.ringRestDates) ? prefs!.ringRestDates!.filter((d) => typeof d === 'string') : [])
-  return { segments, goal, sleep: new Set(sleepD), water, mood: new Set(moodD), rest, move: new Set((moves as string[][]).flat()) }
+  return { segments, goal, sleep: new Set(sleepD), water, mood: new Set(moodD), rest, move: new Set((moves as string[][]).flat()), meals }
 }
 
 function ringDayDone(d: RingData, date: string): Record<RingSeg, boolean> {
-  return { sleep: d.sleep.has(date), water: (d.water.get(date) ?? 0) >= d.goal, mood: d.mood.has(date), move: d.move.has(date) || d.rest.has(date) }
+  return { sleep: d.sleep.has(date), water: (d.water.get(date) ?? 0) >= d.goal, mood: d.mood.has(date), move: d.move.has(date) || d.rest.has(date), fuel: (d.meals.get(date) ?? 0) >= RING_FUEL_MEALS }
 }
 
 async function ringClosedDays(userId: string, from: string, to: string): Promise<string[]> {
   const d = await ringData(userId, from, to)
-  const all = new Set<string>([...d.sleep, ...d.water.keys(), ...d.mood, ...d.move])
+  const all = new Set<string>([...d.sleep, ...d.water.keys(), ...d.mood, ...d.move, ...d.meals.keys()])
   return [...all].filter((date) => {
     const done = ringDayDone(d, date)
-    return d.segments.filter((s) => s !== 'mood' || date >= RING_MOOD_START).every((s) => done[s])
+    const need = d.segments.filter((s) => (s !== 'mood' || date >= RING_MOOD_START) && (s !== 'fuel' || date >= RING_FUEL_START))
+    return need.length > 0 && need.every((s) => done[s])
   })
 }
 
@@ -258,6 +265,7 @@ async function ringGap(userId: string, date: string): Promise<string | null> {
   if (d.segments.includes('water') && !done.water) missing.push(`water ${Math.round(d.water.get(date) ?? 0)}/${d.goal}oz`)
   if (d.segments.includes('mood') && date >= RING_MOOD_START && !done.mood) missing.push('mood not logged')
   if (d.segments.includes('move') && !done.move) missing.push('no movement yet')
+  if (d.segments.includes('fuel') && date >= RING_FUEL_START && !done.fuel) missing.push(`meals ${Math.min(d.meals.get(date) ?? 0, RING_FUEL_MEALS)}/${RING_FUEL_MEALS}`)
   return missing.length ? missing.join(', ') : null
 }
 
