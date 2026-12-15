@@ -3,7 +3,7 @@ import { supabase } from '../../lib/supabase'
 import { Card } from '../ui/Card'
 import { XP_RATES } from '../../lib/xp'
 import { usualMeals, mealsOn, mealInsert, insertMeals, sumMicros, microText, type MealRow, type Micros } from '../../lib/mealQuick'
-import { estimateMeal, lookupBarcode, searchFoods, isBarcode, type FoodItem, type MealEstimate } from '../../lib/foodLookup'
+import { estimateMeal, lookupBarcode, searchFoodsDetailed, isBarcode, type FoodItem, type MealEstimate } from '../../lib/foodLookup'
 
 export type MealType = 'Breakfast' | 'Lunch' | 'Dinner' | 'Snack'
 export const MEAL_TYPES: MealType[] = ['Breakfast', 'Lunch', 'Dinner', 'Snack']
@@ -40,6 +40,7 @@ export function QuickFood({ userId, meals, todayStr, yesterdayStr, mealType, onL
   const [note, setNote] = useState<string | null>(null)
   const [draft, setDraft] = useState<Draft>(null)
   const [mult, setMult] = useState(1)
+  const [amount, setAmount] = useState('')
   const [results, setResults] = useState<FoodItem[]>([])
   const [scanning, setScanning] = useState(false)
   const videoRef = useRef<HTMLVideoElement | null>(null)
@@ -63,6 +64,14 @@ export function QuickFood({ userId, meals, todayStr, yesterdayStr, mealType, onL
   const logYesterday = () =>
     insertRows(yesterday.map(m => mealInsert({ ...m, name: m.name }, userId ?? '', todayStr)),
       `+${XP_RATES.meal_logged * Math.min(yesterday.length, 4)} XP · ${yesterday.length} meals from yesterday`)
+
+  const openDraft = (f: NonNullable<Draft>) => { setDraft(f); setMult(1); setAmount(f.grams ? String(Math.round(f.grams)) : '') }
+  const pickMult = (m: number) => { setMult(m); if (draft?.grams) setAmount(String(Math.round(draft.grams * m))) }
+  const typeAmount = (v: string) => {
+    setAmount(v)
+    const n = parseFloat(v)
+    if (draft?.grams && isFinite(n) && n > 0) setMult(n / draft.grams)
+  }
 
   const scaled = (d: NonNullable<Draft>) => ({
     ...d, calories: Math.round(d.calories * mult), protein_g: Math.round(d.protein_g * mult),
@@ -109,7 +118,7 @@ export function QuickFood({ userId, meals, todayStr, yesterdayStr, mealType, onL
     setBusy(true); setNote(null); setDraft(null)
     const r = await estimateMeal(t)
     setBusy(false)
-    if (r.ok) { setDraft(r.meal); setMult(1) }
+    if (r.ok) openDraft(r.meal)
     else setNote(r.reason === 'not_configured' ? 'Describe-it needs the estimate service switched on. Use Find food meanwhile.' : 'Could not estimate that. Try rewording it.')
   }
 
@@ -119,11 +128,18 @@ export function QuickFood({ userId, meals, todayStr, yesterdayStr, mealType, onL
     try {
       if (isBarcode(q)) {
         const f = await lookupBarcode(q)
-        if (f) { setDraft(f); setMult(1) } else setNote('No product found for that barcode.')
+        if (f) openDraft(f); else setNote('No product found for that barcode.')
       } else {
-        const list = await searchFoods(q)
-        setResults(list)
-        if (!list.length) setNote('Nothing found. Packaged foods only. Try Describe it for restaurant meals.')
+        const { items, usda, off } = await searchFoodsDetailed(q)
+        setResults(items)
+        if (!items.length) {
+          setNote(usda === 'rate_limited' ? 'USDA food search is busy right now. Try again in a minute, or use Describe it.'
+            : usda === 'failed' && off === 'failed' ? 'Food search is unavailable. Check your connection and try again.'
+            : usda === 'failed' ? 'USDA food search is unavailable and Open Food Facts had no match. Try Describe it.'
+            : 'Nothing found. Try different words, or use Describe it.')
+        } else if (usda !== 'ok') {
+          setNote('USDA food search is unavailable right now, so these are packaged foods only.')
+        }
       }
     } catch { setNote('Lookup failed. Check your connection.') }
     setBusy(false)
@@ -199,7 +215,7 @@ export function QuickFood({ userId, meals, todayStr, yesterdayStr, mealType, onL
       {results.length > 0 && !draft && (
         <div style={{ marginTop: 10 }}>
           {results.map((f, i) => (
-            <button key={f.name + i} type="button" onClick={() => { setDraft(f); setMult(1) }}
+            <button key={f.name + i} type="button" onClick={() => openDraft(f)}
               style={{ display: 'flex', width: '100%', minHeight: 52, alignItems: 'center', gap: 10, textAlign: 'left', background: 'none', border: 0, borderBottom: '1px solid var(--border-default)', cursor: 'pointer', color: 'var(--text-primary)' }}>
               <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.name}</span>
               <span className="font-mono" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{f.calories} kcal / {f.serving}</span>
@@ -214,7 +230,7 @@ export function QuickFood({ userId, meals, todayStr, yesterdayStr, mealType, onL
           <div style={{ marginTop: 12, padding: 14, borderRadius: 14, border: '1.5px solid var(--text-primary)' }}>
             <p style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>{d.name}</p>
             <p className="font-mono" style={{ fontSize: 12, color: 'var(--text-secondary)', margin: '2px 0 8px' }}>
-              {draft.confidence ? `Estimate, ${draft.confidence} confidence` : `Per ${draft.serving}`}
+              {draft.confidence ? `Estimate, ${draft.confidence} confidence` : draft.grams ? `${Math.round(draft.grams * mult)} g (listed per ${draft.serving})` : `Per ${draft.serving}`}
             </p>
             <p className="font-mono" style={{ fontSize: 22, fontWeight: 700, color: 'var(--text-primary)' }}>
               {d.calories} <span style={{ fontSize: 12, fontWeight: 500 }}>kcal</span>
@@ -222,7 +238,15 @@ export function QuickFood({ userId, meals, todayStr, yesterdayStr, mealType, onL
             </p>
             {microText(d) && <p className="font-mono" style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 4 }}>{microText(d)}</p>}
             <div style={{ display: 'flex', gap: 6, margin: '10px 0', flexWrap: 'wrap' }}>
-              {[0.5, 1, 1.5, 2].map(m => <button key={m} type="button" style={seg(mult === m)} onClick={() => setMult(m)} aria-pressed={mult === m}>{m}x</button>)}
+              {draft.grams ? (
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <span className="font-mono" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Amount</span>
+                  <input type="number" inputMode="decimal" min={1} value={amount} onChange={e => typeAmount(e.target.value)} aria-label="Amount in grams"
+                    className="font-mono" style={{ ...field, flex: 'none', width: 84, height: 40, textAlign: 'right' }} />
+                  <span className="font-mono" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>g</span>
+                </label>
+              ) : null}
+              {[0.5, 1, 1.5, 2].map(m => <button key={m} type="button" style={seg(Math.abs(mult - m) < 0.001)} onClick={() => pickMult(m)} aria-pressed={Math.abs(mult - m) < 0.001}>{m}x</button>)}
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <button type="button" disabled={busy} onClick={() => void logDraft()} style={{ ...chip, background: 'var(--accent)', border: '1.5px solid var(--accent)', color: 'var(--color-ink)' }}>Log it as {mealType}</button>

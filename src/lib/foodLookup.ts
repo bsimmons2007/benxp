@@ -10,6 +10,7 @@ export interface FoodItem {
   sugar_g?: number
   sodium_mg?: number
   serving: string   // e.g. "1 bar (40 g)" or "100 g"
+  grams?: number    // weight the values above refer to, when known (enables the grams box)
 }
 
 const OFF = 'https://world.openfoodfacts.org'
@@ -50,6 +51,7 @@ export function offToFood(p: OffProduct): FoodItem | null {
     fat_g: Math.round(num(n['fat' + k])),
     ...offMicros(n, k),
     serving: hasServing ? (p.serving_size?.trim() || '1 serving') : '100 g',
+    grams: hasServing ? (num(p.serving_quantity) > 0 ? num(p.serving_quantity) : undefined) : 100,
   }
 }
 
@@ -60,35 +62,49 @@ export async function lookupBarcode(code: string): Promise<FoodItem | null> {
   return d?.status === 1 && d.product ? offToFood(d.product) : null
 }
 
+export type SourceStatus = 'ok' | 'rate_limited' | 'failed'
+
 /** USDA FoodData Central via the food-search edge function (branded, restaurant and generic foods). */
-async function searchUsda(q: string): Promise<FoodItem[]> {
+async function searchUsda(q: string): Promise<{ items: FoodItem[]; status: SourceStatus }> {
   try {
     const { data, error } = await supabase.functions.invoke('food-search', { body: { q } })
-    if (error || !data?.foods) return []
-    return (data.foods as FoodItem[]).filter(f => f && f.name && f.calories > 0)
-  } catch { return [] }
+    if (error || !data?.foods) {
+      const code = (error as { context?: { status?: number } } | null)?.context?.status
+      return { items: [], status: code === 429 || data?.error === 'rate_limited' ? 'rate_limited' : 'failed' }
+    }
+    return { items: (data.foods as FoodItem[]).filter(f => f && f.name && f.calories > 0), status: 'ok' }
+  } catch { return { items: [], status: 'failed' } }
 }
 
-async function searchOff(q: string): Promise<FoodItem[]> {
-  const r = await fetch(`${OFF}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=8&fields=${FIELDS}`)
-  if (!r.ok) return []
-  const d = await r.json()
-  const out: FoodItem[] = []
-  for (const p of (d?.products ?? []) as OffProduct[]) { const f = offToFood(p); if (f) out.push(f) }
-  return out
+async function searchOff(q: string): Promise<{ items: FoodItem[]; status: SourceStatus }> {
+  try {
+    const ctl = new AbortController()
+    const t = setTimeout(() => ctl.abort(), 8000)
+    const r = await fetch(`${OFF}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=8&fields=${FIELDS}`, { signal: ctl.signal })
+    clearTimeout(t)
+    if (!r.ok) return { items: [], status: 'failed' }
+    const d = await r.json()
+    const out: FoodItem[] = []
+    for (const p of (d?.products ?? []) as OffProduct[]) { const f = offToFood(p); if (f) out.push(f) }
+    return { items: out, status: 'ok' }
+  } catch { return { items: [], status: 'failed' } }
 }
 
-/** USDA results first, then Open Food Facts; either source failing just yields the other. */
-export async function searchFoods(q: string): Promise<FoodItem[]> {
-  const [usda, off] = await Promise.all([searchUsda(q), searchOff(q).catch(() => [] as FoodItem[])])
+/** USDA results first, then Open Food Facts. Reports each source's status so the UI can say why a search came up short. */
+export async function searchFoodsDetailed(q: string): Promise<{ items: FoodItem[]; usda: SourceStatus; off: SourceStatus }> {
+  const [usda, off] = await Promise.all([searchUsda(q), searchOff(q)])
   const seen = new Set<string>()
-  const out: FoodItem[] = []
-  for (const f of [...usda, ...off]) {
+  const items: FoodItem[] = []
+  for (const f of [...usda.items, ...off.items]) {
     const key = `${f.name.toLowerCase()}|${f.calories}`
     if (seen.has(key)) continue
-    seen.add(key); out.push(f)
+    seen.add(key); items.push(f)
   }
-  return out.slice(0, 12)
+  return { items: items.slice(0, 12), usda: usda.status, off: off.status }
+}
+
+export async function searchFoods(q: string): Promise<FoodItem[]> {
+  return (await searchFoodsDetailed(q)).items
 }
 
 export interface MealEstimate extends FoodItem { confidence: 'high' | 'medium' | 'low' }

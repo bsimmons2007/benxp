@@ -58,6 +58,7 @@ Deno.serve(async (req) => {
       sugar_g: Math.round((per(2000) || per(1063)) * 10) / 10,
       sodium_mg: Math.round(per(1093)),
       serving,
+      grams: grams || 100,
     })
     if (out.length >= 8) break
   }
