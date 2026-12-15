@@ -37,16 +37,16 @@ const iconBtn: React.CSSProperties = {
   background: 'var(--surface-1)', border: 'none', cursor: 'pointer',
 }
 
-const guessType = () => { const h = new Date().getHours(); return h < 11 ? 'Breakfast' : h < 15 ? 'Lunch' : h < 21 ? 'Dinner' : 'Snack' }
 
 interface Props {
   list: ReturnType<typeof useSavedMeals>
   userId: string | null
   todayStr: string
+  mealType: string
   onLogged: (msg: string, undo?: () => void) => void
 }
 
-export function SavedMeals({ list, userId, todayStr, onLogged }: Props) {
+export function SavedMeals({ list, userId, todayStr, mealType, onLogged }: Props) {
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<string | null>(null)
   const [editId, setEditId] = useState<string | null>(null)
@@ -58,7 +58,7 @@ export function SavedMeals({ list, userId, todayStr, onLogged }: Props) {
   async function log(s: SavedMeal) {
     if (!userId || busy) return
     setBusy(true); setNote(null)
-    const row = mealInsert({ name: s.name, meal_type: guessType(), calories: s.calories, protein_g: s.protein_g, carbs_g: s.carbs_g, fat_g: s.fat_g, fiber_g: s.fiber_g, sugar_g: s.sugar_g, sodium_mg: s.sodium_mg }, userId, todayStr)
+    const row = mealInsert({ name: s.name, meal_type: mealType, calories: s.calories, protein_g: s.protein_g, carbs_g: s.carbs_g, fat_g: s.fat_g, fiber_g: s.fiber_g, sugar_g: s.sugar_g, sodium_mg: s.sodium_mg }, userId, todayStr)
     const { ids, error } = await insertMeals([row])
     setBusy(false)
     if (error) { setNote('Could not save. Try again.'); return }

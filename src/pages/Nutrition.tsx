@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { TopBar } from '../components/layout/TopBar'
 import { PageWrapper } from '../components/layout/PageWrapper'
 import { Card } from '../components/ui/Card'
-import { QuickFood } from '../components/nutrition/QuickFood'
+import { QuickFood, guessMealType, type MealType } from '../components/nutrition/QuickFood'
 import { ProteinHero } from '../components/nutrition/ProteinHero'
 import { SavedMeals, useSavedMeals, SAVE_MSG } from '../components/nutrition/SavedMeals'
 import { NutritionStreak } from '../components/nutrition/NutritionStreak'
@@ -94,6 +94,8 @@ export function Nutrition() {
 
   const todayStr = appToday()
   const [logDate, setLogDate] = useState(todayStr)
+  const [pickedType, setPickedType] = useState<MealType | null>(null)
+  const logType: MealType = pickedType ?? (logDate === todayStr ? guessMealType() : 'Dinner')
   const savedList = useSavedMeals()
   const saveAsUsual = (m: Parameters<typeof savedList.save>[0]) => { setToast(SAVE_MSG[savedList.save(m)]); setToastUndo(undefined) }
 
@@ -390,6 +392,14 @@ export function Nutrition() {
           ))}
           <input type="date" aria-label="Pick a date to log for" value={logDate} max={todayStr} onChange={e => { if (e.target.value && e.target.value <= todayStr) setLogDate(e.target.value) }}
             className="font-mono" style={{ minHeight: 44, borderRadius: 14, padding: '0 10px', fontSize: 13, background: 'var(--input-bg)', border: '1px solid var(--border-default)', color: 'var(--text-primary)' }} />
+          <div role="group" aria-label="Meal type" className="flex gap-1.5 flex-wrap" style={{ width: '100%' }}>
+            {MEAL_TYPES.map(t => (
+              <button key={t} type="button" aria-pressed={logType === t} onClick={() => setPickedType(t)}
+                style={{ minHeight: 44, padding: '0 14px', borderRadius: 22, fontSize: 13, fontWeight: 700, cursor: 'pointer',
+                  background: logType === t ? 'var(--text-primary)' : 'transparent', color: logType === t ? 'var(--surface-0)' : 'var(--text-secondary)',
+                  border: `1.5px solid ${logType === t ? 'var(--text-primary)' : 'var(--border-default)'}` }}>{t}</button>
+            ))}
+          </div>
         </div>
 
         <QuickFood
@@ -398,6 +408,7 @@ export function Nutrition() {
           meals={allMeals}
           todayStr={logDate}
           yesterdayStr={shiftDate(logDate, -1)}
+          mealType={logType}
           onLogged={(msg, undo) => {
             playXPGain(); setToast(msg)
             setToastUndo(undo ? () => async () => { await undo(); await load(); refreshXP(['meals']); refreshActivity() } : undefined)
@@ -405,7 +416,7 @@ export function Nutrition() {
           }}
         />
 
-        <SavedMeals list={savedList} userId={userId} todayStr={logDate}
+        <SavedMeals list={savedList} userId={userId} todayStr={logDate} mealType={logType}
           onLogged={(msg, undo) => {
             playXPGain(); setToast(msg)
             setToastUndo(undo ? () => async () => { await undo(); await load(); refreshXP(['meals']); refreshActivity() } : undefined)

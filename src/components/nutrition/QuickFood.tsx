@@ -5,8 +5,9 @@ import { XP_RATES } from '../../lib/xp'
 import { usualMeals, mealsOn, mealInsert, insertMeals, sumMicros, microText, type MealRow, type Micros } from '../../lib/mealQuick'
 import { estimateMeal, lookupBarcode, searchFoods, isBarcode, type FoodItem, type MealEstimate } from '../../lib/foodLookup'
 
-type MealType = 'Breakfast' | 'Lunch' | 'Dinner' | 'Snack'
-const guessType = (): MealType => { const h = new Date().getHours(); return h < 11 ? 'Breakfast' : h < 15 ? 'Lunch' : h < 21 ? 'Dinner' : 'Snack' }
+export type MealType = 'Breakfast' | 'Lunch' | 'Dinner' | 'Snack'
+export const MEAL_TYPES: MealType[] = ['Breakfast', 'Lunch', 'Dinner', 'Snack']
+export const guessMealType = (): MealType => { const h = new Date().getHours(); return h < 11 ? 'Breakfast' : h < 15 ? 'Lunch' : h < 21 ? 'Dinner' : 'Snack' }
 
 const LABEL = { fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--text-secondary)' } as const
 const chip: React.CSSProperties = {
@@ -23,14 +24,14 @@ interface Props {
   meals: MealRow[]
   todayStr: string
   yesterdayStr: string
+  mealType: MealType
   onLogged: (msg: string, undo?: () => void) => void
   onSaveDraft?: (d: { name: string; calories: number; protein_g: number; carbs_g: number; fat_g: number; items?: string[] } & Micros) => void
 }
 
 type Draft = (FoodItem & { confidence?: MealEstimate['confidence'] }) | null
 
-export function QuickFood({ userId, meals, todayStr, yesterdayStr, onLogged, onSaveDraft }: Props) {
-  const mealType = guessType()
+export function QuickFood({ userId, meals, todayStr, yesterdayStr, mealType, onLogged, onSaveDraft }: Props) {
   const usuals = useMemo(() => usualMeals(meals, 6), [meals])
   const yesterday = useMemo(() => mealsOn(meals, yesterdayStr), [meals, yesterdayStr])
   const [mode, setMode] = useState<'describe' | 'find'>('describe')
