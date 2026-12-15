@@ -36,7 +36,19 @@ const PREF_KEY = 'nutritionProfile'
 
 export function getNutritionProfile(): NutritionProfile {
   const saved = getPref<Partial<NutritionProfile>>(PREF_KEY, {})
-  return { ...DEFAULT_NUTRITION_PROFILE, ...saved }
+  const d = DEFAULT_NUTRITION_PROFILE
+  const merged = { ...d, ...saved }
+  // A cleared or nonsense field must never turn a goal into 0 (a 0 protein target passes every day).
+  const inRange = (v: unknown, lo: number, hi: number, fallback: number) =>
+    typeof v === 'number' && isFinite(v) && v >= lo && v <= hi ? v : fallback
+  return {
+    ...merged,
+    proteinPerLb: inRange(merged.proteinPerLb, 0.3, 2, d.proteinPerLb),
+    fiberGoal: inRange(merged.fiberGoal, 5, 100, d.fiberGoal),
+    sodiumLimit: inRange(merged.sodiumLimit, 500, 10000, d.sodiumLimit),
+    bulkSurplus: inRange(merged.bulkSurplus, 0, 1500, d.bulkSurplus),
+    cutDeficit: inRange(merged.cutDeficit, 0, 1500, d.cutDeficit),
+  }
 }
 
 export function setNutritionProfile(patch: Partial<NutritionProfile>): NutritionProfile {
@@ -73,6 +85,18 @@ export interface CalorieTargets {
   carbTarget: number
   formula: BmrFormula
   adjustment: number   // signed surplus(+)/deficit(-) applied to TDEE
+}
+
+/** Newest non-null weight and body-fat from measurement rows (newest first). A waist-only row must not erase targets. */
+export function latestBody(rows: ReadonlyArray<{ weight_lbs: number | null; body_fat_pct: number | null }> | null | undefined) {
+  let weight: number | null = null
+  let bodyFat: number | null = null
+  for (const r of rows ?? []) {
+    if (weight == null && r.weight_lbs != null && r.weight_lbs > 0) weight = r.weight_lbs
+    if (bodyFat == null && r.body_fat_pct != null && r.body_fat_pct > 0) bodyFat = r.body_fat_pct
+    if (weight != null && bodyFat != null) break
+  }
+  return { weight, bodyFat }
 }
 
 /**
@@ -141,6 +165,11 @@ export function mondayKey(dateStr: string): string {
 export const NUTRITION_TARGET_START = '2026-12-13'
 export const NUTRITION_TARGET_DAY_XP = 30
 
+function localToday(): string {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
 interface DayMeal { date: string; calories: number; protein_g: number | null }
 
 /** Days with protein at 90%+ of target and calories within 85-115% of target. */
@@ -148,12 +177,13 @@ export function nutritionTargetDays(
   meals: DayMeal[],
   t: Pick<CalorieTargets, 'target' | 'proteinTarget'> | null,
   targetForDate?: (date: string) => number,
+  upTo: string = localToday(),
 ): string[] {
-  if (!t || t.target <= 0) return []
+  if (!t || t.target <= 0 || t.proteinTarget <= 0) return []
   const cal = new Map<string, number>()
   const pro = new Map<string, number>()
   for (const m of meals) {
-    if (m.date < NUTRITION_TARGET_START) continue
+    if (m.date < NUTRITION_TARGET_START || m.date > upTo || !(m.calories > 0)) continue
     cal.set(m.date, (cal.get(m.date) ?? 0) + (m.calories || 0))
     pro.set(m.date, (pro.get(m.date) ?? 0) + (m.protein_g ?? 0))
   }

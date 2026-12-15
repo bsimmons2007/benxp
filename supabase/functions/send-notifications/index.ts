@@ -279,13 +279,14 @@ async function onTargetNutritionDays(userId: string, from: string, to: string): 
   if (start > to) return 0
   const [mealRes, bmRes, prefRes] = await Promise.all([
     admin.from('meals').select('date, calories, protein_g').eq('user_id', userId).gte('date', start).lte('date', to),
-    admin.from('body_measurements').select('weight_lbs, body_fat_pct').eq('user_id', userId).order('date', { ascending: false }).limit(1),
+    admin.from('body_measurements').select('weight_lbs, body_fat_pct').eq('user_id', userId).order('date', { ascending: false }).limit(60),
     admin.from('user_preferences').select('prefs').eq('user_id', userId).maybeSingle(),
   ])
   const meals = (mealRes.data ?? []) as { date: string; calories: number; protein_g: number | null }[]
   if (meals.length === 0) return 0
-  const m0 = ((bmRes.data ?? [])[0] ?? null) as { weight_lbs: number | null; body_fat_pct: number | null } | null
-  const weight = m0?.weight_lbs ?? null
+  const bmRows = (bmRes.data ?? []) as { weight_lbs: number | null; body_fat_pct: number | null }[]
+  const weight = bmRows.find(r => r.weight_lbs != null && r.weight_lbs > 0)?.weight_lbs ?? null
+  const bfLatest = bmRows.find(r => r.body_fat_pct != null && r.body_fat_pct > 0)?.body_fat_pct ?? null
   if (!weight || weight <= 0) return 0
   const prefs = (prefRes.data?.prefs ?? {}) as { nutritionProfile?: Record<string, unknown>; trainingAwareTargets?: boolean }
   const p = { height_in: null, age: null, sex: null, activity: 'moderate', goal: 'maintain', bulkSurplus: 300, cutDeficit: 500, proteinPerLb: 0.8, ...(prefs.nutritionProfile ?? {}) } as {
@@ -293,7 +294,7 @@ async function onTargetNutritionDays(userId: string, from: string, to: string): 
     bulkSurplus: number; cutDeficit: number; proteinPerLb: number
   }
   const kg = weight * 0.45359237
-  const bf = m0?.body_fat_pct ?? null
+  const bf = bfLatest
   let bmr: number
   if (bf != null && bf > 0 && bf < 70) bmr = 370 + 21.6 * kg * (1 - bf / 100)
   else {
@@ -304,8 +305,9 @@ async function onTargetNutritionDays(userId: string, from: string, to: string): 
   const tdee = bmr * (ACTIVITY_MULT[p.activity] ?? 1.55)
   const adj = p.goal === 'bulk' ? p.bulkSurplus : p.goal === 'cut' ? -p.cutDeficit : 0
   const target = Math.round(tdee + adj)
-  const proteinTarget = Math.round(weight * p.proteinPerLb)
-  if (target <= 0) return 0
+  const ppl = typeof p.proteinPerLb === 'number' && p.proteinPerLb >= 0.3 && p.proteinPerLb <= 2 ? p.proteinPerLb : 0.8
+  const proteinTarget = Math.round(weight * ppl)
+  if (target <= 0 || proteinTarget <= 0) return 0
 
   let workouts: Set<string> | null = null
   if (prefs.trainingAwareTargets === true) {
@@ -321,6 +323,7 @@ async function onTargetNutritionDays(userId: string, from: string, to: string): 
 
   const cal = new Map<string, number>(), pro = new Map<string, number>()
   for (const m of meals) {
+    if (!(m.calories > 0)) continue
     cal.set(m.date, (cal.get(m.date) ?? 0) + (m.calories || 0))
     pro.set(m.date, (pro.get(m.date) ?? 0) + (m.protein_g ?? 0))
   }

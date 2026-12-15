@@ -3,7 +3,7 @@ import { liftKey, liftNamesFor } from './liftNames'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { localDateStr } from './utils'
 import { computeRing, loadRingSegments, RING_START } from './dailyRing'
-import { computeTargets, getNutritionProfile, nutritionTargetDays, NUTRITION_TARGET_DAY_XP, getTrainingAware, makeTargetResolver, workoutDates } from './nutrition'
+import { computeTargets, latestBody, getNutritionProfile, nutritionTargetDays, NUTRITION_TARGET_DAY_XP, getTrainingAware, makeTargetResolver, workoutDates } from './nutrition'
 
 export interface ActivityEntry {
   type: string
@@ -586,8 +586,8 @@ export async function fetchXPAndStats(supabase: SupabaseClient, userId: string, 
   seasonXP += ringClosed.filter(d => d >= jan1).length * XP_RATES.ring_day
 
   // On-target nutrition days: same idea, from meal rows plus the saved nutrition profile.
-  const m0 = (measurements.data ?? [])[0] as { weight_lbs: number | null; body_fat_pct: number | null } | undefined
-  const nutTargets = computeTargets(m0?.weight_lbs ?? null, m0?.body_fat_pct ?? null, getNutritionProfile())
+  const body = latestBody((measurements.data ?? []) as { weight_lbs: number | null; body_fat_pct: number | null }[])
+  const nutTargets = computeTargets(body.weight, body.bodyFat, getNutritionProfile())
   const onTarget = nutritionTargetDays(
     rawRows.mealRows, nutTargets,
     nutTargets && getTrainingAware() ? makeTargetResolver(nutTargets, workoutDates(rawRows), true) : undefined,
@@ -640,7 +640,7 @@ export async function fetchXPAndStats(supabase: SupabaseClient, userId: string, 
     : null
 
   // Latest body measurement
-  const latestMeas = (measurements.data ?? [])[0] as { weight_lbs: number | null; body_fat_pct: number | null } | undefined
+  const latestMeas = latestBody((measurements.data ?? []) as { weight_lbs: number | null; body_fat_pct: number | null }[])
 
   const stats: AppStats = {
     benchPR:    prMap['Bench']    ?? null,
@@ -665,8 +665,8 @@ export async function fetchXPAndStats(supabase: SupabaseClient, userId: string, 
     sleepAvg7,
     moodAvg30,
     waterOzToday,
-    latestWeight:   latestMeas?.weight_lbs   ?? null,
-    latestBodyFat:  latestMeas?.body_fat_pct ?? null,
+    latestWeight:   latestMeas.weight,
+    latestBodyFat:  latestMeas.bodyFat,
   }
 
   return { totalXP, seasonXP, stats, rawRows }

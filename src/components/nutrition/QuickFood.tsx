@@ -49,13 +49,14 @@ export function QuickFood({ userId, meals, todayStr, yesterdayStr, mealType, onL
 
   useEffect(() => () => { streamRef.current?.getTracks().forEach(t => t.stop()) }, [])
 
-  async function insertRows(rows: ReturnType<typeof mealInsert>[], msg: string) {
-    if (!userId || rows.length === 0) return
+  async function insertRows(rows: ReturnType<typeof mealInsert>[], msg: string): Promise<boolean> {
+    if (!userId || rows.length === 0) return false
     setBusy(true)
     const { ids, error } = await insertMeals(rows)
     setBusy(false)
-    if (error) { setNote('Could not save. Try again.'); return }
+    if (error) { setNote('Could not save, nothing was lost. Check your connection and tap Log again.'); return false }
     onLogged(msg, ids.length ? async () => { await supabase.from('meals').delete().in('id', ids) } : undefined)
+    return true
   }
 
   const logUsual = (u: (typeof usuals)[number]) =>
@@ -101,14 +102,15 @@ export function QuickFood({ userId, meals, todayStr, yesterdayStr, mealType, onL
 
   async function logRecipe() {
     const r = recipeDraft()
-    await insertRows([mealInsert({ ...r, meal_type: mealType }, userId ?? '', todayStr)], `+${XP_RATES.meal_logged} XP · ${r.name}`)
-    clearRecipe()
+    const ok = await insertRows([mealInsert({ ...r, meal_type: mealType }, userId ?? '', todayStr)], `+${XP_RATES.meal_logged} XP · ${r.name}`)
+    if (ok) clearRecipe()
   }
 
   async function logDraft() {
     if (!draft) return
     const d = scaled(draft)
-    await insertRows([mealInsert({ ...d, meal_type: mealType }, userId ?? '', todayStr)], `+${XP_RATES.meal_logged} XP · ${d.name}`)
+    const ok = await insertRows([mealInsert({ ...d, meal_type: mealType }, userId ?? '', todayStr)], `+${XP_RATES.meal_logged} XP · ${d.name}`)
+    if (!ok) return
     setDraft(null); setText(''); setResults([]); setMult(1); setNote(null)
   }
 
@@ -195,6 +197,7 @@ export function QuickFood({ userId, meals, todayStr, yesterdayStr, mealType, onL
       <form onSubmit={e => { e.preventDefault(); void (mode === 'describe' ? runDescribe() : runFind()) }} style={{ display: 'flex', gap: 8 }}>
         <input
           type="text" value={text} onChange={e => setText(e.target.value)} style={field}
+          maxLength={mode === 'describe' ? 300 : 100}
           aria-label={mode === 'describe' ? 'Describe your meal' : 'Food name or barcode number'}
           placeholder={mode === 'describe' ? 'Chick-fil-A sandwich and waffle fries' : 'Food name or barcode'}
         />
@@ -210,7 +213,12 @@ export function QuickFood({ userId, meals, todayStr, yesterdayStr, mealType, onL
         </div>
       )}
 
-      {note && <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 10, lineHeight: 1.4 }}>{note}</p>}
+      {note && <p role="status" style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 10, lineHeight: 1.4 }}>{note}</p>}
+      {mode === 'find' && (
+        <p style={{ fontSize: 11, color: 'var(--text-tertiary)', marginTop: 8, lineHeight: 1.4 }}>
+          Food data from USDA FoodData Central and Open Food Facts (ODbL).
+        </p>
+      )}
 
       {results.length > 0 && !draft && (
         <div style={{ marginTop: 10 }}>

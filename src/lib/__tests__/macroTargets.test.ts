@@ -30,3 +30,19 @@ describe('shiftDate', () => {
     expect(shiftDate('2026-02-28', 1)).toBe('2026-03-01')
   })
 })
+
+import { latestBody, nutritionTargetDays } from '../nutrition'
+
+describe('trust fixes', () => {
+  it('latestBody skips rows with no weight', () => {
+    const r = latestBody([{ weight_lbs: null, body_fat_pct: null }, { weight_lbs: 181, body_fat_pct: null }, { weight_lbs: 185, body_fat_pct: 14 }])
+    expect(r).toEqual({ weight: 181, bodyFat: 14 })
+  })
+  it('on-target ignores zero protein target, 0-cal rows and future dates', () => {
+    const meals = [{ date: '2026-12-14', calories: 2000, protein_g: 150 }]
+    expect(nutritionTargetDays(meals, { target: 2000, proteinTarget: 0 }, undefined, '2026-12-20')).toEqual([])
+    expect(nutritionTargetDays(meals, { target: 2000, proteinTarget: 150 }, undefined, '2026-12-20')).toEqual(['2026-12-14'])
+    expect(nutritionTargetDays(meals, { target: 2000, proteinTarget: 150 }, undefined, '2026-12-13')).toEqual([])
+    expect(nutritionTargetDays([{ date: '2026-12-14', calories: 0, protein_g: 150 }], { target: 1, proteinTarget: 1 }, undefined, '2026-12-20')).toEqual([])
+  })
+})

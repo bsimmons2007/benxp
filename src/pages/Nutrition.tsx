@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { TopBar } from '../components/layout/TopBar'
 import { PageWrapper } from '../components/layout/PageWrapper'
@@ -85,6 +85,9 @@ export function Nutrition() {
 
   const [toast,      setToast]      = useState<string | null>(null)
   const [toastUndo,  setToastUndo]  = useState<(() => void) | undefined>(undefined)
+  const toastSeqRef = useRef(0)
+  // Fresh key per toast so a second log inside the first one's window gets its own timer and Undo.
+  const toastSeq = useMemo(() => ++toastSeqRef.current, [toast, toastUndo])   // eslint-disable-line react-hooks/exhaustive-deps
 
   const [editMeal,  setEditMeal]  = useState<Meal | null>(null)
   const [editVals,  setEditVals]  = useState({ meal_type: 'Breakfast', name: '', calories: '', protein_g: '', carbs_g: '', fat_g: '', fiber_g: '', sugar_g: '', sodium_mg: '', notes: '' })
@@ -167,7 +170,7 @@ export function Nutrition() {
   async function addMeal() {
     if (!userId) return
     const cals = parseFloat(calories)
-    if (!isFinite(cals) || cals < 0) return
+    if (!isFinite(cals) || cals <= 0) { setToast('Enter calories above 0 to log a meal'); setToastUndo(undefined); return }
     setSubmitting(true)
     const row = {
       user_id:   userId,
@@ -359,8 +362,8 @@ export function Nutrition() {
                   disabled={submitting || !calories || parseFloat(calories) < 0 || !userId}
                   style={{
                     width: '100%', height: 46, borderRadius: 23, border: 0, marginTop: 12, fontSize: 15, fontWeight: 700,
-                    background: (!submitting && calories && parseFloat(calories) >= 0) ? 'var(--accent)' : 'var(--input-bg)',
-                    color: (!submitting && calories && parseFloat(calories) >= 0) ? 'var(--color-ink)' : 'var(--text-muted)',
+                    background: (!submitting && calories && parseFloat(calories) > 0) ? 'var(--accent)' : 'var(--input-bg)',
+                    color: (!submitting && calories && parseFloat(calories) > 0) ? 'var(--color-ink)' : 'var(--text-muted)',
                     cursor: (!submitting && calories) ? 'pointer' : 'default',
                   }}
                 >
@@ -607,8 +610,8 @@ export function Nutrition() {
             className="w-full mt-4 font-bold"
             style={{
               height: 52, borderRadius: 26, fontSize: 15,
-              background: (!submitting && calories && parseFloat(calories) >= 0) ? 'var(--cat-mood)' : 'var(--input-bg)',
-              color: (!submitting && calories && parseFloat(calories) >= 0) ? 'var(--surface-0)' : 'var(--text-muted)',
+              background: (!submitting && calories && parseFloat(calories) > 0) ? 'var(--cat-mood)' : 'var(--input-bg)',
+              color: (!submitting && calories && parseFloat(calories) > 0) ? 'var(--surface-0)' : 'var(--text-muted)',
               border: 'none', cursor: (!submitting && calories) ? 'pointer' : 'default',
             }}
           >
@@ -788,7 +791,7 @@ export function Nutrition() {
 
       </PageWrapper>
 
-      {toast && <Toast message={toast} onDone={() => { setToast(null); setToastUndo(undefined) }} onUndo={toastUndo} />}
+      {toast && <Toast key={toastSeq} message={toast} onDone={() => { setToast(null); setToastUndo(undefined) }} onUndo={toastUndo} />}
 
       {editMeal && (
         <EditModal

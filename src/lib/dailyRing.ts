@@ -128,7 +128,7 @@ export function computeRing(r: RawActivityData, todayStr: string, segments: Ring
 
   const moodDates = new Set<string>((r.moodRows ?? []).map(x => x.date))
   const mealsByDate = new Map<string, number>()
-  for (const m of r.mealRows ?? []) mealsByDate.set(m.date, (mealsByDate.get(m.date) ?? 0) + 1)
+  for (const m of r.mealRows ?? []) if (m.calories > 0) mealsByDate.set(m.date, (mealsByDate.get(m.date) ?? 0) + 1)
 
   const frac = (date: string) => ({
     sleep: sleepByDate.has(date) ? 1 : 0,

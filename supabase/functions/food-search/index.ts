@@ -7,6 +7,25 @@ const cors = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
 
+// Signed-in users only (the public anon key also passes verify_jwt, so check the token is a real user) plus a best-effort hourly cap.
+const hits = new Map<string, number[]>()
+async function guard(req: Request, limitPerHour: number): Promise<Response | null> {
+  const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '')
+  const url = Deno.env.get('SUPABASE_URL')
+  const anon = Deno.env.get('SUPABASE_ANON_KEY')
+  if (!url || !anon) return json({ error: 'misconfigured' }, 500)
+  if (!token) return json({ error: 'unauthorized' }, 401)
+  const r = await fetch(`${url}/auth/v1/user`, { headers: { apikey: anon, Authorization: `Bearer ${token}` } })
+  if (!r.ok) return json({ error: 'unauthorized' }, 401)
+  const uid = String((await r.json())?.id ?? '')
+  if (!uid) return json({ error: 'unauthorized' }, 401)
+  const now = Date.now()
+  const recent = (hits.get(uid) ?? []).filter(t => now - t < 3_600_000)
+  if (recent.length >= limitPerHour) return json({ error: 'rate_limited' }, 429)
+  recent.push(now); hits.set(uid, recent)
+  return null
+}
+
 interface Nutrient { nutrientId?: number; value?: number }
 interface Food {
   description?: string; brandName?: string; brandOwner?: string; dataType?: string
@@ -19,6 +38,8 @@ const title = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, c => c.toUpperC
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: cors })
   if (req.method !== 'POST') return json({ error: 'method' }, 405)
+  const blocked = await guard(req, 200)
+  if (blocked) return blocked
   let q = ''
   try { q = String((await req.json())?.q ?? '').trim() } catch { return json({ error: 'bad_request' }, 400) }
   if (q.length < 2 || q.length > 100) return json({ error: 'bad_query' }, 400)

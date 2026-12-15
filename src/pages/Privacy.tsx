@@ -138,7 +138,9 @@ export function Privacy() {
             Logging any of it is entirely optional, and it is only used to show you your own stats.
             By choosing to log it you consent to us storing it in your account. You can stop at any
             time, delete individual entries, export everything as CSV, or delete your account to
-            remove all of it. We never share it with third parties or use it for advertising.
+            remove all of it. We never sell it or use it for advertising. The only food-related text that
+            leaves our servers is what you type into the meal search and meal description boxes (see
+            Third-Party Services below).
           </p>
         </Section>
 
@@ -264,6 +266,25 @@ export function Privacy() {
               for details. No font request data is accessible to {APP_NAME}.
             </li>
             <li>
+              <strong style={{ color: 'var(--text-primary)' }}>Anthropic</strong> - only when you use
+              Describe it on the Nutrition page: the meal text you type is sent to Anthropic's Claude API
+              to estimate calories and macros. Your name, email and other data are not sent. Subject to{' '}
+              <a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noopener noreferrer"
+                style={{ color: 'var(--accent)' }}>Anthropic's Privacy Policy</a>
+            </li>
+            <li>
+              <strong style={{ color: 'var(--text-primary)' }}>USDA FoodData Central</strong> - the food
+              words you search for are sent (through our server) to the U.S. Department of Agriculture
+              food database. No account details are sent
+            </li>
+            <li>
+              <strong style={{ color: 'var(--text-primary)' }}>Open Food Facts</strong> - food searches
+              and barcodes you scan are sent from your device to the Open Food Facts database, which
+              sees your IP address like any website. Its data is available under the{' '}
+              <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer"
+                style={{ color: 'var(--accent)' }}>Open Database License</a>
+            </li>
+            <li>
               <strong style={{ color: 'var(--text-primary)' }}>Google and Apple sign-in</strong> - optional
               ways to log in. Subject to each provider's own privacy policy
             </li>
@@ -274,8 +295,8 @@ export function Privacy() {
 
         <Section title="8. Data Sharing">
           <p>
-            We do not sell, rent, license, or share your personal data with any third party.
-            The only exceptions are:
+            We do not sell, rent, or license your personal data. We share it with no one beyond the
+            service providers listed above (for the stated purpose only) and the exceptions below:
           </p>
           <ul style={{ marginTop: 8, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
             <li>
