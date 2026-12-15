@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { TopBar } from '../components/layout/TopBar'
 import { PageWrapper } from '../components/layout/PageWrapper'
 import { Card } from '../components/ui/Card'
+import { fetchAll } from '../lib/fetchAll'
 import { QuickFood, guessMealType, type MealType } from '../components/nutrition/QuickFood'
 import { ProteinHero } from '../components/nutrition/ProteinHero'
 import { SavedMeals, useSavedMeals, SAVE_MSG } from '../components/nutrition/SavedMeals'
@@ -116,12 +117,8 @@ export function Nutrition() {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) { setLoading(false); return }
     setUserId(user.id)
-    const { data, error } = await supabase
-      .from('meals')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('date', { ascending: false })
-      .order('created_at', { ascending: false })
+    const { data: rows, error } = await fetchAll<Meal>(() => supabase.from('meals').select('*').eq('user_id', user.id))
+    const data = rows ? [...rows].sort((a, b) => (b.date + (b.created_at ?? '')).localeCompare(a.date + (a.created_at ?? ''))) : null
     if (error) {
       if (isMissingTableError(error)) setMissingTable(true)
       else setLoadError(true)
@@ -286,7 +283,7 @@ export function Nutrition() {
           title="Nutrition"
           sub={`Today: ${caloriesToday.toLocaleString()} kcal`}
           stats={[
-            { label: 'Calories', value: caloriesToday.toLocaleString(), color: 'var(--cat-mood)' },
+            { label: 'Calories', value: caloriesToday.toLocaleString(), color: 'var(--cat-nutrition)' },
             { label: 'Protein', value: Math.round(proteinToday), unit: 'g' },
             { label: 'Carbs', value: Math.round(todayMeals.reduce((sum, m) => sum + n(m.carbs_g), 0)), unit: 'g' },
             { label: 'Meals', value: todayMeals.length },
@@ -297,7 +294,7 @@ export function Nutrition() {
         <DeskRow>
           <div style={{ flex: 1.5, minWidth: 0 }}>
             <DeskCard label="Calories, 7 days">
-              <DeskBars color="var(--cat-mood)" goal={targets?.target} ariaLabel="Calories, last 7 days" data={calBars} />
+              <DeskBars color="var(--cat-nutrition)" goal={targets?.target} ariaLabel="Calories, last 7 days" data={calBars} />
             </DeskCard>
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -312,9 +309,9 @@ export function Nutrition() {
                       aria-pressed={mealType === t}
                       style={{
                         minHeight: 36, padding: '0 12px', borderRadius: 18, fontSize: 12, fontWeight: 700, cursor: 'pointer',
-                        background: mealType === t ? 'var(--cat-mood)' : 'transparent',
-                        color: mealType === t ? 'var(--surface-0)' : 'var(--text-primary)',
-                        border: `1.5px solid ${mealType === t ? 'var(--cat-mood)' : 'var(--border-default)'}`,
+                        background: mealType === t ? 'var(--cat-nutrition)' : 'transparent',
+                        color: mealType === t ? 'var(--color-ink)' : 'var(--text-primary)',
+                        border: `1.5px solid ${mealType === t ? 'var(--cat-nutrition)' : 'var(--border-default)'}`,
                       }}
                     >{t}</button>
                   ))}
@@ -459,17 +456,17 @@ export function Nutrition() {
               <div className="flex items-end justify-between mb-2">
                 <div>
                   <p className="font-mono" style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Calories</p>
-                  <p style={{ fontSize: 40, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-0.02em', color: 'var(--cat-mood)' }}>
+                  <p style={{ fontSize: 40, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>
                     {caloriesToday.toLocaleString()}<span className="font-mono" style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)', marginLeft: 3 }}>/ {targets.target.toLocaleString()}</span>
                   </p>
                 </div>
                 {calRemaining != null && calRemaining >= 0 && (
-                  <span className="font-mono" style={{ display: 'inline-flex', alignItems: 'center', height: 26, padding: '0 10px', borderRadius: 13, background: 'var(--cat-mood)', color: 'var(--surface-0)', fontSize: 12, fontWeight: 700 }}>
+                  <span className="font-mono" style={{ display: 'inline-flex', alignItems: 'center', height: 26, padding: '0 10px', borderRadius: 13, background: 'var(--cat-nutrition)', color: 'var(--color-ink)', fontSize: 12, fontWeight: 700 }}>
                     {calRemaining.toLocaleString()} left
                   </span>
                 )}
               </div>
-              <ProgressBar value={targets.target > 0 ? caloriesToday / targets.target : 0} height={10} color="var(--cat-mood)" />
+              <ProgressBar value={targets.target > 0 ? caloriesToday / targets.target : 0} height={10} color="var(--cat-nutrition)" />
               <p style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: (calRemaining ?? 0) >= 0 ? 'var(--text-tertiary)' : 'var(--red)', marginTop: 6 }}>
                 {calRemaining != null && calRemaining >= 0
                   ? `${calRemaining.toLocaleString()} cal remaining`
@@ -523,7 +520,7 @@ export function Nutrition() {
                 Set up your calorie targets
               </p>
               <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.6 }}>
-                To compute a daily target, either log a body-fat % in <Link to="/measurements" style={{ color: 'var(--accent)', fontWeight: 600 }}>Measurements</Link>, or fill in your height, age, and sex under{' '}
+                You need two things: your weight, logged in <Link to="/measurements" style={{ color: 'var(--accent)', fontWeight: 600 }}>Measurements</Link>, and either a body-fat % there too, or your height, age and sex under{' '}
                 <Link to="/settings" style={{ color: 'var(--accent)', fontWeight: 600 }}>Settings &rarr; Nutrition Profile</Link>. You can still log meals below.
               </p>
             </div>
@@ -544,9 +541,9 @@ export function Nutrition() {
                 onClick={() => setMealType(t)}
                 style={{
                   minHeight: 44, padding: '0 14px', borderRadius: 22, fontSize: 13, fontWeight: 700,
-                  background: mealType === t ? 'var(--cat-mood)' : 'transparent',
-                  color: mealType === t ? 'var(--surface-0)' : 'var(--text-primary)',
-                  border: `1.5px solid ${mealType === t ? 'var(--cat-mood)' : 'var(--border-default)'}`,
+                  background: mealType === t ? 'var(--cat-nutrition)' : 'transparent',
+                  color: mealType === t ? 'var(--color-ink)' : 'var(--text-primary)',
+                  border: `1.5px solid ${mealType === t ? 'var(--cat-nutrition)' : 'var(--border-default)'}`,
                   cursor: 'pointer',
                 }}
               >
@@ -610,8 +607,8 @@ export function Nutrition() {
             className="w-full mt-4 font-bold"
             style={{
               height: 52, borderRadius: 26, fontSize: 15,
-              background: (!submitting && calories && parseFloat(calories) > 0) ? 'var(--cat-mood)' : 'var(--input-bg)',
-              color: (!submitting && calories && parseFloat(calories) > 0) ? 'var(--surface-0)' : 'var(--text-muted)',
+              background: (!submitting && calories && parseFloat(calories) > 0) ? 'var(--cat-nutrition)' : 'var(--input-bg)',
+              color: (!submitting && calories && parseFloat(calories) > 0) ? 'var(--color-ink)' : 'var(--text-muted)',
               border: 'none', cursor: (!submitting && calories) ? 'pointer' : 'default',
             }}
           >
@@ -641,14 +638,14 @@ export function Nutrition() {
                   <button
                     onClick={() => saveAsUsual(m)}
                     aria-label="Save as usual"
-                    style={{ height: 28, padding: '0 8px', marginLeft: 'auto', marginRight: 6, borderRadius: 8, flexShrink: 0, fontSize: 11, fontWeight: 700, background: 'var(--surface-1)', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)' }}
+                    style={{ minHeight: 44, minWidth: 44, padding: '0 10px', marginLeft: 'auto', marginRight: 2, borderRadius: 8, flexShrink: 0, fontSize: 11, fontWeight: 700, background: 'var(--surface-1)', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)' }}
                   >
                     Save
                   </button>
                   <button
                     onClick={() => openEdit(m)}
                     aria-label="Edit meal"
-                    style={{ width: 28, height: 28, borderRadius: 8, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--surface-1)', border: 'none', cursor: 'pointer' }}
+                    style={{ width: 44, height: 44, borderRadius: 8, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--surface-1)', border: 'none', cursor: 'pointer' }}
                   >
                     <EditIcon size={13} color="var(--text-muted)" />
                   </button>
@@ -735,14 +732,14 @@ export function Nutrition() {
                 {dayGroups.slice(0, visibleGroups).map(g => (
                   <Card key={g.date} noPadding>
                     <div
-                      className="flex items-center justify-between"
-                      style={{ padding: '10px 14px', borderBottom: '1px solid var(--border-faint)' }}
+                      className="flex items-center justify-between flex-wrap gap-x-3"
+                      style={{ padding: '6px 14px', borderBottom: '1px solid var(--border-faint)' }}
                     >
                       <div className="flex items-center gap-2">
                         <FlameIcon size={14} color="var(--accent)" />
                         <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>{formatDate(g.date)}</span>
                       </div>
-                      <span className="flex items-center gap-2">
+                      <span className="flex items-center gap-2 flex-wrap">
                         <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text-tertiary)' }}>
                           {g.calories.toLocaleString()} cal · {Math.round(g.protein)}g P
                         </span>
