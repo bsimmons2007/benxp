@@ -109,14 +109,19 @@ export async function searchFoods(q: string): Promise<FoodItem[]> {
 
 export interface MealEstimate extends FoodItem { confidence: 'high' | 'medium' | 'low' }
 
-export type EstimateResult = { ok: true; meal: MealEstimate } | { ok: false; reason: 'not_configured' | 'failed' }
+export type EstimateResult = { ok: true; meal: MealEstimate } | { ok: false; reason: 'not_configured' | 'rate_limited' | 'signed_out' | 'too_long' | 'network' | 'failed' }
 
 export async function estimateMeal(text: string): Promise<EstimateResult> {
   try {
     const { data, error } = await supabase.functions.invoke('estimate-meal', { body: { text } })
     if (error || !data || data.error) {
-      const ctx = (error as { context?: { status?: number } } | null)?.context
-      return { ok: false, reason: ctx?.status === 503 || data?.error === 'not_configured' || ctx?.status === 404 ? 'not_configured' : 'failed' }
+      const status = (error as { context?: { status?: number } } | null)?.context?.status
+      if (status === 503 || data?.error === 'not_configured' || status === 404) return { ok: false, reason: 'not_configured' }
+      if (status === 429) return { ok: false, reason: 'rate_limited' }
+      if (status === 401) return { ok: false, reason: 'signed_out' }
+      if (status === 400) return { ok: false, reason: 'too_long' }
+      if (status == null) return { ok: false, reason: 'network' }
+      return { ok: false, reason: 'failed' }
     }
     return { ok: true, meal: { name: data.name, calories: data.calories, protein_g: data.protein_g, carbs_g: data.carbs_g, fat_g: data.fat_g, ...(data.fiber_g != null ? { fiber_g: data.fiber_g } : {}), ...(data.sugar_g != null ? { sugar_g: data.sugar_g } : {}), ...(data.sodium_mg != null ? { sodium_mg: data.sodium_mg } : {}), serving: '1 meal', confidence: data.confidence } }
   } catch { return { ok: false, reason: 'failed' } }

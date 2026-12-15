@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase'
 import { Card } from '../ui/Card'
 import { XP_RATES } from '../../lib/xp'
 import { usualMeals, mealsOn, mealInsert, insertMeals, sumMicros, microText, type MealRow, type Micros } from '../../lib/mealQuick'
+import { loadSaved } from '../../lib/savedMeals'
 import { estimateMeal, lookupBarcode, searchFoodsDetailed, isBarcode, type FoodItem, type MealEstimate } from '../../lib/foodLookup'
 
 export type MealType = 'Breakfast' | 'Lunch' | 'Dinner' | 'Snack'
@@ -30,6 +31,15 @@ interface Props {
 }
 
 type Draft = (FoodItem & { confidence?: MealEstimate['confidence'] }) | null
+
+const DESCRIBE_NOTES: Record<'not_configured' | 'rate_limited' | 'signed_out' | 'too_long' | 'network' | 'failed', string> = {
+  not_configured: 'Describe it is not available right now. Use Find food or type the numbers in Add a meal.',
+  rate_limited: 'You have used a lot of estimates this hour. Try again later, or use Find food.',
+  signed_out: 'Please sign in again to use Describe it.',
+  too_long: 'That is too long or too short. Keep it to a sentence about one meal.',
+  network: 'No connection. Check your signal and try again.',
+  failed: 'The estimate service had a problem, so nothing was logged. Try again, or use Find food.',
+}
 
 export function QuickFood({ userId, meals, todayStr, yesterdayStr, mealType, onLogged, onSaveDraft }: Props) {
   const usuals = useMemo(() => usualMeals(meals, 6), [meals])
@@ -121,7 +131,7 @@ export function QuickFood({ userId, meals, todayStr, yesterdayStr, mealType, onL
     const r = await estimateMeal(t)
     setBusy(false)
     if (r.ok) openDraft(r.meal)
-    else setNote(r.reason === 'not_configured' ? 'Describe-it needs the estimate service switched on. Use Find food meanwhile.' : 'Could not estimate that. Try rewording it.')
+    else setNote(DESCRIBE_NOTES[r.reason])
   }
 
   async function runFind(q = text.trim()) {
@@ -132,7 +142,14 @@ export function QuickFood({ userId, meals, todayStr, yesterdayStr, mealType, onL
         const f = await lookupBarcode(q)
         if (f) openDraft(f); else setNote('No product found for that barcode.')
       } else {
-        const { items, usda, off } = await searchFoodsDetailed(q)
+        const { items: found, usda, off } = await searchFoodsDetailed(q)
+        const needle = q.toLowerCase()
+        const mine: FoodItem[] = loadSaved().filter(s => s.name.toLowerCase().includes(needle)).slice(0, 3).map(s => ({
+          name: s.name, calories: s.calories, protein_g: s.protein_g, carbs_g: s.carbs_g, fat_g: s.fat_g,
+          ...(s.fiber_g != null ? { fiber_g: s.fiber_g } : {}), ...(s.sugar_g != null ? { sugar_g: s.sugar_g } : {}), ...(s.sodium_mg != null ? { sodium_mg: s.sodium_mg } : {}),
+          serving: 'Your saved meal',
+        }))
+        const items = [...mine, ...found]
         setResults(items)
         if (!items.length) {
           setNote(usda === 'rate_limited' ? 'USDA food search is busy right now. Try again in a minute, or use Describe it.'

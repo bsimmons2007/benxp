@@ -23,7 +23,7 @@ import { NutritionWellnessChart } from '../components/charts/NutritionWellnessCh
 import { supabase } from '../lib/supabase'
 import { deleteWithUndo } from '../lib/deleteWithUndo'
 import { today as appToday, formatDate, isMissingTableError } from '../lib/utils'
-import { getLastUsed, setLastUsed } from '../lib/lastUsed'
+import { setLastUsed } from '../lib/lastUsed'
 import { playXPGain } from '../lib/sounds'
 import { XP_RATES } from '../lib/xp'
 import {
@@ -69,9 +69,6 @@ export function Nutrition() {
 
   const [goal, setGoal] = useState<GoalMode>(() => getNutritionProfile().goal)
 
-  const [mealType, setMealType] = useState<Meal['meal_type']>(
-    () => getLastUsed('meal_type', 'Breakfast') as Meal['meal_type'],
-  )
   const [calories, setCalories] = useState('')
   const [showDetails, setShowDetails] = useState(false)
   const [name,    setName]    = useState('')
@@ -100,6 +97,8 @@ export function Nutrition() {
   const [logDate, setLogDate] = useState(todayStr)
   const [pickedType, setPickedType] = useState<MealType | null>(null)
   const logType: MealType = pickedType ?? (logDate === todayStr ? guessMealType() : 'Dinner')
+  const mealType: Meal['meal_type'] = logType
+  const setMealType = (t: Meal['meal_type']) => setPickedType(t)
   const savedList = useSavedMeals()
   const saveAsUsual = (m: Parameters<typeof savedList.save>[0]) => { setToast(SAVE_MSG[savedList.save(m)]); setToastUndo(undefined) }
 
@@ -137,6 +136,11 @@ export function Nutrition() {
   const burnToday = useMemo(() => burnOn(rawRows, todayStr, stats.latestWeight), [rawRows, todayStr, stats.latestWeight])
   const carbsToday = useMemo(() => todayMeals.reduce((s, m) => s + n(m.carbs_g), 0), [todayMeals])
   const fatToday = useMemo(() => todayMeals.reduce((s, m) => s + n(m.fat_g), 0), [todayMeals])
+  const hasTwoWeeks = useMemo(() => {
+    if (allMeals.length === 0) return false
+    const dates = allMeals.map(m => m.date).sort()
+    return (new Date(dates[dates.length - 1] + 'T12:00:00').getTime() - new Date(dates[0] + 'T12:00:00').getTime()) / 86400000 >= 13
+  }, [allMeals])
   const microToday = useMemo(() => {
     const m = sumMicros(todayMeals)
     const prof = getNutritionProfile()
@@ -147,6 +151,17 @@ export function Nutrition() {
     return parts.length ? parts.join(' · ') : microText(m)
   }, [todayMeals])
   const proteinToday  = useMemo(() => todayMeals.reduce((s, m) => s + n(m.protein_g), 0), [todayMeals])
+
+  async function logAgain(m: Meal) {
+    if (!userId) return
+    const row = mealInsert({ name: m.name, meal_type: logType, calories: m.calories, protein_g: m.protein_g, carbs_g: m.carbs_g, fat_g: m.fat_g, fiber_g: m.fiber_g, sugar_g: m.sugar_g, sodium_mg: m.sodium_mg }, userId, logDate)
+    const { ids, error } = await insertMeals([row])
+    if (error) { setToast('Could not log that again. Try again.'); setToastUndo(undefined); return }
+    setEditMeal(null)
+    setToast(`+${XP_RATES.meal_logged} XP · ${m.name ?? logType} logged again`)
+    setToastUndo(() => async () => { await supabase.from('meals').delete().in('id', ids); await load(); refreshXP(['meals']); refreshActivity() })
+    await load(); refreshXP(['meals']); refreshActivity()
+  }
 
   async function copyDay(meals: Meal[]) {
     if (!userId || meals.length === 0) return
@@ -658,7 +673,15 @@ export function Nutrition() {
           </>}
         />
 
-        {/* CORRELATION CHARTS */}
+        {/* CORRELATION CHARTS: only once there are two weeks of meals, so a new account sees one line instead of four empty cards */}
+        {!hasTwoWeeks && (
+          <Card className="mb-4">
+            <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+              Trend charts unlock after about two weeks of logging meals.
+            </p>
+          </Card>
+        )}
+        {hasTwoWeeks && <>
         <Card className="mb-4">
           <p className="card-title mb-2">Calories vs Training Volume</p>
           <CalorieVolumeChart />
@@ -678,6 +701,7 @@ export function Nutrition() {
           <p className="card-title mb-2">Fuel vs Recovery</p>
           <NutritionWellnessChart />
         </Card>
+        </>}
 
         {/* HISTORY */}
         <div>
@@ -799,6 +823,12 @@ export function Nutrition() {
           saving={savingEdit}
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {editMeal && (
+              <button type="button" onClick={() => void logAgain(editMeal)}
+                style={{ minHeight: 44, borderRadius: 12, fontSize: 14, fontWeight: 700, background: 'var(--surface-1)', border: '1.5px solid var(--border-default)', color: 'var(--text-primary)', cursor: 'pointer' }}>
+                Log again {logDate === todayStr ? 'today' : `on ${formatDate(logDate)}`} as {logType}
+              </button>
+            )}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               <label style={{ fontSize: 13, color: 'var(--text-muted)' }}>Meal</label>
               <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
