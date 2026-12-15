@@ -12,6 +12,7 @@ Everything shipped has been cleared from this list (see git history). Effort: S 
 - [ ] **Phone-check the round-2 nutrition pieces:** protein ring on /nutrition, Save as usual + saved meals, training-aware toggle (Settings > Nutrition), nutrition streak line, intake trend chart, Fuel row in the extension popup (reload it at chrome://extensions).
 - [x] **Run `migrations/phase11-meal-micros.sql`** in the Supabase SQL Editor (adds fiber_g, sugar_g, sodium_mg to meals). Until then meals log without those fields (the insert retries without them).
 - [ ] **Optional: add secret `FDC_API_KEY`** to the `food-search` edge function (free key at fdc.nal.usda.gov/api-key-signup). Without it USDA search uses the shared DEMO_KEY and can rate-limit.
+- [ ] Phone-check manual fiber/sugar/sodium fields (Add a meal, edit modal), the training-burn line and the on-target day line on /nutrition. The on-target moment is a plain line for now; the design session's A/B/C pick will restyle it.
 - [ ] Phone-check USDA food search (Find food), recipe builder (Add to recipe in Quick add), and the micros line on /nutrition.
 
 ## Small gaps (known, low impact)

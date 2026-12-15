@@ -26,7 +26,7 @@ import { getLastUsed, setLastUsed } from '../lib/lastUsed'
 import { playXPGain } from '../lib/sounds'
 import { XP_RATES } from '../lib/xp'
 import {
-  getNutritionProfile, setNutritionProfile, computeTargets, getTrainingAware, adjustTargetForDay, workoutDates,
+  getNutritionProfile, setNutritionProfile, computeTargets, getTrainingAware, adjustTargetForDay, workoutDates, nutritionTargetDays, NUTRITION_TARGET_DAY_XP,
   type GoalMode, type CalorieTargets,
 } from '../lib/nutrition'
 import { useStore } from '../store/useStore'
@@ -34,7 +34,8 @@ import { usePageTitle } from '../hooks/usePageTitle'
 import type { Meal } from '../types'
 import { DesktopLogHeader, LogColumns } from '../components/logs/desktopLog'
 import { DeskCard, DeskRow, DeskBars, DeskInputLabel, DESK_FIELD, lastNDays } from '../components/logs/desktopCharts'
-import { sumMicros, microText } from '../lib/mealQuick'
+import { sumMicros, microText, microFields, type Micros } from '../lib/mealQuick'
+import { burnOn } from '../lib/burn'
 
 const MEAL_TYPES: Meal['meal_type'][] = ['Breakfast', 'Lunch', 'Dinner', 'Snack']
 const GOALS: { key: GoalMode; label: string }[] = [
@@ -76,6 +77,9 @@ export function Nutrition() {
   const [protein, setProtein] = useState('')
   const [carbs,   setCarbs]   = useState('')
   const [fat,     setFat]     = useState('')
+  const [fiber,   setFiber]   = useState('')
+  const [sugar,   setSugar]   = useState('')
+  const [sodium,  setSodium]  = useState('')
   const [notes,   setNotes]   = useState('')
   const [submitting, setSubmitting] = useState(false)
 
@@ -83,7 +87,7 @@ export function Nutrition() {
   const [toastUndo,  setToastUndo]  = useState<(() => void) | undefined>(undefined)
 
   const [editMeal,  setEditMeal]  = useState<Meal | null>(null)
-  const [editVals,  setEditVals]  = useState({ meal_type: 'Breakfast', name: '', calories: '', protein_g: '', carbs_g: '', fat_g: '', notes: '' })
+  const [editVals,  setEditVals]  = useState({ meal_type: 'Breakfast', name: '', calories: '', protein_g: '', carbs_g: '', fat_g: '', fiber_g: '', sugar_g: '', sodium_mg: '', notes: '' })
   const [savingEdit, setSavingEdit] = useState(false)
 
   const [visibleGroups, setVisibleGroups] = useState(10)
@@ -126,6 +130,8 @@ export function Nutrition() {
 
   const todayMeals = useMemo(() => allMeals.filter(m => m.date === todayStr), [allMeals, todayStr])
   const caloriesToday = useMemo(() => todayMeals.reduce((s, m) => s + n(m.calories), 0), [todayMeals])
+  const onTargetToday = useMemo(() => !!targets && nutritionTargetDays(todayMeals, targets).includes(todayStr), [targets, todayMeals, todayStr])
+  const burnToday = useMemo(() => burnOn(rawRows, todayStr, stats.latestWeight), [rawRows, todayStr, stats.latestWeight])
   const microToday = useMemo(() => microText(sumMicros(todayMeals)), [todayMeals])
   const proteinToday  = useMemo(() => todayMeals.reduce((s, m) => s + n(m.protein_g), 0), [todayMeals])
 
@@ -149,8 +155,13 @@ export function Nutrition() {
       carbs_g:   carbs   ? Math.round(parseFloat(carbs))   : null,
       fat_g:     fat     ? Math.round(parseFloat(fat))     : null,
       notes:     notes.trim() || null,
+      ...microFields({ fiber_g: fiber, sugar_g: sugar, sodium_mg: sodium }),
     }
-    const { data, error } = await supabase.from('meals').insert(row).select().single()
+    let { data, error } = await supabase.from('meals').insert(row).select().single()
+    if (error && ('fiber_g' in row || 'sugar_g' in row || 'sodium_mg' in row)) {
+      const { fiber_g: _f, sugar_g: _s, sodium_mg: _n, ...plain } = row as typeof row & Micros
+      ;({ data, error } = await supabase.from('meals').insert(plain).select().single())
+    }
     setSubmitting(false)
     if (error) { setToast('Failed to log — try again'); setToastUndo(undefined); return }
 
@@ -165,7 +176,7 @@ export function Nutrition() {
       refreshActivity()
     })
 
-    setCalories(''); setName(''); setProtein(''); setCarbs(''); setFat(''); setNotes('')
+    setCalories(''); setName(''); setProtein(''); setCarbs(''); setFat(''); setFiber(''); setSugar(''); setSodium(''); setNotes('')
     setShowDetails(false)
     await load()
     refreshXP()
@@ -180,6 +191,9 @@ export function Nutrition() {
       protein_g: m.protein_g != null ? String(m.protein_g) : '',
       carbs_g:   m.carbs_g   != null ? String(m.carbs_g)   : '',
       fat_g:     m.fat_g     != null ? String(m.fat_g)     : '',
+      fiber_g:   m.fiber_g   != null ? String(m.fiber_g)   : '',
+      sugar_g:   m.sugar_g   != null ? String(m.sugar_g)   : '',
+      sodium_mg: m.sodium_mg != null ? String(m.sodium_mg) : '',
       notes:     m.notes ?? '',
     })
     setEditMeal(m)
@@ -188,7 +202,7 @@ export function Nutrition() {
   async function saveEdit() {
     if (!editMeal) return
     setSavingEdit(true)
-    const { error } = await supabase.from('meals').update({
+    const edited = {
       meal_type: editVals.meal_type,
       name:      editVals.name.trim() || null,
       calories:  (() => { const c = parseFloat(editVals.calories); return Math.round(isFinite(c) ? c : editMeal.calories) })(),
@@ -196,7 +210,10 @@ export function Nutrition() {
       carbs_g:   editVals.carbs_g   ? Math.round(parseFloat(editVals.carbs_g))   : null,
       fat_g:     editVals.fat_g     ? Math.round(parseFloat(editVals.fat_g))     : null,
       notes:     editVals.notes.trim() || null,
-    }).eq('id', editMeal.id)
+    }
+    const micros = microFields({ fiber_g: editVals.fiber_g, sugar_g: editVals.sugar_g, sodium_mg: editVals.sodium_mg }, true)
+    let { error } = await supabase.from('meals').update({ ...edited, ...micros }).eq('id', editMeal.id)
+    if (error) ({ error } = await supabase.from('meals').update(edited).eq('id', editMeal.id))
     setSavingEdit(false)
     if (!error) { setEditMeal(null); await load(); refreshXP(); refreshActivity() }
   }
@@ -299,6 +316,20 @@ export function Nutrition() {
                     <input type="number" inputMode="numeric" value={fat} onChange={e => setFat(e.target.value)} style={DESK_FIELD} />
                   </label>
                 </div>
+                <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
+                  <label style={{ flex: 1, minWidth: 0 }}>
+                    <DeskInputLabel>Fiber (g)</DeskInputLabel>
+                    <input type="number" inputMode="decimal" value={fiber} onChange={e => setFiber(e.target.value)} style={DESK_FIELD} />
+                  </label>
+                  <label style={{ flex: 1, minWidth: 0 }}>
+                    <DeskInputLabel>Sugar (g)</DeskInputLabel>
+                    <input type="number" inputMode="decimal" value={sugar} onChange={e => setSugar(e.target.value)} style={DESK_FIELD} />
+                  </label>
+                  <label style={{ flex: 1, minWidth: 0 }}>
+                    <DeskInputLabel>Sodium (mg)</DeskInputLabel>
+                    <input type="number" inputMode="numeric" value={sodium} onChange={e => setSodium(e.target.value)} style={DESK_FIELD} />
+                  </label>
+                </div>
                 <button
                   type="submit"
                   disabled={submitting || !calories || parseFloat(calories) < 0 || !userId}
@@ -374,6 +405,9 @@ export function Nutrition() {
 
           {targets ? (
             <>
+              <p className="font-mono" style={{ fontSize: 12, fontWeight: onTargetToday ? 700 : 500, color: onTargetToday ? 'var(--green)' : 'var(--text-tertiary)', marginBottom: 8 }}>
+                {onTargetToday ? `On target today, +${NUTRITION_TARGET_DAY_XP} XP` : `On-target day: protein 90%+ and calories within 15% earns +${NUTRITION_TARGET_DAY_XP} XP`}
+              </p>
               <div className="flex items-end justify-between mb-2">
                 <div>
                   <p className="font-mono" style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Calories</p>
@@ -393,6 +427,11 @@ export function Nutrition() {
                   ? `${calRemaining.toLocaleString()} cal remaining`
                   : `${Math.abs(calRemaining ?? 0).toLocaleString()} cal over`}
               </p>
+              {burnToday > 0 && (
+                <p style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text-tertiary)', marginTop: 4 }}>
+                  Training burn about {burnToday.toLocaleString()} cal (estimate, net {(caloriesToday - burnToday).toLocaleString()}). Your target already assumes an activity level.
+                </p>
+              )}
 
               <div className="flex items-baseline justify-between mb-1.5 mt-4">
                 <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Protein</span>
@@ -484,6 +523,11 @@ export function Nutrition() {
                 <Input label="Protein (g)" type="number" value={protein} onChange={e => setProtein(e.target.value)} />
                 <Input label="Carbs (g)"   type="number" value={carbs}   onChange={e => setCarbs(e.target.value)} />
                 <Input label="Fat (g)"     type="number" value={fat}     onChange={e => setFat(e.target.value)} />
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <Input label="Fiber (g)"   type="number" value={fiber}  onChange={e => setFiber(e.target.value)} />
+                <Input label="Sugar (g)"   type="number" value={sugar}  onChange={e => setSugar(e.target.value)} />
+                <Input label="Sodium (mg)" type="number" value={sodium} onChange={e => setSodium(e.target.value)} />
               </div>
               <div className="flex flex-col gap-1.5">
                 <label className="section-label">Notes</label>
@@ -717,6 +761,9 @@ export function Nutrition() {
               { label: 'Protein (g)', key: 'protein_g' as const, type: 'number' },
               { label: 'Carbs (g)',   key: 'carbs_g'   as const, type: 'number' },
               { label: 'Fat (g)',     key: 'fat_g'     as const, type: 'number' },
+              { label: 'Fiber (g)',   key: 'fiber_g'   as const, type: 'number' },
+              { label: 'Sugar (g)',   key: 'sugar_g'   as const, type: 'number' },
+              { label: 'Sodium (mg)', key: 'sodium_mg' as const, type: 'number' },
             ]).map(({ label, key, type }) => (
               <div key={key} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 <label style={{ fontSize: 13, color: 'var(--text-muted)' }}>{label}</label>

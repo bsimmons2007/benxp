@@ -80,3 +80,15 @@ export function microText(m: Micros): string {
   if (hasVal(m.sodium_mg)) parts.push(`Sodium ${Math.round(m.sodium_mg).toLocaleString()}mg`)
   return parts.join(' · ')
 }
+
+/** Form strings to micro fields: blank is skipped (or null when clearing an existing value on edit). */
+export function microFields(v: { fiber_g: string; sugar_g: string; sodium_mg: string }, clearBlank = false): Micros {
+  const out: Micros = {}
+  for (const k of MICRO_KEYS) {
+    const raw = v[k].trim()
+    const n = parseFloat(raw)
+    if (raw && isFinite(n) && n >= 0) out[k] = Math.round(n * 10) / 10
+    else if (clearBlank) out[k] = null
+  }
+  return out
+}
