@@ -13,6 +13,9 @@ export interface NutritionProfile {
   bulkSurplus: number
   cutDeficit: number
   proteinPerLb: number
+  fatPct: number        // share of calories from fat (0.2-0.4)
+  fiberGoal: number     // grams per day
+  sodiumLimit: number   // mg per day
 }
 
 export const DEFAULT_NUTRITION_PROFILE: NutritionProfile = {
@@ -24,6 +27,9 @@ export const DEFAULT_NUTRITION_PROFILE: NutritionProfile = {
   bulkSurplus: 300,
   cutDeficit: 500,
   proteinPerLb: 0.8,
+  fatPct: 0.3,
+  fiberGoal: 30,
+  sodiumLimit: 2300,
 }
 
 const PREF_KEY = 'nutritionProfile'
@@ -63,6 +69,8 @@ export interface CalorieTargets {
   tdee: number
   target: number
   proteinTarget: number
+  fatTarget: number
+  carbTarget: number
   formula: BmrFormula
   adjustment: number   // signed surplus(+)/deficit(-) applied to TDEE
 }
@@ -99,11 +107,18 @@ export function computeTargets(
     profile.goal === 'bulk' ? profile.bulkSurplus :
     profile.goal === 'cut'  ? -profile.cutDeficit : 0
 
+  const target = Math.round(tdee + adjustment)
+  const proteinTarget = Math.round(weightLbs * profile.proteinPerLb)
+  const fatPct = profile.fatPct > 0 && profile.fatPct < 0.6 ? profile.fatPct : DEFAULT_NUTRITION_PROFILE.fatPct
+  const fatTarget = Math.round((target * fatPct) / 9)
+  const carbTarget = Math.max(0, Math.round((target - proteinTarget * 4 - fatTarget * 9) / 4))
   return {
     bmr: Math.round(bmr),
     tdee: Math.round(tdee),
-    target: Math.round(tdee + adjustment),
-    proteinTarget: Math.round(weightLbs * profile.proteinPerLb),
+    target,
+    proteinTarget,
+    fatTarget,
+    carbTarget,
     formula,
     adjustment,
   }
@@ -186,4 +201,11 @@ export function makeTargetResolver(
 ): (date: string) => number {
   if (!enabled) return () => t.target
   return d => adjustTargetForDay(t, workouts.has(d))
+}
+
+/** Same targets with a different calorie target (training-aware days): protein stays, fat and carbs re-split. */
+export function retarget(t: CalorieTargets, target: number, fatPct = DEFAULT_NUTRITION_PROFILE.fatPct): CalorieTargets {
+  const fatTarget = Math.round((target * fatPct) / 9)
+  const carbTarget = Math.max(0, Math.round((target - t.proteinTarget * 4 - fatTarget * 9) / 4))
+  return { ...t, target, fatTarget, carbTarget }
 }

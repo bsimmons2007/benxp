@@ -127,6 +127,53 @@ function patchNutrition(patch: Partial<ReturnType<typeof getNutritionProfile>>) 
             }
           />
           <Row
+            label="Fat share"
+            sub="Percent of calories from fat. Carbs fill the rest."
+            right={
+              <input
+                type="number"
+                inputMode="numeric"
+                min={20}
+                max={40}
+                aria-label="Fat share percent"
+                value={Math.round(nutrition.fatPct * 100)}
+                onChange={e => { const v = Number(e.target.value); if (v >= 15 && v <= 50) patchNutrition({ fatPct: v / 100 }) }}
+                className="font-mono"
+                style={{ ...FIELD_STYLE, width: 96, textAlign: 'right', flexShrink: 0 }}
+              />
+            }
+          />
+          <Row
+            label="Fiber goal"
+            sub="Grams per day"
+            right={
+              <input
+                type="number"
+                inputMode="numeric"
+                aria-label="Fiber goal"
+                value={nutrition.fiberGoal}
+                onChange={e => patchNutrition({ fiberGoal: e.target.value === '' ? 0 : Number(e.target.value) })}
+                className="font-mono"
+                style={{ ...FIELD_STYLE, width: 96, textAlign: 'right', flexShrink: 0 }}
+              />
+            }
+          />
+          <Row
+            label="Sodium limit"
+            sub="Milligrams per day"
+            right={
+              <input
+                type="number"
+                inputMode="numeric"
+                aria-label="Sodium limit"
+                value={nutrition.sodiumLimit}
+                onChange={e => patchNutrition({ sodiumLimit: e.target.value === '' ? 0 : Number(e.target.value) })}
+                className="font-mono"
+                style={{ ...FIELD_STYLE, width: 96, textAlign: 'right', flexShrink: 0 }}
+              />
+            }
+          />
+          <Row
             label="Protein target"
             sub="Grams per lb bodyweight"
             right={

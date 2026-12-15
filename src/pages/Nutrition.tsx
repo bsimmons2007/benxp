@@ -26,7 +26,7 @@ import { getLastUsed, setLastUsed } from '../lib/lastUsed'
 import { playXPGain } from '../lib/sounds'
 import { XP_RATES } from '../lib/xp'
 import {
-  getNutritionProfile, setNutritionProfile, computeTargets, getTrainingAware, adjustTargetForDay, workoutDates, nutritionTargetDays, NUTRITION_TARGET_DAY_XP,
+  getNutritionProfile, setNutritionProfile, computeTargets, getTrainingAware, adjustTargetForDay, workoutDates, retarget, nutritionTargetDays, NUTRITION_TARGET_DAY_XP,
   type GoalMode, type CalorieTargets,
 } from '../lib/nutrition'
 import { useStore } from '../store/useStore'
@@ -34,7 +34,7 @@ import { usePageTitle } from '../hooks/usePageTitle'
 import type { Meal } from '../types'
 import { DesktopLogHeader, LogColumns } from '../components/logs/desktopLog'
 import { DeskCard, DeskRow, DeskBars, DeskInputLabel, DESK_FIELD, lastNDays } from '../components/logs/desktopCharts'
-import { sumMicros, microText, microFields, type Micros } from '../lib/mealQuick'
+import { sumMicros, microText, microFields, shiftDate, mealInsert, insertMeals, type Micros } from '../lib/mealQuick'
 import { burnOn } from '../lib/burn'
 
 const MEAL_TYPES: Meal['meal_type'][] = ['Breakfast', 'Lunch', 'Dinner', 'Snack']
@@ -93,6 +93,7 @@ export function Nutrition() {
   const [visibleGroups, setVisibleGroups] = useState(10)
 
   const todayStr = appToday()
+  const [logDate, setLogDate] = useState(todayStr)
   const savedList = useSavedMeals()
   const saveAsUsual = (m: Parameters<typeof savedList.save>[0]) => { setToast(SAVE_MSG[savedList.save(m)]); setToastUndo(undefined) }
 
@@ -100,7 +101,7 @@ export function Nutrition() {
   const targets: CalorieTargets | null = useMemo(() => {
     const base = computeTargets(stats.latestWeight, stats.latestBodyFat, { ...getNutritionProfile(), goal })
     if (!base || !getTrainingAware()) return base
-    return { ...base, target: adjustTargetForDay(base, workoutDates(rawRows ?? {}).has(todayStr)) }
+    return retarget(base, adjustTargetForDay(base, workoutDates(rawRows ?? {}).has(todayStr)), getNutritionProfile().fatPct)
   }, [stats.latestWeight, stats.latestBodyFat, goal, rawRows, todayStr])
 
   const load = useCallback(async () => {
@@ -132,8 +133,29 @@ export function Nutrition() {
   const caloriesToday = useMemo(() => todayMeals.reduce((s, m) => s + n(m.calories), 0), [todayMeals])
   const onTargetToday = useMemo(() => !!targets && nutritionTargetDays(todayMeals, targets).includes(todayStr), [targets, todayMeals, todayStr])
   const burnToday = useMemo(() => burnOn(rawRows, todayStr, stats.latestWeight), [rawRows, todayStr, stats.latestWeight])
-  const microToday = useMemo(() => microText(sumMicros(todayMeals)), [todayMeals])
+  const carbsToday = useMemo(() => todayMeals.reduce((s, m) => s + n(m.carbs_g), 0), [todayMeals])
+  const fatToday = useMemo(() => todayMeals.reduce((s, m) => s + n(m.fat_g), 0), [todayMeals])
+  const microToday = useMemo(() => {
+    const m = sumMicros(todayMeals)
+    const prof = getNutritionProfile()
+    const parts: string[] = []
+    if (m.fiber_g != null) parts.push(`Fiber ${Math.round(m.fiber_g)} / ${prof.fiberGoal}g`)
+    if (m.sugar_g != null) parts.push(`Sugar ${Math.round(m.sugar_g)}g`)
+    if (m.sodium_mg != null) parts.push(`Sodium ${Math.round(m.sodium_mg).toLocaleString()} / ${prof.sodiumLimit.toLocaleString()}mg`)
+    return parts.length ? parts.join(' · ') : microText(m)
+  }, [todayMeals])
   const proteinToday  = useMemo(() => todayMeals.reduce((s, m) => s + n(m.protein_g), 0), [todayMeals])
+
+  async function copyDay(meals: Meal[]) {
+    if (!userId || meals.length === 0) return
+    const rows = meals.map(m => mealInsert({ name: m.name, meal_type: m.meal_type, calories: m.calories, protein_g: m.protein_g, carbs_g: m.carbs_g, fat_g: m.fat_g, fiber_g: m.fiber_g, sugar_g: m.sugar_g, sodium_mg: m.sodium_mg }, userId, logDate))
+    const { ids, error } = await insertMeals(rows)
+    if (error) { setToast('Could not copy. Try again.'); setToastUndo(undefined); return }
+    playXPGain()
+    setToast(`+${XP_RATES.meal_logged * Math.min(meals.length, 4)} XP · ${meals.length} ${meals.length === 1 ? 'meal' : 'meals'} copied`)
+    setToastUndo(() => async () => { await supabase.from('meals').delete().in('id', ids); await load(); refreshXP(['meals']); refreshActivity() })
+    await load(); refreshXP(['meals']); refreshActivity()
+  }
 
   function pickGoal(next: GoalMode) {
     setGoal(next)
@@ -147,7 +169,7 @@ export function Nutrition() {
     setSubmitting(true)
     const row = {
       user_id:   userId,
-      date:      appToday(),
+      date:      logDate,
       meal_type: mealType,
       name:      name.trim() || null,
       calories:  Math.round(cals),
@@ -358,12 +380,24 @@ export function Nutrition() {
           <p className="font-mono mb-4" style={{ fontSize: 12, color: 'var(--text-secondary)', textAlign: 'center' }}>Today: {microToday}</p>
         )}
 
+        <div className="mb-3 flex items-center gap-2 flex-wrap" role="group" aria-label="Logging for">
+          <span className="font-mono" style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Logging for</span>
+          {([['Today', todayStr], ['Yesterday', shiftDate(todayStr, -1)]] as const).map(([label, d]) => (
+            <button key={label} type="button" aria-pressed={logDate === d} onClick={() => setLogDate(d)}
+              style={{ minHeight: 44, padding: '0 14px', borderRadius: 22, fontSize: 13, fontWeight: 700, cursor: 'pointer',
+                background: logDate === d ? 'var(--text-primary)' : 'transparent', color: logDate === d ? 'var(--surface-0)' : 'var(--text-primary)',
+                border: `1.5px solid ${logDate === d ? 'var(--text-primary)' : 'var(--border-default)'}` }}>{label}</button>
+          ))}
+          <input type="date" aria-label="Pick a date to log for" value={logDate} max={todayStr} onChange={e => { if (e.target.value && e.target.value <= todayStr) setLogDate(e.target.value) }}
+            className="font-mono" style={{ minHeight: 44, borderRadius: 14, padding: '0 10px', fontSize: 13, background: 'var(--input-bg)', border: '1px solid var(--border-default)', color: 'var(--text-primary)' }} />
+        </div>
+
         <QuickFood
           onSaveDraft={saveAsUsual}
           userId={userId}
           meals={allMeals}
-          todayStr={todayStr}
-          yesterdayStr={lastNDays(2, todayStr)[0].iso}
+          todayStr={logDate}
+          yesterdayStr={shiftDate(logDate, -1)}
           onLogged={(msg, undo) => {
             playXPGain(); setToast(msg)
             setToastUndo(undo ? () => async () => { await undo(); await load(); refreshXP(['meals']); refreshActivity() } : undefined)
@@ -371,7 +405,7 @@ export function Nutrition() {
           }}
         />
 
-        <SavedMeals list={savedList} userId={userId} todayStr={todayStr}
+        <SavedMeals list={savedList} userId={userId} todayStr={logDate}
           onLogged={(msg, undo) => {
             playXPGain(); setToast(msg)
             setToastUndo(undo ? () => async () => { await undo(); await load(); refreshXP(['meals']); refreshActivity() } : undefined)
@@ -440,6 +474,18 @@ export function Nutrition() {
                 </span>
               </div>
               <ProgressBar value={targets.proteinTarget > 0 ? proteinToday / targets.proteinTarget : 0} height={12} color="var(--chart-alt)" />
+
+              {([['Carbs', carbsToday, targets.carbTarget], ['Fat', fatToday, targets.fatTarget]] as const).map(([label, val, tgt]) => (
+                <div key={label}>
+                  <div className="flex items-baseline justify-between mb-1.5 mt-3">
+                    <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{label}</span>
+                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--text-primary)', fontWeight: 700 }}>
+                      {Math.round(val)}g <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>/ {tgt}g</span>
+                    </span>
+                  </div>
+                  <ProgressBar value={tgt > 0 ? val / tgt : 0} height={8} color="var(--text-tertiary)" />
+                </div>
+              ))}
 
               <div className="grid grid-cols-3 gap-2 mt-4">
                 {([
@@ -682,8 +728,16 @@ export function Nutrition() {
                         <FlameIcon size={14} color="var(--accent)" />
                         <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>{formatDate(g.date)}</span>
                       </div>
-                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text-tertiary)' }}>
-                        {g.calories.toLocaleString()} cal · {Math.round(g.protein)}g P
+                      <span className="flex items-center gap-2">
+                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text-tertiary)' }}>
+                          {g.calories.toLocaleString()} cal · {Math.round(g.protein)}g P
+                        </span>
+                        {g.date !== logDate && (
+                          <button type="button" onClick={() => void copyDay(g.meals)} aria-label={`Copy ${formatDate(g.date)} to ${logDate === todayStr ? 'today' : formatDate(logDate)}`}
+                            style={{ minHeight: 44, padding: '0 10px', borderRadius: 10, fontSize: 11, fontWeight: 700, background: 'var(--surface-1)', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)' }}>
+                            Copy to {logDate === todayStr ? 'today' : formatDate(logDate)}
+                          </button>
+                        )}
                       </span>
                     </div>
                     <div className="flex flex-col">

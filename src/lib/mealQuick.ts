@@ -92,3 +92,10 @@ export function microFields(v: { fiber_g: string; sugar_g: string; sodium_mg: st
   }
   return out
 }
+
+/** YYYY-MM-DD shifted by whole days (calendar math, no timezone drift). */
+export function shiftDate(iso: string, days: number): string {
+  const d = new Date(iso + 'T12:00:00Z')
+  d.setUTCDate(d.getUTCDate() + days)
+  return d.toISOString().slice(0, 10)
+}
