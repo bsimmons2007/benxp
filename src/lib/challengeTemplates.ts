@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { computeTargets, getNutritionProfile, nutritionTargetDays } from './nutrition'
+import { computeTargets, getNutritionProfile, nutritionTargetDays, getTrainingAware, makeTargetResolver, workoutDates } from './nutrition'
 
 export type ActivitySection =
   | 'lifting' | 'run' | 'bike' | 'swim' | 'walk' | 'skate'
@@ -500,7 +500,15 @@ export const PROGRESS_FNS: Record<string, (sb: SupabaseClient, since: string, us
     const bm = await sb.from('body_measurements').select('weight_lbs, body_fat_pct').eq('user_id', userId).order('date', { ascending: false }).limit(1)
     const m0 = (bm.data ?? [])[0] as { weight_lbs: number | null; body_fat_pct: number | null } | undefined
     const t = computeTargets(m0?.weight_lbs ?? null, m0?.body_fat_pct ?? null, getNutritionProfile())
-    return nutritionTargetDays(meals.data as { date: string; calories: number; protein_g: number | null }[], t).length
+    let resolver: ((d: string) => number) | undefined
+    if (t && getTrainingAware()) {
+      const q = (table: string) => sb.from(table).select('date').eq('user_id', userId).gte('date', since)
+      const [l, c, s, h] = await Promise.all([q('lifting_log'), q('cardio_sessions'), q('skate_sessions'), q('hiking_sessions')])
+      resolver = makeTargetResolver(t, workoutDates({
+        liftingRows: l.data ?? [], cardioRows: c.data ?? [], skateRows: s.data ?? [], hikeRows: h.data ?? [],
+      }), true)
+    }
+    return nutritionTargetDays(meals.data as { date: string; calories: number; protein_g: number | null }[], t, resolver).length
   },
   nutrition_full_days: async (sb, since, userId) => {
     const { data } = await sb.from('meals').select('date').eq('user_id', userId).gte('date', since)

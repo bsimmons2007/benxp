@@ -269,6 +269,69 @@ async function ringGap(userId: string, date: string): Promise<string | null> {
   return missing.length ? missing.join(', ') : null
 }
 
+// On-target nutrition days: mirrors computeTargets / nutritionTargetDays / makeTargetResolver in src/lib/nutrition.ts.
+const NUTRITION_TARGET_START = '2026-12-13'
+const NUTRITION_TARGET_DAY_XP = 30
+const ACTIVITY_MULT: Record<string, number> = { sedentary: 1.2, light: 1.375, moderate: 1.55, active: 1.725, very_active: 1.9 }
+
+async function onTargetNutritionDays(userId: string, from: string, to: string): Promise<number> {
+  const start = from > NUTRITION_TARGET_START ? from : NUTRITION_TARGET_START
+  if (start > to) return 0
+  const [mealRes, bmRes, prefRes] = await Promise.all([
+    admin.from('meals').select('date, calories, protein_g').eq('user_id', userId).gte('date', start).lte('date', to),
+    admin.from('body_measurements').select('weight_lbs, body_fat_pct').eq('user_id', userId).order('date', { ascending: false }).limit(1),
+    admin.from('user_preferences').select('prefs').eq('user_id', userId).maybeSingle(),
+  ])
+  const meals = (mealRes.data ?? []) as { date: string; calories: number; protein_g: number | null }[]
+  if (meals.length === 0) return 0
+  const m0 = ((bmRes.data ?? [])[0] ?? null) as { weight_lbs: number | null; body_fat_pct: number | null } | null
+  const weight = m0?.weight_lbs ?? null
+  if (!weight || weight <= 0) return 0
+  const prefs = (prefRes.data?.prefs ?? {}) as { nutritionProfile?: Record<string, unknown>; trainingAwareTargets?: boolean }
+  const p = { height_in: null, age: null, sex: null, activity: 'moderate', goal: 'maintain', bulkSurplus: 300, cutDeficit: 500, proteinPerLb: 0.8, ...(prefs.nutritionProfile ?? {}) } as {
+    height_in: number | null; age: number | null; sex: string | null; activity: string; goal: string
+    bulkSurplus: number; cutDeficit: number; proteinPerLb: number
+  }
+  const kg = weight * 0.45359237
+  const bf = m0?.body_fat_pct ?? null
+  let bmr: number
+  if (bf != null && bf > 0 && bf < 70) bmr = 370 + 21.6 * kg * (1 - bf / 100)
+  else {
+    if (!p.height_in || !p.age || !p.sex) return 0
+    bmr = 10 * kg + 6.25 * p.height_in * 2.54 - 5 * p.age + (p.sex === 'male' ? 5 : -161)
+  }
+  bmr = Math.round(bmr)
+  const tdee = bmr * (ACTIVITY_MULT[p.activity] ?? 1.55)
+  const adj = p.goal === 'bulk' ? p.bulkSurplus : p.goal === 'cut' ? -p.cutDeficit : 0
+  const target = Math.round(tdee + adj)
+  const proteinTarget = Math.round(weight * p.proteinPerLb)
+  if (target <= 0) return 0
+
+  let workouts: Set<string> | null = null
+  if (prefs.trainingAwareTargets === true) {
+    const [l, c, s, h] = await Promise.all([
+      admin.from('lifting_log').select('date').eq('user_id', userId).gte('date', start).lte('date', to),
+      admin.from('cardio_sessions').select('date').eq('user_id', userId).gte('date', start).lte('date', to),
+      admin.from('skate_sessions').select('date').eq('user_id', userId).gte('date', start).lte('date', to),
+      admin.from('hiking_sessions').select('date').eq('user_id', userId).gte('date', start).lte('date', to),
+    ])
+    workouts = new Set<string>()
+    for (const r of [l, c, s, h]) for (const x of (r.data ?? []) as { date: string }[]) workouts.add(x.date)
+  }
+
+  const cal = new Map<string, number>(), pro = new Map<string, number>()
+  for (const m of meals) {
+    cal.set(m.date, (cal.get(m.date) ?? 0) + (m.calories || 0))
+    pro.set(m.date, (pro.get(m.date) ?? 0) + (m.protein_g ?? 0))
+  }
+  let n = 0
+  for (const [d, c] of cal) {
+    const tgt = workouts ? (workouts.has(d) ? target + 150 : Math.max(target - 100, Math.min(target, bmr))) : target
+    if (tgt > 0 && c >= tgt * 0.85 && c <= tgt * 1.15 && (pro.get(d) ?? 0) >= proteinTarget * 0.9) n++
+  }
+  return n
+}
+
 async function weeklyXP(userId: string, tz: string): Promise<number> {
   const s = dayIn(tz, 7)
   const [
@@ -340,6 +403,7 @@ async function weeklyXP(userId: string, tz: string): Promise<number> {
 
   const ringDays = (await ringClosedDays(userId, s, dayIn(tz, 0))).filter((d) => d >= RING_START)
   xp += ringDays.length * XP.ring_day
+  xp += (await onTargetNutritionDays(userId, s, dayIn(tz, 0))) * NUTRITION_TARGET_DAY_XP
 
   return Math.round(xp)
 }
@@ -376,7 +440,8 @@ async function userLevel(userId: string, tz: string): Promise<number> {
     n('meals_logged') * XP.meal + n('nutrition_full_days') * XP.nutrition_full_day
   )
   const ringDone = (await ringClosedDays(userId, RING_START, dayIn(tz, 0))).length
-  const xp = baseXp + ringDone * XP.ring_day
+  const targetDone = await onTargetNutritionDays(userId, NUTRITION_TARGET_START, dayIn(tz, 0))
+  const xp = baseXp + ringDone * XP.ring_day + targetDone * NUTRITION_TARGET_DAY_XP
   // calculateLevel() from src/lib/xp.ts — sqrt curve through level 30, flat 8550/level after.
   const CAP_XP = 126150, STEP = 8550
   return xp < CAP_XP ? Math.floor(1 + Math.sqrt(xp / 150)) : 30 + Math.floor((xp - CAP_XP) / STEP)
