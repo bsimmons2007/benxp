@@ -218,6 +218,7 @@ Config-driven page for win/loss sports. A sport page is just a `GameLogConfig<Ro
 - **Stats** = `/stats` (alias of `/progress`): "All" tab lists every `STAT_DEFS` widget with a star to pin to Home (max 6, same `homeStatPicks` pref).
 
 - **Fuel segment** (opt-in, 3 meals logged, from `RING_FUEL_START` 2026-12-13): `DEFAULT_RING_SEGMENTS` stays the original four; the extension and edge function ignore `fuel`. **On-target nutrition days** (`nutritionTargetDays`, 30 XP, protein >=90% of target and calories within 85-115%, from 2026-12-13) are derived client-side in `fetchXPAndStats` like the ring bonus, so the edge function, extension and XPHistory do not include them.
+- **Micros + search + recipes**: meals have optional `fiber_g/sugar_g/sodium_mg` (`migrations/phase11-meal-micros.sql`; `insertMeals` in `lib/mealQuick.ts` retries without them if the columns are missing). Find food merges USDA FoodData Central (edge fn `food-search`, optional `FDC_API_KEY`, else DEMO_KEY) with Open Food Facts. Quick add has an 'Add to recipe' tray (servings stepper; saved recipes live in saved meals with `items`).
 - **Nutrition quick add** (`components/nutrition/QuickFood.tsx`): Describe it (edge fn `estimate-meal`, needs `ANTHROPIC_API_KEY` secret; 503 = not configured, UI falls back), Find food / barcode via Open Food Facts (`lib/foodLookup.ts`, allowed in CSP `connect-src`; camera allowed in Permissions-Policy), usuals + same-as-yesterday (`lib/mealQuick.ts`).
 
 ## Chrome extension (`extension/`)

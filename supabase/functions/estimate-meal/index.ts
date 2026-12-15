@@ -7,7 +7,7 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
 
 const SYSTEM = `You estimate nutrition for one meal described in plain words. Reply with ONLY a JSON object:
-{"name": string (short, title case), "calories": integer, "protein_g": integer, "carbs_g": integer, "fat_g": integer, "confidence": "high"|"medium"|"low"}
+{"name": string (short, title case), "calories": integer, "protein_g": integer, "carbs_g": integer, "fat_g": integer, "fiber_g": integer, "sugar_g": integer, "sodium_mg": integer, "confidence": "high"|"medium"|"low"}
 Rules: use published menu values for chain restaurants when you know them; assume one standard serving unless a size or count is given; sum all items in the description; never refuse, give your best estimate.`
 
 Deno.serve(async (req) => {
@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
     headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
     body: JSON.stringify({
       model: 'claude-haiku-5-5',
-      max_tokens: 200,
+      max_tokens: 250,
       system: SYSTEM,
       messages: [{ role: 'user', content: text }],
     }),
@@ -43,6 +43,7 @@ Deno.serve(async (req) => {
     return json({
       name: String(o.name ?? text).slice(0, 60),
       calories, protein_g: int(o.protein_g), carbs_g: int(o.carbs_g), fat_g: int(o.fat_g),
+      fiber_g: int(o.fiber_g), sugar_g: int(o.sugar_g), sodium_mg: int(o.sodium_mg),
       confidence: ['high', 'medium', 'low'].includes(o.confidence) ? o.confidence : 'medium',
     })
   } catch { return json({ error: 'parse' }, 502) }

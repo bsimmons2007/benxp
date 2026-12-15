@@ -11,6 +11,9 @@ export interface SavedMeal {
   protein_g: number
   carbs_g: number
   fat_g: number
+  fiber_g?: number
+  sugar_g?: number
+  sodium_mg?: number
 }
 
 export interface MealLike {
@@ -19,7 +22,18 @@ export interface MealLike {
   protein_g: number | null
   carbs_g: number | null
   fat_g: number | null
+  fiber_g?: number | null
+  sugar_g?: number | null
+  sodium_mg?: number | null
+  items?: string[]
 }
+
+const opt = (v: unknown): { v?: number } => (typeof v === 'number' && isFinite(v) && v > 0 ? { v: Math.round(v * 10) / 10 } : {})
+const microsOf = (o: { fiber_g?: unknown; sugar_g?: unknown; sodium_mg?: unknown }) => ({
+  ...(opt(o.fiber_g).v != null ? { fiber_g: opt(o.fiber_g).v } : {}),
+  ...(opt(o.sugar_g).v != null ? { sugar_g: opt(o.sugar_g).v } : {}),
+  ...(opt(o.sodium_mg).v != null ? { sodium_mg: opt(o.sodium_mg).v } : {}),
+})
 
 const num = (v: unknown): number => (typeof v === 'number' && isFinite(v) && v > 0 ? Math.round(v) : 0)
 
@@ -33,7 +47,7 @@ export function normalizeSaved(raw: unknown): SavedMeal[] {
     const name = typeof o.name === 'string' ? o.name.trim() : ''
     if (!name || typeof o.id !== 'string') continue
     const items = Array.isArray(o.items) ? o.items.filter((i): i is string => typeof i === 'string') : undefined
-    out.push({ id: o.id, name: name.slice(0, 60), ...(items?.length ? { items } : {}), calories: num(o.calories), protein_g: num(o.protein_g), carbs_g: num(o.carbs_g), fat_g: num(o.fat_g) })
+    out.push({ id: o.id, name: name.slice(0, 60), ...(items?.length ? { items } : {}), calories: num(o.calories), protein_g: num(o.protein_g), carbs_g: num(o.carbs_g), fat_g: num(o.fat_g), ...microsOf(o) })
   }
   return out.slice(0, MAX_SAVED_MEALS)
 }
@@ -47,7 +61,8 @@ export function addSaved(list: SavedMeal[], m: MealLike, id: string): AddResult 
   const calories = num(m.calories)
   if (list.some(s => s.name.toLowerCase() === name.toLowerCase() && s.calories === calories)) return { list, status: 'duplicate' }
   if (list.length >= MAX_SAVED_MEALS) return { list, status: 'full' }
-  const s: SavedMeal = { id, name, calories, protein_g: num(m.protein_g), carbs_g: num(m.carbs_g), fat_g: num(m.fat_g) }
+  const items = (m.items ?? []).filter(i => typeof i === 'string').slice(0, 20)
+  const s: SavedMeal = { id, name, ...(items.length ? { items } : {}), calories, protein_g: num(m.protein_g), carbs_g: num(m.carbs_g), fat_g: num(m.fat_g), ...microsOf(m) }
   return { list: [s, ...list], status: 'added' }
 }
 

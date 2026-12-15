@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { Card } from '../ui/Card'
 import { XP_RATES } from '../../lib/xp'
-import { usualMeals, mealsOn, mealInsert, type MealRow } from '../../lib/mealQuick'
+import { usualMeals, mealsOn, mealInsert, insertMeals, sumMicros, microText, type MealRow, type Micros } from '../../lib/mealQuick'
 import { estimateMeal, lookupBarcode, searchFoods, isBarcode, type FoodItem, type MealEstimate } from '../../lib/foodLookup'
 
 type MealType = 'Breakfast' | 'Lunch' | 'Dinner' | 'Snack'
@@ -24,7 +24,7 @@ interface Props {
   todayStr: string
   yesterdayStr: string
   onLogged: (msg: string, undo?: () => void) => void
-  onSaveDraft?: (d: { name: string; calories: number; protein_g: number; carbs_g: number; fat_g: number }) => void
+  onSaveDraft?: (d: { name: string; calories: number; protein_g: number; carbs_g: number; fat_g: number; items?: string[] } & Micros) => void
 }
 
 type Draft = (FoodItem & { confidence?: MealEstimate['confidence'] }) | null
@@ -50,10 +50,9 @@ export function QuickFood({ userId, meals, todayStr, yesterdayStr, onLogged, onS
   async function insertRows(rows: ReturnType<typeof mealInsert>[], msg: string) {
     if (!userId || rows.length === 0) return
     setBusy(true)
-    const { data, error } = await supabase.from('meals').insert(rows).select('id')
+    const { ids, error } = await insertMeals(rows)
     setBusy(false)
     if (error) { setNote('Could not save. Try again.'); return }
-    const ids = ((data ?? []) as { id: string }[]).map(r => r.id)
     onLogged(msg, ids.length ? async () => { await supabase.from('meals').delete().in('id', ids) } : undefined)
   }
 
@@ -67,7 +66,34 @@ export function QuickFood({ userId, meals, todayStr, yesterdayStr, onLogged, onS
   const scaled = (d: NonNullable<Draft>) => ({
     ...d, calories: Math.round(d.calories * mult), protein_g: Math.round(d.protein_g * mult),
     carbs_g: Math.round(d.carbs_g * mult), fat_g: Math.round(d.fat_g * mult),
+    ...(d.fiber_g != null ? { fiber_g: Math.round(d.fiber_g * mult * 10) / 10 } : {}),
+    ...(d.sugar_g != null ? { sugar_g: Math.round(d.sugar_g * mult * 10) / 10 } : {}),
+    ...(d.sodium_mg != null ? { sodium_mg: Math.round(d.sodium_mg * mult) } : {}),
   })
+
+  const [recipe, setRecipe] = useState<ReturnType<typeof scaled>[]>([])
+  const [recipeName, setRecipeName] = useState('')
+  const [servings, setServings] = useState(1)
+  const recipeTotals = useMemo(() => {
+    const t = recipe.reduce((a, i) => ({ calories: a.calories + i.calories, protein_g: a.protein_g + i.protein_g, carbs_g: a.carbs_g + i.carbs_g, fat_g: a.fat_g + i.fat_g }), { calories: 0, protein_g: 0, carbs_g: 0, fat_g: 0 })
+    const m = sumMicros(recipe)
+    const per = (v: number) => Math.round(v / servings)
+    const perMicro = (v: number | null | undefined) => (v != null ? Math.round((v / servings) * 10) / 10 : undefined)
+    return {
+      calories: per(t.calories), protein_g: per(t.protein_g), carbs_g: per(t.carbs_g), fat_g: per(t.fat_g),
+      ...(perMicro(m.fiber_g) != null ? { fiber_g: perMicro(m.fiber_g) } : {}),
+      ...(perMicro(m.sugar_g) != null ? { sugar_g: perMicro(m.sugar_g) } : {}),
+      ...(perMicro(m.sodium_mg) != null ? { sodium_mg: Math.round(perMicro(m.sodium_mg) as number) } : {}),
+    }
+  }, [recipe, servings])
+  const recipeDraft = () => ({ name: recipeName.trim() || 'Recipe', ...recipeTotals, items: recipe.map(i => i.name) })
+  const clearRecipe = () => { setRecipe([]); setRecipeName(''); setServings(1) }
+
+  async function logRecipe() {
+    const r = recipeDraft()
+    await insertRows([mealInsert({ ...r, meal_type: mealType }, userId ?? '', todayStr)], `+${XP_RATES.meal_logged} XP · ${r.name}`)
+    clearRecipe()
+  }
 
   async function logDraft() {
     if (!draft) return
@@ -193,17 +219,51 @@ export function QuickFood({ userId, meals, todayStr, yesterdayStr, onLogged, onS
               {d.calories} <span style={{ fontSize: 12, fontWeight: 500 }}>kcal</span>
               <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', marginLeft: 10 }}>{d.protein_g}P {d.carbs_g}C {d.fat_g}F</span>
             </p>
+            {microText(d) && <p className="font-mono" style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 4 }}>{microText(d)}</p>}
             <div style={{ display: 'flex', gap: 6, margin: '10px 0', flexWrap: 'wrap' }}>
               {[0.5, 1, 1.5, 2].map(m => <button key={m} type="button" style={seg(mult === m)} onClick={() => setMult(m)} aria-pressed={mult === m}>{m}x</button>)}
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <button type="button" disabled={busy} onClick={() => void logDraft()} style={{ ...chip, background: 'var(--accent)', border: '1.5px solid var(--accent)', color: 'var(--color-ink)' }}>Log it as {mealType}</button>
+              <button type="button" style={chip} onClick={() => { setRecipe(r => [...r, d]); setDraft(null); setMult(1); setText(''); setResults([]) }}>Add to recipe</button>
               {onSaveDraft && <button type="button" style={chip} onClick={() => onSaveDraft(d)}>Save as usual</button>}
               <button type="button" style={chip} onClick={() => { setDraft(null); setMult(1) }}>Discard</button>
             </div>
           </div>
         )
       })()}
+
+      {recipe.length > 0 && (
+        <div style={{ marginTop: 14, padding: 14, borderRadius: 14, border: '1.5px solid var(--text-primary)' }}>
+          <p className="font-mono mb-2" style={LABEL}>Recipe ({recipe.length} {recipe.length === 1 ? 'item' : 'items'})</p>
+          {recipe.map((i, idx) => (
+            <div key={i.name + idx} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 36 }}>
+              <span style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{i.name}</span>
+              <span className="font-mono" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{i.calories} kcal</span>
+              <button type="button" aria-label={`Remove ${i.name}`} onClick={() => setRecipe(r => r.filter((_, j) => j !== idx))}
+                style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--surface-1)', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)', fontSize: 16, lineHeight: 1 }}>&times;</button>
+            </div>
+          ))}
+          <input type="text" value={recipeName} onChange={e => setRecipeName(e.target.value)} placeholder="Recipe name" aria-label="Recipe name" maxLength={60} style={{ ...field, width: '100%', flex: 'none', marginTop: 8 }} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '10px 0' }}>
+            <span className="font-mono" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Makes</span>
+            <button type="button" aria-label="Fewer servings" disabled={servings <= 1} onClick={() => setServings(s => Math.max(1, s - 1))} style={{ ...chip, minHeight: 40, padding: '0 14px', opacity: servings <= 1 ? 0.4 : 1 }}>-</button>
+            <span className="font-mono" style={{ fontSize: 15, fontWeight: 700, minWidth: 28, textAlign: 'center', color: 'var(--text-primary)' }}>{servings}</span>
+            <button type="button" aria-label="More servings" disabled={servings >= 12} onClick={() => setServings(s => Math.min(12, s + 1))} style={{ ...chip, minHeight: 40, padding: '0 14px', opacity: servings >= 12 ? 0.4 : 1 }}>+</button>
+            <span className="font-mono" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{servings === 1 ? 'serving' : 'servings'}</span>
+          </div>
+          <p className="font-mono" style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>
+            {recipeTotals.calories} <span style={{ fontSize: 11, fontWeight: 500 }}>kcal per serving</span>
+            <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', marginLeft: 8 }}>{recipeTotals.protein_g}P {recipeTotals.carbs_g}C {recipeTotals.fat_g}F</span>
+          </p>
+          {microText(recipeTotals) && <p className="font-mono" style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>{microText(recipeTotals)}</p>}
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
+            <button type="button" disabled={busy || !userId} onClick={() => void logRecipe()} style={{ ...chip, background: 'var(--accent)', border: '1.5px solid var(--accent)', color: 'var(--color-ink)' }}>Log 1 serving</button>
+            {onSaveDraft && <button type="button" style={chip} onClick={() => { onSaveDraft(recipeDraft()); clearRecipe() }}>Save recipe</button>}
+            <button type="button" style={chip} onClick={clearRecipe}>Clear</button>
+          </div>
+        </div>
+      )}
 
       {(usuals.length > 0 || yesterday.length > 0) && (
         <div style={{ marginTop: 14 }}>

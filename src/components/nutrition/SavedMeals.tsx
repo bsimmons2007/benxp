@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Card } from '../ui/Card'
 import { supabase } from '../../lib/supabase'
 import { XP_RATES } from '../../lib/xp'
-import { mealInsert } from '../../lib/mealQuick'
+import { mealInsert, insertMeals } from '../../lib/mealQuick'
 import { TrashIcon, EditIcon, CheckIcon } from '../ui/Icon'
 import {
   type SavedMeal, loadSaved, persistSaved, addSaved, renameSaved, removeSaved, newSavedId, MAX_SAVED_MEALS, type MealLike,
@@ -58,11 +58,10 @@ export function SavedMeals({ list, userId, todayStr, onLogged }: Props) {
   async function log(s: SavedMeal) {
     if (!userId || busy) return
     setBusy(true); setNote(null)
-    const row = mealInsert({ name: s.name, meal_type: guessType(), calories: s.calories, protein_g: s.protein_g, carbs_g: s.carbs_g, fat_g: s.fat_g }, userId, todayStr)
-    const { data, error } = await supabase.from('meals').insert([row]).select('id')
+    const row = mealInsert({ name: s.name, meal_type: guessType(), calories: s.calories, protein_g: s.protein_g, carbs_g: s.carbs_g, fat_g: s.fat_g, fiber_g: s.fiber_g, sugar_g: s.sugar_g, sodium_mg: s.sodium_mg }, userId, todayStr)
+    const { ids, error } = await insertMeals([row])
     setBusy(false)
     if (error) { setNote('Could not save. Try again.'); return }
-    const ids = ((data ?? []) as { id: string }[]).map(r => r.id)
     onLogged(`+${XP_RATES.meal_logged} XP · ${s.name}`, ids.length ? async () => { await supabase.from('meals').delete().in('id', ids) } : undefined)
   }
 
@@ -88,7 +87,7 @@ export function SavedMeals({ list, userId, todayStr, onLogged }: Props) {
                 <button type="button" disabled={busy || !userId} onClick={() => void log(s)} aria-label={`Log ${s.name}, ${s.calories} calories`}
                   style={{ flex: 1, minWidth: 0, minHeight: 44, textAlign: 'left', padding: '6px 12px', borderRadius: 12, cursor: 'pointer', background: 'transparent', border: '1.5px solid var(--text-primary)', color: 'var(--text-primary)' }}>
                   <span style={{ display: 'block', fontSize: 14, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.name}</span>
-                  <span className="font-mono" style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{s.calories} kcal · {s.protein_g}g P</span>
+                  <span className="font-mono" style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{s.calories} kcal · {s.protein_g}g P{s.items?.length ? ` · ${s.items.length} items` : ''}</span>
                 </button>
                 <button type="button" aria-label={`Rename ${s.name}`} style={iconBtn} onClick={() => { setEditId(s.id); setEditName(s.name) }}><EditIcon size={14} color="var(--text-secondary)" /></button>
                 <button type="button" aria-label={armed === s.id ? `Confirm delete ${s.name}` : `Delete ${s.name}`} style={{ ...iconBtn, background: armed === s.id ? 'var(--red)' : 'var(--surface-1)' }} onClick={() => del(s.id)}>

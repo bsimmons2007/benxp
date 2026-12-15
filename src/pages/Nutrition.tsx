@@ -34,6 +34,7 @@ import { usePageTitle } from '../hooks/usePageTitle'
 import type { Meal } from '../types'
 import { DesktopLogHeader, LogColumns } from '../components/logs/desktopLog'
 import { DeskCard, DeskRow, DeskBars, DeskInputLabel, DESK_FIELD, lastNDays } from '../components/logs/desktopCharts'
+import { sumMicros, microText } from '../lib/mealQuick'
 
 const MEAL_TYPES: Meal['meal_type'][] = ['Breakfast', 'Lunch', 'Dinner', 'Snack']
 const GOALS: { key: GoalMode; label: string }[] = [
@@ -125,6 +126,7 @@ export function Nutrition() {
 
   const todayMeals = useMemo(() => allMeals.filter(m => m.date === todayStr), [allMeals, todayStr])
   const caloriesToday = useMemo(() => todayMeals.reduce((s, m) => s + n(m.calories), 0), [todayMeals])
+  const microToday = useMemo(() => microText(sumMicros(todayMeals)), [todayMeals])
   const proteinToday  = useMemo(() => todayMeals.reduce((s, m) => s + n(m.protein_g), 0), [todayMeals])
 
   function pickGoal(next: GoalMode) {
@@ -320,6 +322,10 @@ export function Nutrition() {
           mainFirst
           main={<>
         <ProteinHero protein={proteinToday} calories={caloriesToday} proteinTarget={targets ? targets.proteinTarget : null} calorieTarget={targets ? targets.target : null} />
+
+        {microToday && (
+          <p className="font-mono mb-4" style={{ fontSize: 12, color: 'var(--text-secondary)', textAlign: 'center' }}>Today: {microToday}</p>
+        )}
 
         <QuickFood
           onSaveDraft={saveAsUsual}
