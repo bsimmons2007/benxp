@@ -627,13 +627,18 @@ function DetailsToggle({ open, onToggle, label = 'Add details...' }: { open: boo
 
 function SaveBtn({ saving, onClick, disabled }: { saving: boolean; onClick: () => void; disabled?: boolean }) {
   return (
-    <div style={{ position: 'sticky', bottom: 0, paddingTop: 8, paddingBottom: 'max(8px, env(safe-area-inset-bottom))', background: 'var(--surface-0, var(--base-bg))', zIndex: 1 }}>
+    <div style={{
+      position: 'sticky', bottom: 0, zIndex: 1, marginTop: 8,
+      padding: '12px 12px calc(12px + env(safe-area-inset-bottom))',
+      background: 'var(--card-bg)', borderTop: '1px solid var(--border-default)',
+      borderBottomLeftRadius: 24, borderBottomRightRadius: 24,
+    }}>
       <button
         type="button"
         disabled={saving || disabled}
         onClick={onClick}
-        className="w-full py-3 rounded-xl font-bold"
-        style={{ background: 'var(--accent)', color: 'var(--base-bg)', border: 'none', cursor: (saving || disabled) ? 'default' : 'pointer', opacity: (saving || disabled) ? 0.5 : 1, fontSize: 15, minHeight: 48 }}
+        className="w-full"
+        style={{ background: 'var(--accent)', color: 'var(--text-primary)', border: 'none', borderRadius: 999, height: 52, cursor: (saving || disabled) ? 'default' : 'pointer', opacity: (saving || disabled) ? 0.5 : 1, fontSize: 15, fontWeight: 700 }}
       >
         {saving ? 'Logging...' : 'Log'}
       </button>
