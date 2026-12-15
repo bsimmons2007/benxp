@@ -26,7 +26,7 @@ Deno.serve(async (req) => {
   const key = Deno.env.get('FDC_API_KEY') || 'DEMO_KEY'
   const url = 'https://api.nal.usda.gov/fdc/v1/foods/search?' + new URLSearchParams({
     query: q, pageSize: '12', api_key: key,
-    dataType: 'Branded,Survey (FNDDS),Foundation,SR Legacy',
+    dataType: 'Branded,Foundation,SR Legacy',
   })
   const res = await fetch(url)
   if (res.status === 429) return json({ error: 'rate_limited' }, 429)
