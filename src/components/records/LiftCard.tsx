@@ -208,11 +208,15 @@ export function LiftCard({ lift, pr, history, onSaved }: { lift: LiftType; pr: P
               {(() => {
                 const bests = repBracketBests(allRows)
                 return bests.length > 1 ? (
-                  <div className="flex gap-2 flex-wrap" style={{ marginTop: 8 }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, marginTop: 8 }}>
                     {bests.map(b => (
-                      <span key={b.label} className="font-mono" style={{ fontSize: 11, padding: '4px 8px', borderRadius: 6, background: 'var(--surface-2)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)' }}>
-                        {b.label}: {fmtWeight(b.weight, undefined, 0)}
-                      </span>
+                      <div key={b.label} style={{ border: '1.5px solid var(--border-default)', background: 'var(--card-bg)', borderRadius: 14, padding: '8px 10px' }}>
+                        <p className="font-mono" style={{ fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-tertiary)' }}>{b.label}</p>
+                        <p className="font-mono" style={{ marginTop: 2, whiteSpace: 'nowrap' }}>
+                          <span style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)' }}>{toDisplayWeight(b.weight)}</span>
+                          <span style={{ fontSize: 11, color: 'var(--text-tertiary)', marginLeft: 3 }}>{weightLabel()}</span>
+                        </p>
+                      </div>
                     ))}
                   </div>
                 ) : null
