@@ -2,12 +2,18 @@ interface ProgressBarProps {
   value: number // 0 to 1
   color?: string
   height?: number
+  label?: string
 }
 
-export function ProgressBar({ value, color = 'var(--accent)', height = 12 }: ProgressBarProps) {
+export function ProgressBar({ value, color = 'var(--accent)', height = 12, label }: ProgressBarProps) {
   const pct = Math.min(Math.max(value * 100, 0), 100)
   return (
     <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(pct)}
       className="w-full rounded-full overflow-hidden"
       style={{ height, background: 'var(--surface-2)', border: '1px solid var(--border-subtle)' }}
     >

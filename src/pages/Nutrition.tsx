@@ -4,6 +4,7 @@ import { TopBar } from '../components/layout/TopBar'
 import { PageWrapper } from '../components/layout/PageWrapper'
 import { Card } from '../components/ui/Card'
 import { fetchAll } from '../lib/fetchAll'
+import { WeeklyReport } from '../components/nutrition/WeeklyReport'
 import { QuickFood, guessMealType, type MealType } from '../components/nutrition/QuickFood'
 import { ProteinHero } from '../components/nutrition/ProteinHero'
 import { SavedMeals, useSavedMeals, SAVE_MSG } from '../components/nutrition/SavedMeals'
@@ -296,7 +297,7 @@ export function Nutrition() {
 
         <DesktopLogHeader
           title="Nutrition"
-          sub={`Today: ${caloriesToday.toLocaleString()} kcal`}
+          sub={`Today: ${caloriesToday.toLocaleString()} cal`}
           stats={[
             { label: 'Calories', value: caloriesToday.toLocaleString(), color: 'var(--cat-nutrition)' },
             { label: 'Protein', value: Math.round(proteinToday), unit: 'g' },
@@ -337,7 +338,7 @@ export function Nutrition() {
                 </label>
                 <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
                   <label style={{ flex: 1, minWidth: 0 }}>
-                    <DeskInputLabel>Kcal</DeskInputLabel>
+                    <DeskInputLabel>Calories</DeskInputLabel>
                     <input type="number" inputMode="numeric" value={calories} onChange={e => setCalories(e.target.value)} placeholder="620" style={DESK_FIELD} />
                   </label>
                   <label style={{ flex: 1, minWidth: 0 }}>
@@ -465,7 +466,13 @@ export function Nutrition() {
 
           {targets ? (
             <>
-              <p className="font-mono" style={{ fontSize: 12, fontWeight: onTargetToday ? 700 : 500, color: onTargetToday ? 'var(--green)' : 'var(--text-tertiary)', marginBottom: 8 }}>
+              {getTrainingAware() && (
+                <p className="font-mono" style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4 }}>
+                  {workoutDates(rawRows ?? {}).has(todayStr) ? 'Training day target' : 'Rest day target'}
+                  <span style={{ fontWeight: 500, color: 'var(--text-secondary)' }}> (goal {GOALS.find(g => g.key === goal)?.label ?? goal})</span>
+                </p>
+              )}
+              <p className="font-mono" style={{ fontSize: 12, fontWeight: onTargetToday ? 700 : 500, color: onTargetToday ? 'var(--green-text)' : 'var(--text-tertiary)', marginBottom: 8 }}>
                 {onTargetToday ? `On target today, +${NUTRITION_TARGET_DAY_XP} XP` : `On-target day: protein 90%+ and calories within 15% earns +${NUTRITION_TARGET_DAY_XP} XP`}
               </p>
               <div className="flex items-end justify-between mb-2">
@@ -481,7 +488,7 @@ export function Nutrition() {
                   </span>
                 )}
               </div>
-              <ProgressBar value={targets.target > 0 ? caloriesToday / targets.target : 0} height={10} color="var(--cat-nutrition)" />
+              <ProgressBar label="Calories today" value={targets.target > 0 ? caloriesToday / targets.target : 0} height={10} color="var(--cat-nutrition)" />
               <p style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: (calRemaining ?? 0) >= 0 ? 'var(--text-tertiary)' : 'var(--red)', marginTop: 6 }}>
                 {calRemaining != null && calRemaining >= 0
                   ? `${calRemaining.toLocaleString()} cal remaining`
@@ -499,7 +506,7 @@ export function Nutrition() {
                   {Math.round(proteinToday)}g <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>/ {targets.proteinTarget}g</span>
                 </span>
               </div>
-              <ProgressBar value={targets.proteinTarget > 0 ? proteinToday / targets.proteinTarget : 0} height={12} color="var(--chart-alt)" />
+              <ProgressBar label="Protein today" value={targets.proteinTarget > 0 ? proteinToday / targets.proteinTarget : 0} height={12} color="var(--chart-alt)" />
 
               {([['Carbs', carbsToday, targets.carbTarget], ['Fat', fatToday, targets.fatTarget]] as const).map(([label, val, tgt]) => (
                 <div key={label}>
@@ -509,7 +516,7 @@ export function Nutrition() {
                       {Math.round(val)}g <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>/ {tgt}g</span>
                     </span>
                   </div>
-                  <ProgressBar value={tgt > 0 ? val / tgt : 0} height={8} color="var(--text-tertiary)" />
+                  <ProgressBar label={`${label} today`} value={tgt > 0 ? val / tgt : 0} height={8} color="var(--text-tertiary)" />
                 </div>
               ))}
 
@@ -528,6 +535,16 @@ export function Nutrition() {
               <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 8, textAlign: 'center' }}>
                 {targets.formula === 'katch' ? 'BMR from body fat % (Katch-McArdle)' : 'BMR from Mifflin-St Jeor'}
               </p>
+              <details style={{ marginTop: 8 }}>
+                <summary style={{ minHeight: 44, display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: 13, fontWeight: 700, color: 'var(--accent)' }}>How is this calculated?</summary>
+                <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.6, display: 'grid', gap: 6 }}>
+                  <p><b>BMR</b> is what your body burns at rest, worked out from your weight (and body fat if you logged it, otherwise height, age and sex).</p>
+                  <p><b>TDEE</b> is BMR times your activity level: roughly what you burn in a normal day.</p>
+                  <p><b>Your target</b> is TDEE adjusted for your goal: a bit more to build, a bit less to cut. With training-aware on, lifting or cardio days get extra calories and rest days get fewer.</p>
+                  <p><b>Protein, fat and carbs</b> come from your body weight and the fat share in Settings, with carbs filling what is left.</p>
+                  <p><b>On-target day</b> means protein reached at least 90% of target and calories landed within 15% of target. It earns {NUTRITION_TARGET_DAY_XP} XP.</p>
+                </div>
+              </details>
             </>
           ) : (
             <div className="rounded-xl p-4" style={{ background: 'var(--surface-1)', border: '1px dashed var(--border)' }}>
@@ -544,6 +561,51 @@ export function Nutrition() {
 
           </>}
           side={<>
+        {/* TODAY'S MEALS */}
+        {todayMeals.length > 0 && (
+          <Card className="mb-4">
+            <p className="card-title mb-3">Today's Meals</p>
+            <div className="flex flex-col gap-2">
+              {todayMeals.map(m => (
+                <div
+                  key={m.id}
+                  className="flex items-center justify-between"
+                  style={{ padding: '10px 12px', borderRadius: 10, background: 'var(--input-bg)', border: '1px solid var(--border-faint)' }}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <p style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>
+                      {m.name || m.meal_type}
+                    </p>
+                    <p style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
+                      {m.meal_type} · {n(m.calories)} cal{m.protein_g != null ? ` · ${m.protein_g}g P` : ''}
+                    </p>
+                    {microText(m) && <p style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-tertiary)', marginTop: 2 }}>{microText(m)}</p>}
+                  </div>
+                  <button
+                    onClick={() => saveAsUsual(m)}
+                    aria-label="Save as usual"
+                    style={{ minHeight: 44, minWidth: 44, padding: '0 10px', marginLeft: 'auto', marginRight: 2, borderRadius: 8, flexShrink: 0, fontSize: 11, fontWeight: 700, background: 'var(--surface-1)', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)' }}
+                  >
+                    Save
+                  </button>
+                  <button
+                    onClick={() => openEdit(m)}
+                    aria-label="Edit meal"
+                    style={{ width: 44, height: 44, borderRadius: 8, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--surface-1)', border: 'none', cursor: 'pointer' }}
+                  >
+                    <EditIcon size={13} color="var(--text-muted)" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </Card>
+        )}
+
+          </>}
+        />
+
+        <WeeklyReport meals={allMeals} today={todayStr} proteinTarget={targets?.proteinTarget ?? 0} />
+
         {/* ADD MEAL (phone; desktop uses the inline Add card above) */}
         <Card className="mb-4 xl:hidden">
           <p className="font-mono mb-2" style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Add a meal</p>
@@ -630,48 +692,6 @@ export function Nutrition() {
             {submitting ? 'Logging…' : 'Log meal'}
           </button>
         </Card>
-
-        {/* TODAY'S MEALS */}
-        {todayMeals.length > 0 && (
-          <Card className="mb-4">
-            <p className="card-title mb-3">Today's Meals</p>
-            <div className="flex flex-col gap-2">
-              {todayMeals.map(m => (
-                <div
-                  key={m.id}
-                  className="flex items-center justify-between"
-                  style={{ padding: '10px 12px', borderRadius: 10, background: 'var(--input-bg)', border: '1px solid var(--border-faint)' }}
-                >
-                  <div style={{ minWidth: 0 }}>
-                    <p style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>
-                      {m.name || m.meal_type}
-                    </p>
-                    <p style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
-                      {m.meal_type} · {n(m.calories)} cal{m.protein_g != null ? ` · ${m.protein_g}g P` : ''}
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => saveAsUsual(m)}
-                    aria-label="Save as usual"
-                    style={{ minHeight: 44, minWidth: 44, padding: '0 10px', marginLeft: 'auto', marginRight: 2, borderRadius: 8, flexShrink: 0, fontSize: 11, fontWeight: 700, background: 'var(--surface-1)', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)' }}
-                  >
-                    Save
-                  </button>
-                  <button
-                    onClick={() => openEdit(m)}
-                    aria-label="Edit meal"
-                    style={{ width: 44, height: 44, borderRadius: 8, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--surface-1)', border: 'none', cursor: 'pointer' }}
-                  >
-                    <EditIcon size={13} color="var(--text-muted)" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </Card>
-        )}
-
-          </>}
-        />
 
         {/* CORRELATION CHARTS: only once there are two weeks of meals, so a new account sees one line instead of four empty cards */}
         {!hasTwoWeeks && (

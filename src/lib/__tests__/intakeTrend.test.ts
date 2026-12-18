@@ -32,7 +32,7 @@ describe('intakeTrend', () => {
     }
     const weights = [{ date: '2026-11-16', weight: 170 }, { date: '2026-12-13', weight: 174 }]
     const t = intakeInsight(weeklyIntake(meals, weights, '2026-12-13'))
-    expect(t).toContain('avg 2,610 kcal/day')
+    expect(t).toContain('avg 2,610 cal/day')
     expect(t).toMatch(/weight trend \+\d\.\d lb\/week/)
   })
 })

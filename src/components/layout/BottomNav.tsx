@@ -48,7 +48,7 @@ export function BottomNav() {
 
   return (
     <>
-    <button
+    {pathname !== '/nutrition' && <button
       type="button"
       onClick={() => openQuickLog('open')}
       aria-label="Quick log"
@@ -63,7 +63,7 @@ export function BottomNav() {
       }}
     >
       <PlusIcon size={24} />
-    </button>
+    </button>}
     <nav
       data-tutorial="bottom-nav"
       className="fixed bottom-0 left-0 right-0 flex justify-around items-start z-40 md:hidden"

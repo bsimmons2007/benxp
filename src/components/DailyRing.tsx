@@ -22,7 +22,7 @@ const SEG_META: Record<RingSegment, { label: string; Icon: IconComponent; color:
   water: { label: 'Water', Icon: DropletIcon,  color: 'var(--cat-wellness)' },
   mood:  { label: 'Mood',  Icon: BrainIcon,    color: 'var(--cat-mood)' },
   move:  { label: 'Move',  Icon: DumbbellIcon, color: 'var(--accent)' },
-  fuel:  { label: 'Fuel',  Icon: UtensilsIcon, color: 'var(--cat-nutrition, var(--cat-mood))' },
+  fuel:  { label: 'Meals',  Icon: UtensilsIcon, color: 'var(--cat-nutrition, var(--cat-mood))' },
 }
 
 const chip: React.CSSProperties = {

@@ -72,7 +72,7 @@ export function intakeInsight(rows: WeekIntake[]): string {
   const usable = rows.filter(r => r.avgCals != null && r.loggedDays >= 3)
   if (usable.length < 2) return ''
   const avg = Math.round(usable.reduce((s, r) => s + (r.avgCals as number), 0) / usable.length)
-  const kcal = `avg ${avg.toLocaleString('en-US')} kcal/day`
+  const kcal = `avg ${avg.toLocaleString('en-US')} cal/day`
   const wts = rows.filter(r => r.trendWeight != null)
   if (wts.length < 2) return kcal
   const first = wts[0], last = wts[wts.length - 1]

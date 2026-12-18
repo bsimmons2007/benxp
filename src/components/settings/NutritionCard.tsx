@@ -194,7 +194,7 @@ function patchNutrition(patch: Partial<ReturnType<typeof getNutritionProfile>>) 
           <div style={{ padding: '12px 0', borderBottom: '1px solid var(--border-default)' }}>
             <p className="font-mono" style={{ ...MONO_LABEL, marginBottom: 4 }}>Training-aware target</p>
             <p style={{ color: 'var(--text-secondary)', fontSize: 12, lineHeight: 1.5, marginBottom: 8 }}>
-              +{TRAIN_BONUS} kcal on days you lift or do cardio, -{REST_CUT} on rest days (never below BMR). Also used for on-target XP days.
+              +{TRAIN_BONUS} cal on days you lift or do cardio, -{REST_CUT} on rest days (never below BMR). Also used for on-target XP days.
             </p>
             <div style={{ display: 'flex', gap: 8 }}>
               {([true, false] as const).map(v => (

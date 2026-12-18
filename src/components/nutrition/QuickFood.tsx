@@ -53,6 +53,7 @@ export function QuickFood({ userId, meals, todayStr, yesterdayStr, mealType, onL
   const [amount, setAmount] = useState('')
   const [results, setResults] = useState<FoodItem[]>([])
   const [scanning, setScanning] = useState(false)
+  const [editNums, setEditNums] = useState(false)
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const scanOk = typeof window !== 'undefined' && 'BarcodeDetector' in window && !!navigator.mediaDevices?.getUserMedia
@@ -82,6 +83,11 @@ export function QuickFood({ userId, meals, todayStr, yesterdayStr, mealType, onL
     setAmount(v)
     const n = parseFloat(v)
     if (draft?.grams && isFinite(n) && n > 0) setMult(n / draft.grams)
+  }
+
+  const setNum = (k: 'calories' | 'protein_g' | 'carbs_g' | 'fat_g', v: string) => {
+    const n = Math.max(0, parseFloat(v) || 0)
+    setDraft(d => (d ? { ...d, [k]: mult > 0 ? n / mult : n } : d))
   }
 
   const scaled = (d: NonNullable<Draft>) => ({
@@ -121,7 +127,7 @@ export function QuickFood({ userId, meals, todayStr, yesterdayStr, mealType, onL
     const d = scaled(draft)
     const ok = await insertRows([mealInsert({ ...d, meal_type: mealType }, userId ?? '', todayStr)], `+${XP_RATES.meal_logged} XP · ${d.name}`)
     if (!ok) return
-    setDraft(null); setText(''); setResults([]); setMult(1); setNote(null)
+    setDraft(null); setEditNums(false); setText(''); setResults([]); setMult(1); setNote(null)
   }
 
   async function runDescribe() {
@@ -209,6 +215,7 @@ export function QuickFood({ userId, meals, todayStr, yesterdayStr, mealType, onL
         <button type="button" style={seg(mode === 'describe')} onClick={() => { setMode('describe'); setNote(null) }}>Describe it</button>
         <button type="button" style={seg(mode === 'find')} onClick={() => { setMode('find'); setNote(null) }}>Find food</button>
         {mode === 'find' && scanOk && !scanning && <button type="button" style={chip} onClick={startScan}>Scan</button>}
+        {mode === 'find' && !scanOk && <span style={{ fontSize: 11, color: 'var(--text-tertiary)', alignSelf: 'center', lineHeight: 1.3 }}>No camera scan on this browser. Type the barcode number instead.</span>}
       </div>
 
       <form onSubmit={e => { e.preventDefault(); void (mode === 'describe' ? runDescribe() : runFind()) }} style={{ display: 'flex', gap: 8 }}>
@@ -238,12 +245,12 @@ export function QuickFood({ userId, meals, todayStr, yesterdayStr, mealType, onL
       )}
 
       {results.length > 0 && !draft && (
-        <div style={{ marginTop: 10 }}>
+        <div style={{ marginTop: 10 }} aria-live="polite">
           {results.map((f, i) => (
             <button key={f.name + i} type="button" onClick={() => openDraft(f)}
               style={{ display: 'flex', width: '100%', minHeight: 52, alignItems: 'center', gap: 10, textAlign: 'left', background: 'none', border: 0, borderBottom: '1px solid var(--border-default)', cursor: 'pointer', color: 'var(--text-primary)' }}>
               <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.name}</span>
-              <span className="font-mono" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{f.calories} kcal / {f.serving}</span>
+              <span className="font-mono" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{f.calories} cal / {f.serving}</span>
             </button>
           ))}
         </div>
@@ -255,13 +262,27 @@ export function QuickFood({ userId, meals, todayStr, yesterdayStr, mealType, onL
           <div style={{ marginTop: 12, padding: 14, borderRadius: 14, border: '1.5px solid var(--text-primary)' }}>
             <p style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>{d.name}</p>
             <p className="font-mono" style={{ fontSize: 12, color: 'var(--text-secondary)', margin: '2px 0 8px' }}>
-              {draft.confidence ? `Estimate, ${draft.confidence} confidence` : draft.grams ? `${Math.round(draft.grams * mult)} g (listed per ${draft.serving})` : `Per ${draft.serving}`}
+              {draft.confidence ? `AI estimate, ${draft.confidence} confidence. Check the numbers.` : draft.grams ? `${Math.round(draft.grams * mult)} g (listed per ${draft.serving})` : `Per ${draft.serving}`}
             </p>
             <p className="font-mono" style={{ fontSize: 22, fontWeight: 700, color: 'var(--text-primary)' }}>
-              {d.calories} <span style={{ fontSize: 12, fontWeight: 500 }}>kcal</span>
+              {d.calories} <span style={{ fontSize: 12, fontWeight: 500 }}>cal</span>
               <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', marginLeft: 10 }}>{d.protein_g}P {d.carbs_g}C {d.fat_g}F</span>
             </p>
             {microText(d) && <p className="font-mono" style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 4 }}>{microText(d)}</p>}
+            <button type="button" aria-expanded={editNums} onClick={() => setEditNums(o => !o)}
+              style={{ minHeight: 44, padding: 0, background: 'none', border: 0, color: 'var(--accent)', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>
+              {editNums ? 'Done editing' : 'Edit the numbers'}
+            </button>
+            {editNums && (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, margin: '4px 0 6px' }}>
+                {([['calories', 'Calories'], ['protein_g', 'Protein g'], ['carbs_g', 'Carbs g'], ['fat_g', 'Fat g']] as const).map(([k, label]) => (
+                  <label key={k} style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{label}
+                    <input type="number" inputMode="decimal" min={0} value={d[k]} onChange={e => setNum(k, e.target.value)}
+                      className="font-mono" style={{ ...field, flex: 'none', width: '100%', height: 44, marginTop: 4 }} />
+                  </label>
+                ))}
+              </div>
+            )}
             <div style={{ display: 'flex', gap: 6, margin: '10px 0', flexWrap: 'wrap' }}>
               {draft.grams ? (
                 <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
@@ -289,7 +310,7 @@ export function QuickFood({ userId, meals, todayStr, yesterdayStr, mealType, onL
           {recipe.map((i, idx) => (
             <div key={i.name + idx} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 36 }}>
               <span style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{i.name}</span>
-              <span className="font-mono" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{i.calories} kcal</span>
+              <span className="font-mono" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{i.calories} cal</span>
               <button type="button" aria-label={`Remove ${i.name}`} onClick={() => setRecipe(r => r.filter((_, j) => j !== idx))}
                 style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--surface-1)', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)', fontSize: 16, lineHeight: 1 }}>&times;</button>
             </div>
@@ -303,7 +324,7 @@ export function QuickFood({ userId, meals, todayStr, yesterdayStr, mealType, onL
             <span className="font-mono" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{servings === 1 ? 'serving' : 'servings'}</span>
           </div>
           <p className="font-mono" style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>
-            {recipeTotals.calories} <span style={{ fontSize: 11, fontWeight: 500 }}>kcal per serving</span>
+            {recipeTotals.calories} <span style={{ fontSize: 11, fontWeight: 500 }}>cal per serving</span>
             <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', marginLeft: 8 }}>{recipeTotals.protein_g}P {recipeTotals.carbs_g}C {recipeTotals.fat_g}F</span>
           </p>
           {microText(recipeTotals) && <p className="font-mono" style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>{microText(recipeTotals)}</p>}

@@ -87,7 +87,7 @@ export function SavedMeals({ list, userId, todayStr, mealType, onLogged }: Props
                 <button type="button" disabled={busy || !userId} onClick={() => void log(s)} aria-label={`Log ${s.name}, ${s.calories} calories`}
                   style={{ flex: 1, minWidth: 0, minHeight: 44, textAlign: 'left', padding: '6px 12px', borderRadius: 12, cursor: 'pointer', background: 'transparent', border: '1.5px solid var(--text-primary)', color: 'var(--text-primary)' }}>
                   <span style={{ display: 'block', fontSize: 14, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.name}</span>
-                  <span className="font-mono" style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{s.calories} kcal · {s.protein_g}g P{s.items?.length ? ` · ${s.items.length} items` : ''}</span>
+                  <span className="font-mono" style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{s.calories} cal · {s.protein_g}g P{s.items?.length ? ` · ${s.items.length} items` : ''}</span>
                 </button>
                 <button type="button" aria-label={`Rename ${s.name}`} style={iconBtn} onClick={() => { setEditId(s.id); setEditName(s.name) }}><EditIcon size={14} color="var(--text-secondary)" /></button>
                 <button type="button" aria-label={armed === s.id ? `Confirm delete ${s.name}` : `Delete ${s.name}`} style={{ ...iconBtn, background: armed === s.id ? 'var(--red)' : 'var(--surface-1)' }} onClick={() => del(s.id)}>

@@ -7,6 +7,11 @@ export type RingSegment = 'sleep' | 'water' | 'mood' | 'move' | 'fuel'
 export const RING_SEGMENTS: RingSegment[] = ['sleep', 'water', 'mood', 'move', 'fuel']
 export const DEFAULT_RING_SEGMENTS: RingSegment[] = ['sleep', 'water', 'mood', 'move']
 export const RING_FUEL_MEALS = 3
+/** Meals needed to fill the Meals segment (setting, 2 to 4). */
+export function getFuelMeals(): number {
+  const n = Math.round(Number(getPref<number>('ringMeals', RING_FUEL_MEALS)))
+  return n >= 2 && n <= 4 ? n : RING_FUEL_MEALS
+}
 // Fuel only counts toward a closed day from this date, so switching it on never rewrites past days.
 export const RING_FUEL_START = '2026-12-13'
 export const RING_WATER_GOAL = 64
@@ -135,7 +140,7 @@ export function computeRing(r: RawActivityData, todayStr: string, segments: Ring
     water: Math.min(1, (waterByDate.get(date) ?? 0) / getWaterGoal()),
     mood:  moodDates.has(date) ? 1 : 0,
     move:  moveDates.has(date) || rest.has(date) ? 1 : 0,
-    fuel:  Math.min(1, (mealsByDate.get(date) ?? 0) / RING_FUEL_MEALS),
+    fuel:  Math.min(1, (mealsByDate.get(date) ?? 0) / getFuelMeals()),
   })
   const needed = (date: string) => segments.filter(s => (s !== 'mood' || date >= RING_MOOD_START) && (s !== 'fuel' || date >= RING_FUEL_START))
   const isClosed = (f: Record<RingSegment, number>, date: string) => { const nd = needed(date); return nd.length > 0 && nd.every(s => f[s] >= 1) }

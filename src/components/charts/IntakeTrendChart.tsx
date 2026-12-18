@@ -63,7 +63,7 @@ export function IntakeTrendChart() {
             labelFormatter={(l: any) => `Week ending ${typeof l === 'string' ? formatDate(l) : l}`}
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             formatter={(v: any, name: string) => name === 'avgCals'
-              ? [`${Number(v).toLocaleString()} kcal/day`, 'Intake']
+              ? [`${Number(v).toLocaleString()} cal/day`, 'Intake']
               : [`${Number(v).toFixed(1)} lbs`, 'Weight trend']}
             cursor={{ stroke: 'var(--border-subtle)', strokeWidth: 1 }}
           />
