@@ -44,7 +44,7 @@ Everything shipped has been cleared from this list (see git history). Effort: S 
 - [ ] Notes: exercise, workout, pinned. S-M / 4
 - [ ] Training calendar (heat-calendar + day view). S-M / 4
 - [ ] Plate calculator and warm-up set calculator. S / 3
-- [ ] Later: supersets, replace/reorder exercise, save workout as template, progression suggestion, CSV import from Strong/Hevy (ask Ben first), progress photos.
+- [ ] Later: supersets, replace/reorder exercise, save workout as template, progression suggestion, progress photos. Dropped (Ben, Dec 17): CSV import (no history elsewhere) and any social sharing. Supersets: not used today but wanted as an option. Ben logs live in the gym, so rest timer, wake lock and live PR banner rank first.
 - [ ] Bug: volume chart tooltip hard-codes "lbs" (ignores kg setting). S / 2
 - [ ] Bug: lifting skill XP (`skills.ts`) does not exclude warm-ups. S / 2
 - [ ] Bug: XP is per row, so identical live sets collapse into one row and earn 15 XP while three different weights earn 45. M / 3
