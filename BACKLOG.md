@@ -3,34 +3,14 @@
 Everything shipped has been cleared from this list (see git history). Effort: S (<1hr), M (1 session), L (multi-session). Impact: 1 (cosmetic) to 5 (correctness/major UX).
 
 ## Needs Ben
+- [ ] **Phone-check the new lifting and nutrition work** (all verified by typecheck, tests and build only): rest timer, wake lock, PR sounds, per-set types, plates and warm-up panel, pinned notes, superset link and reorder, progression hint, custom exercises, Recent workouts, training calendar, Sets per muscle card; on /nutrition: Quick add (describe, find, scan or typed barcode, edit the numbers), Logging for control, Meals ring goal count in Settings, weekly report, how-it-is-calculated, hidden + button.
 - [ ] **Look at the live app on a real phone (375px).** Nothing from Dec 2026 has been seen rendered: age gate, streak nudge card, calm mode, reminder time row, warm-up row, muscle group bars, body-map tier hatching, sticky Save in quick log, Cardio elevation field, Chess/DiscGolf/Volleyball configs, Records/lifting page, Settings cards, Basketball box score, Golf scorecard.
 - [ ] **Pick designs for two small items** (on the design canvas "Still to decide"): rep-bracket chips (chip row vs three stat tiles) and the sticky Log button (full-width bar vs bar with "+15 XP" preview).
 
-- [x] **Turn on Describe-it:** add the secret `ANTHROPIC_API_KEY` to the `estimate-meal` edge function (Supabase dashboard > Edge Functions > Secrets). Until then the Describe it tab says the service is off and Find food still works.
-- [ ] **Try the new nutrition flow on a phone:** Quick add card on /nutrition (describe, find food, scan, usuals), the Fuel ring segment (Settings > Daily ring goals), on-target XP days.
-
-- [ ] **Phone-check the round-2 nutrition pieces:** protein ring on /nutrition, Save as usual + saved meals, training-aware toggle (Settings > Nutrition), nutrition streak line, intake trend chart, Fuel row in the extension popup (reload it at chrome://extensions).
-- [x] **Run `migrations/phase11-meal-micros.sql`** in the Supabase SQL Editor (adds fiber_g, sugar_g, sodium_mg to meals). Until then meals log without those fields (the insert retries without them).
-- [ ] **Optional: add secret `FDC_API_KEY`** to the `food-search` edge function (free key at fdc.nal.usda.gov/api-key-signup). Without it USDA search uses the shared DEMO_KEY and can rate-limit.
-- [ ] Phone-check manual fiber/sugar/sodium fields (Add a meal, edit modal), the training-burn line and the on-target day line on /nutrition. The on-target moment is a plain line for now; the design session's A/B/C pick will restyle it.
 - [ ] Nutrition leftovers that need more than code: (1) `send-notifications` repo copy has the weight/zero-protein fix but the live function is the old one; redeploying means pasting a 38 KB file, so do it from the Supabase dashboard or tell me to push it through the connector. (2) Copy day / Log again still earn meal XP (4/day cap); stopping that needs a marker column plus a change to `get_xp_aggregates` in SQL. (3) Barcode scan on iPhone: no camera scan yet, typing the number works (a JS decoder library would add weight). (4) Past on-target days from before Dec 17 are still scored by current settings; days from now on keep their own targets.
-- [ ] Phone-check the rest timer, wake lock and PR sound in a real gym session (Log Workout on /lifting).
-- [ ] Phone-check: the Logging for control (Today/Yesterday/date plus meal type chips) on /nutrition, carb and fat bars + fiber/sodium goals (set in Settings > Nutrition), and Copy to today on history day cards.
-- [ ] Phone-check USDA food search (Find food), recipe builder (Add to recipe in Quick add), and the micros line on /nutrition.
 
-## Nutrition: from the Dec 14 expert panel (reviews in review/nutrition-2026-12-14/)
-
-## Lifting: from the Hevy/Strong comparison (review/competitors/REPORT-hevy-strong-vs-youxp.md)
-- [x] Rest timer: sticky bar in Log Workout, auto-starts when a (non-warm-up) set is logged, -15/+15, Skip, 1:00-4:00 default chips (stored on device), sound + haptic at zero, end-timestamp based. Not yet: per-exercise lengths, a push/notification when the phone is locked (a PWA cannot ring in the background), Live Activity.
-- [x] Workout session record: name + notes fields in Log Workout, saved with duration, sets and volume in new `workout_sessions` table (needs `migrations/phase12-workout-sessions.sql` pasted into Supabase); 'Recent workouts' card on /lifting with editable notes. Not yet: show a session's exercises when tapped, per-workout XP, edit title, tie it to the calendar/report.
-- [x] Muscle volume stats: 'Sets per muscle' card on the Strength tab (groups or 25 muscles, week picker, vs last week, 10-20 set ticks). Not yet: month/year ranges, a body-figure view of the week.
-- [x] Screen Wake Lock while the Log Workout panel is open (re-acquired when the tab returns).
-
+## Blocked on database access
 - [ ] Progress photos: code is pushed but `migrations/phase13-progress-photos.sql` is NOT applied (auto mode blocked the Supabase call). Run it, or tell me to retry.
-
-## Small gaps (known, low impact)
-- [x] Nutrition quest "hit your targets" progress ignores the training-aware pref (`nutrition_target_days` in `challengeTemplates.ts` passes no resolver). S / 1
-- [x] On-target nutrition XP (30/day) is not in the weekly recap or edge-function level math (needs weight + profile server-side). S / 1
 
 ## Notes
 - The SQL copy of the XP math (`get_xp_aggregates`) cannot be value-tested in CI; TS, the edge function and the extension are (`xpFormulaParity.test.ts`). Spot-check the live RPC after any SQL change.
