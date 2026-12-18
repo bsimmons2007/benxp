@@ -263,8 +263,13 @@ export function LiftCard({ lift, pr, history, onSaved }: { lift: LiftType; pr: P
                           ? (row.duration_secs != null ? fmtSecs(row.duration_secs) : '—')
                           : isBWLift ? `${row.reps} reps` : `${row.sets}×${row.reps}`}
                       </span>
+                      {(row.set_type === 'warmup' || row.set_type === 'dropset' || row.set_type === 'failure') && (
+                        <span className="font-mono" style={{ fontSize: 11, color: 'var(--text-secondary)', background: 'var(--surface-2)', padding: '2px 8px', borderRadius: 4, fontWeight: 600 }}>
+                          {row.set_type === 'warmup' ? 'Warm-up' : row.set_type === 'dropset' ? 'Drop' : 'Failure'}
+                        </span>
+                      )}
                       {row.rpe != null && (
-                        <span style={{ fontSize: 11, color: '#9B72CF', background: 'rgba(155,114,207,0.12)', padding: '2px 8px', borderRadius: 4, fontWeight: 600 }}>
+                        <span style={{ fontSize: 11, color: 'var(--accent)', background: 'color-mix(in srgb, var(--accent) 12%, transparent)', padding: '2px 8px', borderRadius: 4, fontWeight: 600 }}>
                           RPE {row.rpe}
                         </span>
                       )}

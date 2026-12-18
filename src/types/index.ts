@@ -12,7 +12,8 @@ export interface LiftingLog {
   est_1rm: number | null
   is_pr: boolean
   rpe: number | null
-  rest_secs: number | null
+  set_type?: string | null
+  session_id?: string | null
   duration_secs: number | null
 }
 
@@ -119,7 +120,6 @@ export interface PrHistory {
   date: string
   lift: string
   est_1rm: number
-  notes: string | null
 }
 
 export interface Challenge {

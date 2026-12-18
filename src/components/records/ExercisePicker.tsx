@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { CUSTOM_EQUIPMENT, saveCustomExercise } from '../../lib/customExercises'
+import { MUSCLES } from '../../lib/muscleScore'
 import { DumbbellIcon, RunIcon, ActivityIcon, ZapIcon, GridIcon, CloseIcon } from '../ui/Icon'
 
 // ── Exercise library (loaded once from Supabase) ──────────────────────────────
@@ -42,6 +44,10 @@ export function ExercisePicker({ value, onChange, exercises }: ExercisePickerPro
   const [query,    setQuery]    = useState(value)
   const [open,     setOpen]     = useState(false)
   const [activeGrp,setActiveGrp]= useState<string | null>(null)
+  const [creating, setCreating] = useState(false)
+  const [cPrimary, setCPrimary] = useState('')
+  const [cSecondary, setCSecondary] = useState('')
+  const [cEquip, setCEquip] = useState<string>('barbell')
   const ref = useRef<HTMLDivElement>(null)
 
   const groups = [...new Set(exercises.map(e => e.muscle_group))].sort()
@@ -127,8 +133,14 @@ export function ExercisePicker({ value, onChange, exercises }: ExercisePickerPro
           {filtered.length === 0 && (
             <div style={{ padding: '12px 14px' }}>
               <p style={{ color: 'var(--text-muted)', fontSize: 12 }}>
-                {query.length >= 1 ? 'No matching exercise. Pick one from the list.' : 'Select a group or type to search'}
+                {query.length >= 1 ? 'No matching exercise.' : 'Select a group or type to search'}
               </p>
+              {query.trim().length >= 2 && !creating && (
+                <button type="button" onClick={() => setCreating(true)}
+                  style={{ minHeight: 44, marginTop: 4, background: 'none', border: 0, color: 'var(--accent)', fontWeight: 700, fontSize: 13, cursor: 'pointer', padding: 0 }}>
+                  + Add "{query.trim()}" as a custom exercise
+                </button>
+              )}
             </div>
           )}
 
@@ -161,11 +173,49 @@ export function ExercisePicker({ value, onChange, exercises }: ExercisePickerPro
           {query.length >= 2 && filtered.length > 0 && (
             <button
               type="button"
-              onClick={() => { onChange(query, false); setOpen(false) }}
+              onClick={() => setCreating(true)}
               style={{ width: '100%', textAlign: 'left', color: 'var(--text-muted)', fontSize: 11, background: 'none', border: 'none', cursor: 'pointer', padding: '8px 12px', borderTop: '1px solid var(--border-faint)' }}
             >
-              + Use "{query}" as custom exercise
+              + Add "{query}" as a custom exercise
             </button>
+          )}
+          {creating && (
+            <div style={{ padding: '12px 14px', borderTop: '1px solid var(--border-faint)', display: 'grid', gap: 8 }}>
+              <p style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)' }}>New exercise: {query.trim()}</p>
+              <label style={{ fontSize: 11, color: 'var(--text-muted)' }}>Main muscle (this lights the Strength Map)
+                <select value={cPrimary} onChange={e => setCPrimary(e.target.value)} style={{ width: '100%', minHeight: 44, marginTop: 4, fontSize: 14, borderRadius: 8, background: 'var(--input-bg)', color: 'var(--text-primary)', border: '1px solid var(--border)' }}>
+                  <option value="">Choose a muscle</option>
+                  {MUSCLES.map(m => <option key={m.key} value={m.key}>{m.name}</option>)}
+                </select>
+              </label>
+              <label style={{ fontSize: 11, color: 'var(--text-muted)' }}>Also works (optional)
+                <select value={cSecondary} onChange={e => setCSecondary(e.target.value)} style={{ width: '100%', minHeight: 44, marginTop: 4, fontSize: 14, borderRadius: 8, background: 'var(--input-bg)', color: 'var(--text-primary)', border: '1px solid var(--border)' }}>
+                  <option value="">None</option>
+                  {MUSCLES.filter(m => m.key !== cPrimary).map(m => <option key={m.key} value={m.key}>{m.name}</option>)}
+                </select>
+              </label>
+              <label style={{ fontSize: 11, color: 'var(--text-muted)' }}>Equipment
+                <select value={cEquip} onChange={e => setCEquip(e.target.value)} style={{ width: '100%', minHeight: 44, marginTop: 4, fontSize: 14, borderRadius: 8, background: 'var(--input-bg)', color: 'var(--text-primary)', border: '1px solid var(--border)' }}>
+                  {CUSTOM_EQUIPMENT.map(q => <option key={q} value={q}>{q}</option>)}
+                </select>
+              </label>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" disabled={!cPrimary}
+                  onClick={() => {
+                    const name = query.trim()
+                    saveCustomExercise({ name, equipment: cEquip, primary: cPrimary, ...(cSecondary ? { secondary: cSecondary } : {}) })
+                    onChange(name, cEquip === 'bodyweight')
+                    setCreating(false); setOpen(false)
+                  }}
+                  style={{ minHeight: 44, padding: '0 18px', borderRadius: 22, border: 0, fontWeight: 700, fontSize: 13, background: 'var(--accent)', color: 'var(--color-ink)', opacity: cPrimary ? 1 : 0.4, cursor: cPrimary ? 'pointer' : 'default' }}>
+                  Save exercise
+                </button>
+                <button type="button" onClick={() => setCreating(false)}
+                  style={{ minHeight: 44, padding: '0 16px', borderRadius: 22, fontWeight: 600, fontSize: 13, background: 'transparent', color: 'var(--text-secondary)', border: '1px solid var(--border-default)', cursor: 'pointer' }}>
+                  Cancel
+                </button>
+              </div>
+            </div>
           )}
         </div>
       )}

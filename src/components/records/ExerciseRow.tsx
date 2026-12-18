@@ -5,7 +5,8 @@ import { ExercisePicker } from './ExercisePicker'
 import type { ExerciseMeta } from './ExercisePicker'
 import { Chip } from '../logs/LogHero'
 import { TIMED_EXERCISES, ASSISTED_EXERCISES, WEIGHTED_EXERCISES, FIELD_STYLE, parseDuration, fmtDuration } from './workoutSession'
-import type { SessionEntry } from './workoutSession'
+import type { SessionEntry, SetKind } from './workoutSession'
+import { SET_KIND_LABEL } from './workoutSession'
 
 export function ExerciseRow({
   entry, exercises, index, canRemove, onChange, onRemove, onSetLogged,
@@ -16,7 +17,7 @@ export function ExerciseRow({
   canRemove: boolean
   onChange: (patch: Partial<SessionEntry>) => void
   onRemove: () => void
-  onSetLogged?: () => void
+  onSetLogged?: (kind?: SetKind) => void
 }) {
   const isTimed = entry.isTimed || TIMED_EXERCISES.has(entry.liftName)
   const liftingRows = useStore(st => st.rawRows?.liftingRows)
@@ -51,9 +52,10 @@ export function ExerciseRow({
   }
   const logSet = () => {
     if (!num(entry.weight) && !num(entry.reps)) return
-    const next = [...setLog, { weight: entry.weight, reps: entry.reps }]
+    const kind = entry.nextKind
+    const next = [...setLog, { weight: entry.weight, reps: entry.reps, ...(kind ? { kind } : {}) }]
     onChange({ setLog: next, sets: String(next.length), lastLogged: `${entry.weight}|${entry.reps}` })
-    onSetLogged?.()
+    onSetLogged?.(kind)
   }
   const bigBox: React.CSSProperties = {
     flex: 1, minWidth: 0, height: 72, border: '2px solid var(--text-primary)', borderRadius: 16,
@@ -136,6 +138,19 @@ export function ExerciseRow({
               <Chip active color="var(--accent)" onClick={sameAsLast}>Same as last</Chip>
             )}
           </div>
+          <div role="group" aria-label="Type of the next set" style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
+            {(['warmup', 'dropset', 'failure'] as SetKind[]).map(k => {
+              const on = entry.nextKind === k
+              return (
+                <button key={k} type="button" aria-pressed={on} onClick={() => onChange({ nextKind: on ? undefined : k })}
+                  style={{ minHeight: 36, padding: '0 14px', borderRadius: 18, fontSize: 13, fontWeight: 700, cursor: 'pointer',
+                    background: on ? 'var(--text-primary)' : 'transparent', color: on ? 'var(--surface-0)' : 'var(--text-primary)',
+                    border: '1.5px solid var(--text-primary)' }}>
+                  {SET_KIND_LABEL[k]}
+                </button>
+              )
+            })}
+          </div>
           <button type="button" onClick={logSet}
             style={{ width: '100%', height: 56, borderRadius: 28, border: 0, marginTop: 8, background: 'var(--accent)', color: 'var(--surface-0)', fontWeight: 700, fontSize: 15 }}>
             Log set
@@ -144,7 +159,7 @@ export function ExerciseRow({
             <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 18, padding: '4px 16px', marginTop: 10 }}>
               {setLog.map((st, i) => (
                 <div key={i} className="font-mono" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, borderBottom: i < setLog.length - 1 ? '1px solid var(--border-default)' : 0, fontWeight: 700, fontSize: 14 }}>
-                  <span>Set {i + 1}</span>
+                  <span>Set {i + 1}{st.kind ? <span style={{ marginLeft: 8, fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)' }}>{SET_KIND_LABEL[st.kind]}</span> : null}</span>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     {assisted ? `-${st.weight || 0}` : weightedBW ? `+${st.weight || 0}` : (st.weight || 0)} x {st.reps || 0}
                     <button type="button" aria-label={`Remove set ${i + 1}`}

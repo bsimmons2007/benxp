@@ -13,6 +13,8 @@ import { DumbbellIcon } from '../components/ui/Icon'
 import type { LiftingLog, PrHistory } from '../types'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { useStreak } from '../hooks/useStreak'
+import { customExerciseMetas } from '../lib/customExercises'
+import { fetchAll } from '../lib/fetchAll'
 import { LogWorkoutPanel } from '../components/records/LogWorkoutPanel'
 import { RecentWorkouts } from '../components/records/RecentWorkouts'
 import { LiftCard } from '../components/records/LiftCard'
@@ -44,7 +46,7 @@ export function Records() {
 
     const [prData, historyData, exData] = await Promise.all([
       supabase.from('pr_history').select('*').eq('user_id', user.id).order('est_1rm', { ascending: false }),
-      supabase.from('lifting_log').select('*').eq('user_id', user.id).order('date', { ascending: false }).limit(200),
+      fetchAll(() => supabase.from('lifting_log').select('*').eq('user_id', user.id)),
       supabase.from('exercises').select('name,muscle_group,equipment,type').order('muscle_group').order('name'),
     ])
 
@@ -53,8 +55,8 @@ export function Records() {
     const prMap: Record<string, PrHistory> = {}
     prData.data?.forEach((r: PrHistory) => { if (!prMap[r.lift]) prMap[r.lift] = r })
     setPrs(prMap)
-    setHistory(historyData.data ?? [])
-    setExercises(exData.data ?? [])
+    setHistory([...(historyData.data ?? [])].sort((a, b) => (a.date === b.date ? (b.created_at ?? '').localeCompare(a.created_at ?? '') : b.date.localeCompare(a.date))))
+    setExercises([...(exData.data ?? []), ...customExerciseMetas().filter(c => !(exData.data ?? []).some((e: { name: string }) => e.name === c.name))])
   }
 
   useEffect(() => { load() }, [])

@@ -107,6 +107,9 @@ export function fmtDuration(secs: number): string {
   return `${Math.floor(secs / 60)}m ${secs % 60}s`
 }
 
+export type SetKind = 'warmup' | 'dropset' | 'failure'
+export const SET_KIND_LABEL: Record<SetKind, string> = { warmup: 'Warm-up', dropset: 'Drop', failure: 'Failure' }
+
 export interface SessionEntry {
   uid:          string
   liftName:     string
@@ -120,7 +123,8 @@ export interface SessionEntry {
   bodyweight:   string
   warmup?:      boolean   // warm-up work: saved as set_type 'warmup', earns no XP, never a PR
   setType?:     'dropset' | 'failure'   // optional working-set flavour, saved as set_type
-  setLog?:      { weight: string; reps: string }[]   // UI-only live sets; grouped into rows on save
+  setLog?:      { weight: string; reps: string; kind?: SetKind }[]   // UI-only live sets; grouped into rows on save
+  nextKind?:    SetKind   // type applied to the next live set that gets logged
   lastLogged?:  string   // 'weight|reps' of the last set tapped in; anything different in the boxes is a pending set
 }
 
@@ -147,16 +151,11 @@ export function expandSetLog(entries: SessionEntry[]): SessionEntry[] {
     const setLog = [...e.setLog]
     const pw = parseFloat(e.weight) || 0, pr = parseInt(e.reps) || 0
     if (pw && pr && `${e.weight}|${e.reps}` !== e.lastLogged) setLog.push({ weight: e.weight, reps: e.reps })
-    const groups = new Map<string, { weight: string; reps: string; n: number }>()
-    for (const s of setLog) {
-      const k = `${s.weight}|${s.reps}`
-      const g = groups.get(k)
-      if (g) g.n++
-      else groups.set(k, { weight: s.weight, reps: s.reps, n: 1 })
-    }
-    return [...groups.values()].map((g, i) => ({
+    // One row per set: XP is paid per row, so identical sets must not be merged into one.
+    return setLog.map((s, i) => ({
       ...e, uid: i === 0 ? e.uid : crypto.randomUUID(),
-      weight: g.weight, reps: g.reps, sets: String(g.n), setLog: undefined,
+      weight: s.weight, reps: s.reps, sets: '1', setLog: undefined,
+      ...(s.kind === 'warmup' ? { warmup: true } : s.kind ? { setType: s.kind } : {}),
     }))
   })
 }

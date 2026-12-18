@@ -91,8 +91,9 @@ export interface SkillState {
  *  the global level. Replaces the old ~15-query fetchSkillXP. */
 export function skillXPFromRawRows(r: RawActivityData): Record<SkillKey, number> {
   // Lifting XP: 15/set + 60/workout day
-  const sets      = r.liftingRows.length
-  const days      = new Set(r.liftingRows.map(x => x.date)).size
+  const working   = r.liftingRows.filter(x => x.set_type !== 'warmup')
+  const sets      = working.length
+  const days      = new Set(working.map(x => x.date)).size
   const liftingXP = sets * 15 + days * 60
 
   // Reading XP: 250/book

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, ReferenceLine } from 'recharts'
 import { fetchAll } from '../../lib/fetchAll'
 import { supabase } from '../../lib/supabase'
+import { fmtWeight } from '../../lib/units'
 import { CHART_TOOLTIP_STYLE, CHART_AXIS_TICK_COLOR } from '../../lib/utils'
 
 interface WeekPoint {
@@ -93,7 +94,7 @@ export function VolumeTrendChart() {
         />
         <Tooltip
           contentStyle={CHART_TOOLTIP_STYLE}
-          formatter={(v: number) => [`${v.toLocaleString()} lbs`, 'Volume']}
+          formatter={(v: number) => [fmtWeight(v, undefined, 0), 'Volume']}
           cursor={{ fill: 'var(--border-subtle)' }}
         />
         <ReferenceLine y={avgVol} stroke="var(--border-default)" strokeDasharray="4 2" />

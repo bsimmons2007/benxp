@@ -4,6 +4,7 @@
 import { supabase } from './supabase'
 import { fetchAll } from './fetchAll'
 import { getLatestBodyweight } from './bodyweight'
+import { customScoringData } from './customExercises'
 import { computeMuscleScores, computeStrengthQuotient } from './muscleScore'
 import type { LiftRow, ExerciseDef, ActivationRow, MuscleScoreResult } from './muscleScore'
 
@@ -28,6 +29,8 @@ export async function loadStrengthData(userId: string): Promise<StrengthLoadResu
   const bodyweight = latestBW ?? 160
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const custom = customScoringData()
+  const builtIn = new Set((exRes.data ?? []).map((e: { name: string }) => e.name))
   const activations: ActivationRow[] = (actRes.data ?? []).map((a: any) => ({
     exercise_name: a.exercises?.name ?? '',
     muscle_key:    a.muscle_key,
@@ -35,7 +38,8 @@ export async function loadStrengthData(userId: string): Promise<StrengthLoadResu
   })).filter((a: ActivationRow) => a.exercise_name)
 
   const liftLog   = (logRes.data ?? []) as LiftRow[]
-  const exercises = (exRes.data ?? []) as ExerciseDef[]
+  const exercises = [...((exRes.data ?? []) as ExerciseDef[]), ...custom.exercises.filter(e => !builtIn.has(e.name))]
+  activations.push(...custom.activations.filter(a => !builtIn.has(a.exercise_name)))
   const results   = computeMuscleScores(liftLog, exercises, activations, bodyweight)
   const sq        = computeStrengthQuotient(results)
 

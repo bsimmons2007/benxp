@@ -14,6 +14,7 @@ import { ExerciseRow } from './ExerciseRow'
 import { RestTimerBar } from './RestTimerBar'
 import { getRestSecs } from '../../lib/restTimer'
 import { playPR } from '../../lib/sounds'
+import { extraPrs, EXTRA_PR_LABEL } from '../../lib/prTypes'
 import { createSession, deleteSession, sessionVolume } from '../../lib/workoutSessions'
 import { buzz } from '../../lib/feedback'
 import { useWakeLock } from '../../lib/wakeLock'
@@ -47,6 +48,7 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
   const [milestone,      setMilestone]      = useState<import('../../lib/xp').StrengthMilestone | null>(null)
   const [milestoneLift,  setMilestoneLift]  = useState('')
   const liftCount       = useStore(s => s.rawRows?.liftingRows.length)
+  const liftingRowsAll  = useStore(s => s.rawRows?.liftingRows)
   const refreshXP       = useStore(s => s.refreshXP)
   const refreshActivity = useStore(s => s.refreshActivity)
   const [lastWorkout, setLastWorkout] = useState<Omit<SessionEntry, 'uid'>[] | null>(null)
@@ -107,10 +109,13 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
         const pw = parseWeightInput(x.weight) || 0, pr = parseInt(x.reps) || 0
         return pw && pr ? epleyEst1RM(pw, pr) : 0
       }))
-      return { w, r, isPR: prs ? est > prior : false }
+      const isWarm = st.kind === 'warmup'
+      const earlier = log.slice(0, -1).filter(x => x.kind !== 'warmup').map(x => ({ weight: parseWeightInput(x.weight) || 0, reps: parseInt(x.reps) || 0 }))
+      const extras = isWarm ? [] : extraPrs(liftingRowsAll ?? [], e.liftName, wLb, r, earlier)
+      return { w, r, isPR: !isWarm && prs ? est > prior : false, extras }
     }
     return null
-  }, [entries, prs])
+  }, [entries, prs, liftingRowsAll])
 
   // Celebrate a PR the moment the set is logged, not only when the workout is saved.
   const loggedSets = entries.reduce((n, e) => n + (e.setLog?.length ?? 0), 0)
@@ -483,7 +488,7 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
             {lastSetInfo && (
               <div style={{ display: 'flex', gap: 10, marginTop: 12, alignItems: 'center' }}>
                 <span className="font-mono" style={{ display: 'inline-flex', alignItems: 'center', height: 26, padding: '0 10px', borderRadius: 13, background: 'var(--accent)', color: 'var(--color-ink)', fontSize: 12, fontWeight: 700 }}>
-                  {lastSetInfo.w} x{lastSetInfo.r}{lastSetInfo.isPR ? ', NEW PR' : ''}
+                  {lastSetInfo.w} x{lastSetInfo.r}{lastSetInfo.isPR ? ', NEW PR' : lastSetInfo.extras.length ? `, ${EXTRA_PR_LABEL[lastSetInfo.extras[0]].toUpperCase()}` : ''}
                 </span>
                 {lastSetInfo.isPR && <span className="font-mono" style={{ fontSize: 12, fontWeight: 500, opacity: 0.75 }}>+{XP_RATES.new_pr} XP</span>}
               </div>
@@ -526,7 +531,7 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
                   canRemove={entries.length > 1}
                   onChange={patch => updateEntry(entry.uid, patch)}
                   onRemove={() => removeEntry(entry.uid)}
-                  onSetLogged={() => { if (!entry.warmup) { const t = getRestSecs(); setRest({ endAt: Date.now() + t * 1000, total: t }) } }}
+                  onSetLogged={kind => { if (!entry.warmup && kind !== 'warmup') { const t = getRestSecs(); setRest({ endAt: Date.now() + t * 1000, total: t }) } }}
                 />
               ))}
             </div>
