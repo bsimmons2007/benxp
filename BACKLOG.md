@@ -9,8 +9,5 @@ Everything shipped has been cleared from this list (see git history). Effort: S 
 
 - [ ] Nutrition leftovers that need more than code: (1) `send-notifications` repo copy has the weight/zero-protein fix but the live function is the old one; redeploying means pasting a 38 KB file, so do it from the Supabase dashboard or tell me to push it through the connector. (2) Copy day / Log again still earn meal XP (4/day cap); stopping that needs a marker column plus a change to `get_xp_aggregates` in SQL. (3) Barcode scan on iPhone: no camera scan yet, typing the number works (a JS decoder library would add weight). (4) Past on-target days from before Dec 17 are still scored by current settings; days from now on keep their own targets.
 
-## Blocked on database access
-- [ ] Progress photos: code is pushed but `migrations/phase13-progress-photos.sql` is NOT applied (auto mode blocked the Supabase call). Run it, or tell me to retry.
-
 ## Notes
 - The SQL copy of the XP math (`get_xp_aggregates`) cannot be value-tested in CI; TS, the edge function and the extension are (`xpFormulaParity.test.ts`). Spot-check the live RPC after any SQL change.
