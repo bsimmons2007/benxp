@@ -14,6 +14,7 @@ import { ExerciseRow } from './ExerciseRow'
 import { RestTimerBar } from './RestTimerBar'
 import { getRestSecs } from '../../lib/restTimer'
 import { playPR } from '../../lib/sounds'
+import { createSession, deleteSession, sessionVolume } from '../../lib/workoutSessions'
 import { buzz } from '../../lib/feedback'
 import { useWakeLock } from '../../lib/wakeLock'
 import type { ExerciseMeta } from './ExercisePicker'
@@ -56,6 +57,8 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
   const [startedAt,    setStartedAt]   = useState<number | null>(null)
   const [nowTick,      setNowTick]     = useState(() => Date.now())
   const [confirmCancel, setConfirmCancel] = useState(false)
+  const [wTitle, setWTitle] = useState('')
+  const [wNotes, setWNotes] = useState('')
   const [rest, setRest] = useState<{ endAt: number; total: number } | null>(null)
   useWakeLock(open)
   useEffect(() => { if (!open) setRest(null) }, [open])
@@ -143,6 +146,8 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
     setDraft(null)
     setOpen(false)
     setEntries([newEntry()])
+    setWTitle('')
+    setWNotes('')
     setDate(today())
   }
 
@@ -238,12 +243,19 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
       }
     })
 
+    const vol = sessionVolume(valid)
+    const sessionId = await createSession(user.id, {
+      date, title: wTitle, notes: wNotes, startedAt, endedAt: Date.now(), totalVolumeLb: vol.volume, setCount: vol.sets,
+    })
+    const payloadsWithSession = sessionId ? insertPayloads.map(p => ({ ...p, session_id: sessionId })) : insertPayloads
+
     const { data: inserted, error: insertError } = await supabase
       .from('lifting_log')
-      .insert(insertPayloads)
+      .insert(payloadsWithSession)
       .select()
 
     if (insertError || !inserted?.length) {
+      if (sessionId) await deleteSession(sessionId)
       setToast('Failed to save workout. Please try again.')
       setSubmitting(false)
       return
@@ -314,6 +326,7 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
     const prKeys = rowResults.map(r => r.prKey).filter((k): k is { lift: string; est_1rm: number; date: string; id?: string } => k !== null)
     setUndo(() => async () => {
       await supabase.from('lifting_log').delete().in('id', rowIds)
+      if (sessionId) await deleteSession(sessionId)
       await Promise.all(prKeys.map(k => k.id
         ? supabase.from('pr_history').delete().eq('id', k.id)
         : supabase.from('pr_history').delete().eq('lift', k.lift).eq('est_1rm', k.est_1rm).eq('date', k.date)
@@ -335,6 +348,8 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
     clearDraft()
     setDraft(null)
     setEntries([newEntry()])
+    setWTitle('')
+    setWNotes('')
     setDate(today())
     setOpen(false)
     setSubmitting(false)
@@ -485,6 +500,19 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
                 onChange={e => setDate(e.target.value)}
                 style={{ ...FIELD_STYLE, maxWidth: 200 }}
               />
+            </div>
+
+            <div style={{ marginBottom: 16, display: 'grid', gap: 10 }}>
+              <div>
+                <label className="section-label" style={{ display: 'block', marginBottom: 6 }} htmlFor="wk-title">Workout name (optional)</label>
+                <input id="wk-title" type="text" value={wTitle} maxLength={60} placeholder="Push day"
+                  onChange={e => setWTitle(e.target.value)} style={FIELD_STYLE} />
+              </div>
+              <div>
+                <label className="section-label" style={{ display: 'block', marginBottom: 6 }} htmlFor="wk-notes">Notes (optional)</label>
+                <textarea id="wk-notes" value={wNotes} maxLength={500} rows={2} placeholder="How it felt, what to change next time"
+                  onChange={e => setWNotes(e.target.value)} style={{ ...FIELD_STYLE, resize: 'vertical', minHeight: 64 }} />
+              </div>
             </div>
 
             {/* Exercise rows */}

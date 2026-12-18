@@ -14,6 +14,7 @@ import type { LiftingLog, PrHistory } from '../types'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { useStreak } from '../hooks/useStreak'
 import { LogWorkoutPanel } from '../components/records/LogWorkoutPanel'
+import { RecentWorkouts } from '../components/records/RecentWorkouts'
 import { LiftCard } from '../components/records/LiftCard'
 import { DesktopLogHeader, PhoneOnly, LogColumns } from '../components/logs/desktopLog'
 import { today } from '../lib/utils'
@@ -129,6 +130,7 @@ export function Records() {
           <LogColumns
             side={<LogWorkoutPanel onLogged={load} exercises={exercises} prs={prs} openSignal={openSignal} />}
             main={<>
+          <RecentWorkouts reloadKey={allLoggedLifts.length} />
           {allLoggedLifts.length > 0 && (
             <>
               <p className="section-label mb-2">Your Lifts — tap to expand</p>
