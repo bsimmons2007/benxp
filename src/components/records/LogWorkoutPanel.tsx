@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Card } from '../ui/Card'
 import { Toast } from '../ui/Toast'
 import { MilestoneOverlay } from '../ui/MilestoneOverlay'
@@ -11,6 +11,11 @@ import { checkForPR, getMilestoneHit, LIFT_MILESTONES, XP_RATES, epleyEst1RM } f
 import type { PrHistory } from '../../types'
 import { useStore } from '../../store/useStore'
 import { ExerciseRow } from './ExerciseRow'
+import { RestTimerBar } from './RestTimerBar'
+import { getRestSecs } from '../../lib/restTimer'
+import { playPR } from '../../lib/sounds'
+import { buzz } from '../../lib/feedback'
+import { useWakeLock } from '../../lib/wakeLock'
 import type { ExerciseMeta } from './ExercisePicker'
 import { parseWeightInput } from '../../lib/units'
 import { FirstWorkoutGuide } from './FirstWorkoutGuide'
@@ -51,6 +56,9 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
   const [startedAt,    setStartedAt]   = useState<number | null>(null)
   const [nowTick,      setNowTick]     = useState(() => Date.now())
   const [confirmCancel, setConfirmCancel] = useState(false)
+  const [rest, setRest] = useState<{ endAt: number; total: number } | null>(null)
+  useWakeLock(open)
+  useEffect(() => { if (!open) setRest(null) }, [open])
   const [draft, setDraft] = useState<{ date: string; entries: SessionEntry[] } | null>(() => {
     try { const raw = localStorage.getItem(DRAFT_KEY); return raw ? JSON.parse(raw) : null } catch { return null }
   })
@@ -100,6 +108,14 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
     }
     return null
   }, [entries, prs])
+
+  // Celebrate a PR the moment the set is logged, not only when the workout is saved.
+  const loggedSets = entries.reduce((n, e) => n + (e.setLog?.length ?? 0), 0)
+  const prevSets = useRef(loggedSets)
+  useEffect(() => {
+    if (loggedSets > prevSets.current && lastSetInfo?.isPR) { playPR(); buzz('pr') }
+    prevSets.current = loggedSets
+  }, [loggedSets, lastSetInfo])
 
   useEffect(() => {
     try {
@@ -458,6 +474,7 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
               </div>
             )}
           </div>
+          {rest && <RestTimerBar endAt={rest.endAt} total={rest.total} onChange={(endAt, total) => setRest({ endAt, total })} onDismiss={() => setRest(null)} />}
           <Card className="pop-in">
             {/* Date */}
             <div style={{ marginBottom: 16 }}>
@@ -481,6 +498,7 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
                   canRemove={entries.length > 1}
                   onChange={patch => updateEntry(entry.uid, patch)}
                   onRemove={() => removeEntry(entry.uid)}
+                  onSetLogged={() => { if (!entry.warmup) { const t = getRestSecs(); setRest({ endAt: Date.now() + t * 1000, total: t }) } }}
                 />
               ))}
             </div>

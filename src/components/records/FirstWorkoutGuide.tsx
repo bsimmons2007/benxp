@@ -8,7 +8,7 @@ const STEPS: [string, string][] = [
   ['Set, rep, weight', 'A rep is one lift. A set is a group of reps in a row. Log the weight you used for each set. Bodyweight moves like push-ups need no weight.'],
   ['Start light', 'Choose a weight you could lift about 10 times. Leave 2 or 3 reps in the tank. Form beats weight.'],
   ['RPE is optional', 'RPE is how hard a set felt from 1 to 10. 8 means you could have done about 2 more reps.'],
-  ['Rest 1 to 3 minutes', 'Between sets. The timer in the workout panel counts it for you.'],
+  ['Rest 1 to 3 minutes', 'Between sets. A rest timer starts by itself each time you log a set, and it keeps your screen awake.'],
 ]
 
 export function FirstWorkoutGuide() {

@@ -14,6 +14,7 @@ Everything shipped has been cleared from this list (see git history). Effort: S 
 - [ ] **Optional: add secret `FDC_API_KEY`** to the `food-search` edge function (free key at fdc.nal.usda.gov/api-key-signup). Without it USDA search uses the shared DEMO_KEY and can rate-limit.
 - [ ] Phone-check manual fiber/sugar/sodium fields (Add a meal, edit modal), the training-burn line and the on-target day line on /nutrition. The on-target moment is a plain line for now; the design session's A/B/C pick will restyle it.
 - [ ] Nutrition panel leftovers (review/nutrition-2026-12-14): send-notifications repo copy has the weight/zero-protein fix but is NOT redeployed (recap only); on-target XP re-scores past days against current settings (needs per-day target snapshots); Copy day / Log again still earn meal XP (4/day cap; needs a marker column); true custom-food library (saved meals now show up in Find food).
+- [ ] Phone-check the rest timer, wake lock and PR sound in a real gym session (Log Workout on /lifting).
 - [ ] Phone-check: the Logging for control (Today/Yesterday/date plus meal type chips) on /nutrition, carb and fat bars + fiber/sodium goals (set in Settings > Nutrition), and Copy to today on history day cards.
 - [ ] Phone-check USDA food search (Find food), recipe builder (Add to recipe in Quick add), and the micros line on /nutrition.
 
@@ -34,13 +35,13 @@ Everything shipped has been cleared from this list (see git history). Effort: S 
 - [ ] Push copy for the nutrition reminders and recap: re-read for jargon and tone. S / 2
 
 ## Lifting: from the Hevy/Strong comparison (review/competitors/REPORT-hevy-strong-vs-youxp.md)
-- [ ] Rest timer (per exercise, auto-start when a set is logged, Notification + Wake Lock, end-timestamp based so it survives sleep). The first-workout guide already claims one exists. M / 5
+- [x] Rest timer: sticky bar in Log Workout, auto-starts when a (non-warm-up) set is logged, -15/+15, Skip, 1:00-4:00 default chips (stored on device), sound + haptic at zero, end-timestamp based. Not yet: per-exercise lengths, a push/notification when the phone is locked (a PWA cannot ring in the background), Live Activity.
 - [ ] Workout session record (title, start/end, duration, total volume, notes) linking its set rows. Unlocks calendar, report, notes, per-workout XP. M / 5
 - [ ] Muscle volume stats: sets per muscle per week/month, distribution, last-7-days body view, from the 25-muscle map. M / 5
 - [ ] Per-set types (warm-up/drop/failure) saved and shown in history; exclude from PR, volume and skill XP. M / 4
-- [ ] Live PR banner while logging; more PR types (best weight per rep count, set volume, reps). S-M / 4
+- [ ] More PR types (best weight per rep count, set volume, reps). A live 'NEW PR' pill already showed on the logging hero; it now also plays the PR sound and haptic when the set is logged. S-M / 3
 - [ ] Custom exercises with muscle mapping so they light the Strength Map. S-M / 4
-- [ ] Screen Wake Lock while a workout is open. S / 4
+- [x] Screen Wake Lock while the Log Workout panel is open (re-acquired when the tab returns).
 - [ ] Notes: exercise, workout, pinned. S-M / 4
 - [ ] Training calendar (heat-calendar + day view). S-M / 4
 - [ ] Plate calculator and warm-up set calculator. S / 3

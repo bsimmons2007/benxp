@@ -8,7 +8,7 @@ import { TIMED_EXERCISES, ASSISTED_EXERCISES, WEIGHTED_EXERCISES, FIELD_STYLE, p
 import type { SessionEntry } from './workoutSession'
 
 export function ExerciseRow({
-  entry, exercises, index, canRemove, onChange, onRemove,
+  entry, exercises, index, canRemove, onChange, onRemove, onSetLogged,
 }: {
   entry: SessionEntry
   exercises: ExerciseMeta[]
@@ -16,6 +16,7 @@ export function ExerciseRow({
   canRemove: boolean
   onChange: (patch: Partial<SessionEntry>) => void
   onRemove: () => void
+  onSetLogged?: () => void
 }) {
   const isTimed = entry.isTimed || TIMED_EXERCISES.has(entry.liftName)
   const liftingRows = useStore(st => st.rawRows?.liftingRows)
@@ -52,6 +53,7 @@ export function ExerciseRow({
     if (!num(entry.weight) && !num(entry.reps)) return
     const next = [...setLog, { weight: entry.weight, reps: entry.reps }]
     onChange({ setLog: next, sets: String(next.length), lastLogged: `${entry.weight}|${entry.reps}` })
+    onSetLogged?.()
   }
   const bigBox: React.CSSProperties = {
     flex: 1, minWidth: 0, height: 72, border: '2px solid var(--text-primary)', borderRadius: 16,
