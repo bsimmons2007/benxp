@@ -14,7 +14,6 @@ Everything shipped has been cleared from this list (see git history). Effort: S 
 - [ ] **Optional: add secret `FDC_API_KEY`** to the `food-search` edge function (free key at fdc.nal.usda.gov/api-key-signup). Without it USDA search uses the shared DEMO_KEY and can rate-limit.
 - [ ] Phone-check manual fiber/sugar/sodium fields (Add a meal, edit modal), the training-burn line and the on-target day line on /nutrition. The on-target moment is a plain line for now; the design session's A/B/C pick will restyle it.
 - [ ] Nutrition panel leftovers (review/nutrition-2026-12-14): send-notifications repo copy has the weight/zero-protein fix but is NOT redeployed (recap only); on-target XP re-scores past days against current settings (needs per-day target snapshots); Copy day / Log again still earn meal XP (4/day cap; needs a marker column); true custom-food library (saved meals now show up in Find food).
-- [ ] Run `migrations/phase12-workout-sessions.sql` in the Supabase SQL Editor (Ben) so workout sessions start saving.
 - [ ] Phone-check the rest timer, wake lock and PR sound in a real gym session (Log Workout on /lifting).
 - [ ] Phone-check: the Logging for control (Today/Yesterday/date plus meal type chips) on /nutrition, carb and fat bars + fiber/sodium goals (set in Settings > Nutrition), and Copy to today on history day cards.
 - [ ] Phone-check USDA food search (Find food), recipe builder (Add to recipe in Quick add), and the micros line on /nutrition.
