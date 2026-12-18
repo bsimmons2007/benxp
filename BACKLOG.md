@@ -17,6 +17,22 @@ Everything shipped has been cleared from this list (see git history). Effort: S 
 - [ ] Phone-check: the Logging for control (Today/Yesterday/date plus meal type chips) on /nutrition, carb and fat bars + fiber/sodium goals (set in Settings > Nutrition), and Copy to today on history day cards.
 - [ ] Phone-check USDA food search (Find food), recipe builder (Add to recipe in Quick add), and the micros line on /nutrition.
 
+## Nutrition: from the Dec 14 expert panel (reviews in review/nutrition-2026-12-14/)
+- [ ] Edit an estimate's calories/macros in the draft card before logging (today you must log then edit). `QuickFood.tsx`. S / 4
+- [ ] Barcode Scan is hidden on iOS (no BarcodeDetector): show a note and add a JS decoder fallback. `QuickFood.tsx`. M / 4
+- [ ] Per-100 g USDA results: rank generic/restaurant above noisy branded SKUs, dedupe near-duplicates, show a real per-item weight. `food-search`. M / 3
+- [ ] Describe it: sanity-check macros against calories, cache repeat descriptions, show it is an estimate more clearly. `estimate-meal`. S / 3
+- [ ] Rate limits on edge functions are per-instance memory only; move to a table-backed counter if abuse ever shows. S / 2
+- [ ] Fuel ring segment: rename to Meals, make the meal count configurable (2/3/4). `dailyRing.ts`, `DailyRingCard.tsx`. S / 3
+- [ ] Label the daily target 'Training day' / 'Rest day' on the Today card when training-aware is on; show the activity/goal assumption under the target. S / 3
+- [ ] Accessibility: ProgressBar role=progressbar with values, aria-live on search/estimate results, remaining contrast checks (green text on paper). S / 3
+- [ ] Floating + button covers right-edge actions mid-scroll on /nutrition (Estimate, Search, Copy, Save). `BottomNav.tsx`. S / 3
+- [ ] Consistent calorie wording (Calories vs kcal vs cal) across the page. S / 1
+- [ ] Explain on-target day, BMR/TDEE and training-aware in plain words (collapsible 'How is this calculated?'). S / 3
+- [ ] Weekly nutrition report (averages, protein hit rate, top foods) and per-meal micros view: the main remaining gap vs MyFitnessPal. L / 3
+- [ ] Mobile page order: move Today's Meals (proof of logging) above the manual Add form; merge manual entry into Quick add as a third tab. M / 3
+- [ ] Push copy for the nutrition reminders and recap: re-read for jargon and tone. S / 2
+
 ## Small gaps (known, low impact)
 - [x] Nutrition quest "hit your targets" progress ignores the training-aware pref (`nutrition_target_days` in `challengeTemplates.ts` passes no resolver). S / 1
 - [x] On-target nutrition XP (30/day) is not in the weekly recap or edge-function level math (needs weight + profile server-side). S / 1
