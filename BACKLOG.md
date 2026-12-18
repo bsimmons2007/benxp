@@ -37,7 +37,7 @@ Everything shipped has been cleared from this list (see git history). Effort: S 
 ## Lifting: from the Hevy/Strong comparison (review/competitors/REPORT-hevy-strong-vs-youxp.md)
 - [x] Rest timer: sticky bar in Log Workout, auto-starts when a (non-warm-up) set is logged, -15/+15, Skip, 1:00-4:00 default chips (stored on device), sound + haptic at zero, end-timestamp based. Not yet: per-exercise lengths, a push/notification when the phone is locked (a PWA cannot ring in the background), Live Activity.
 - [ ] Workout session record (title, start/end, duration, total volume, notes) linking its set rows. Unlocks calendar, report, notes, per-workout XP. M / 5
-- [ ] Muscle volume stats: sets per muscle per week/month, distribution, last-7-days body view, from the 25-muscle map. M / 5
+- [x] Muscle volume stats: 'Sets per muscle' card on the Strength tab (groups or 25 muscles, week picker, vs last week, 10-20 set ticks). Not yet: month/year ranges, a body-figure view of the week.
 - [ ] Per-set types (warm-up/drop/failure) saved and shown in history; exclude from PR, volume and skill XP. M / 4
 - [ ] More PR types (best weight per rep count, set volume, reps). A live 'NEW PR' pill already showed on the logging hero; it now also plays the PR sound and haptic when the set is logged. S-M / 3
 - [ ] Custom exercises with muscle mapping so they light the Strength Map. S-M / 4

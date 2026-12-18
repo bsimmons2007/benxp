@@ -14,6 +14,7 @@ import { useIsDesktop } from '../hooks/useMediaQuery'
 import { playRankUp } from '../lib/sounds'
 import { loadStrengthData } from '../lib/strengthData'
 import { ChevronIcon } from './ui/Icon'
+import { MuscleVolumeCard } from './MuscleVolumeCard'
 import {
   computeMuscleScores, computeStrengthQuotient, overallRank, detectImbalances,
   MUSCLES, RANKS, IMBALANCE_PAIRS, OPTIONAL_MUSCLES, getRankForScore,
@@ -549,6 +550,8 @@ export function StrengthTab({ triggerLoad }: StrengthTabProps) {
     </>
   )
 
+  const volumeCard = <MuscleVolumeCard activations={activations} />
+
   const sqCard = (
     <Card style={{ marginBottom: 12 }}>
       <SQMedal sq={sq} topRank={topRank} rankedCount={rankedCount} setCount={liftLog.length} />
@@ -587,6 +590,7 @@ export function StrengthTab({ triggerLoad }: StrengthTabProps) {
               {map}
               <MapLegend mode={mode} />
             </Card>
+            {volumeCard}
             {lowerCards}
           </div>
           <div>
@@ -611,6 +615,7 @@ export function StrengthTab({ triggerLoad }: StrengthTabProps) {
         )}
       </Card>
       {sqCard}
+      {volumeCard}
       {weakCard}
       {groupedCard}
       {lowerCards}
