@@ -33,6 +33,24 @@ Everything shipped has been cleared from this list (see git history). Effort: S 
 - [ ] Mobile page order: move Today's Meals (proof of logging) above the manual Add form; merge manual entry into Quick add as a third tab. M / 3
 - [ ] Push copy for the nutrition reminders and recap: re-read for jargon and tone. S / 2
 
+## Lifting: from the Hevy/Strong comparison (review/competitors/REPORT-hevy-strong-vs-youxp.md)
+- [ ] Rest timer (per exercise, auto-start when a set is logged, Notification + Wake Lock, end-timestamp based so it survives sleep). The first-workout guide already claims one exists. M / 5
+- [ ] Workout session record (title, start/end, duration, total volume, notes) linking its set rows. Unlocks calendar, report, notes, per-workout XP. M / 5
+- [ ] Muscle volume stats: sets per muscle per week/month, distribution, last-7-days body view, from the 25-muscle map. M / 5
+- [ ] Per-set types (warm-up/drop/failure) saved and shown in history; exclude from PR, volume and skill XP. M / 4
+- [ ] Live PR banner while logging; more PR types (best weight per rep count, set volume, reps). S-M / 4
+- [ ] Custom exercises with muscle mapping so they light the Strength Map. S-M / 4
+- [ ] Screen Wake Lock while a workout is open. S / 4
+- [ ] Notes: exercise, workout, pinned. S-M / 4
+- [ ] Training calendar (heat-calendar + day view). S-M / 4
+- [ ] Plate calculator and warm-up set calculator. S / 3
+- [ ] Later: supersets, replace/reorder exercise, save workout as template, progression suggestion, CSV import from Strong/Hevy (ask Ben first), progress photos.
+- [ ] Bug: volume chart tooltip hard-codes "lbs" (ignores kg setting). S / 2
+- [ ] Bug: lifting skill XP (`skills.ts`) does not exclude warm-ups. S / 2
+- [ ] Bug: XP is per row, so identical live sets collapse into one row and earn 15 XP while three different weights earn 45. M / 3
+- [ ] Bug: RPE badge in `LiftCard.tsx` uses a hard-coded purple (use a token). S / 1
+- [ ] Cleanup: `rest_secs` and `pr_history.notes` are in the types but unused; Lifts list reads only the last 200 rows. S / 2
+
 ## Small gaps (known, low impact)
 - [x] Nutrition quest "hit your targets" progress ignores the training-aware pref (`nutrition_target_days` in `challengeTemplates.ts` passes no resolver). S / 1
 - [x] On-target nutrition XP (30/day) is not in the weekly recap or edge-function level math (needs weight + profile server-side). S / 1
