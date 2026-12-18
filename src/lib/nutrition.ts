@@ -172,12 +172,33 @@ function localToday(): string {
 
 interface DayMeal { date: string; calories: number; protein_g: number | null }
 
-/** Days with protein at 90%+ of target and calories within 85-115% of target. */
+export interface TargetSnapshot { t: number; p: number }
+const SNAP_KEY = 'nutritionTargetSnapshots'
+
+export function getTargetSnapshots(): Record<string, TargetSnapshot> {
+  const raw = getPref<unknown>(SNAP_KEY, {})
+  return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw as Record<string, TargetSnapshot> : {}
+}
+
+/** Remember what the day's targets were, so changing settings later does not re-score that day. The last value of a day wins. */
+export function recordTargetSnapshot(date: string, t: Pick<CalorieTargets, 'target' | 'proteinTarget'> | null): void {
+  if (!t || t.target <= 0 || t.proteinTarget <= 0) return
+  const cur = getTargetSnapshots()
+  const prev = cur[date]
+  if (prev && prev.t === t.target && prev.p === t.proteinTarget) return
+  const next = { ...cur, [date]: { t: t.target, p: t.proteinTarget } }
+  const keys = Object.keys(next).sort()
+  for (const k of keys.slice(0, Math.max(0, keys.length - 500))) delete next[k]
+  setPref(SNAP_KEY, next)
+}
+
+/** Days with protein at 90%+ of target and calories within 85-115% of target. Days with a saved snapshot are judged by it. */
 export function nutritionTargetDays(
   meals: DayMeal[],
   t: Pick<CalorieTargets, 'target' | 'proteinTarget'> | null,
   targetForDate?: (date: string) => number,
   upTo: string = localToday(),
+  snapshots?: Record<string, TargetSnapshot>,
 ): string[] {
   if (!t || t.target <= 0 || t.proteinTarget <= 0) return []
   const cal = new Map<string, number>()
@@ -189,8 +210,10 @@ export function nutritionTargetDays(
   }
   const out: string[] = []
   for (const [d, c] of cal) {
-    const tgt = targetForDate ? targetForDate(d) : t.target
-    if (tgt > 0 && c >= tgt * 0.85 && c <= tgt * 1.15 && (pro.get(d) ?? 0) >= t.proteinTarget * 0.9) out.push(d)
+    const snap = snapshots?.[d]
+    const tgt = snap ? snap.t : targetForDate ? targetForDate(d) : t.target
+    const pt = snap ? snap.p : t.proteinTarget
+    if (tgt > 0 && c >= tgt * 0.85 && c <= tgt * 1.15 && (pro.get(d) ?? 0) >= pt * 0.9) out.push(d)
   }
   return out.sort()
 }

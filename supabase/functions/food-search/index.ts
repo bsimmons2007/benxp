@@ -46,7 +46,7 @@ Deno.serve(async (req) => {
 
   const key = Deno.env.get('FDC_API_KEY') || 'DEMO_KEY'
   const url = 'https://api.nal.usda.gov/fdc/v1/foods/search?' + new URLSearchParams({
-    query: q, pageSize: '12', api_key: key,
+    query: q, pageSize: '30', api_key: key,
     dataType: 'Branded,Foundation,SR Legacy',
   })
   const res = await fetch(url)
@@ -54,8 +54,21 @@ Deno.serve(async (req) => {
   if (!res.ok) return json({ error: 'upstream', status: res.status }, 502)
   const data = await res.json()
 
+  // Rank: when the query does not name a brand, generic foods (Foundation, SR Legacy) come before packaged products;
+  // then drop near-duplicates (same name and calories).
+  const foods = (data?.foods ?? []) as Food[]
+  const ql = q.toLowerCase()
+  const brandNamed = foods.some(f => {
+    const b = (f.brandName || f.brandOwner || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 2)
+    return b.some(w => ql.includes(w))
+  })
+  const ranked = foods
+    .map((f, i) => ({ f, score: i - (!brandNamed && f.dataType !== 'Branded' ? 100 : 0) }))
+    .sort((a, b) => a.score - b.score)
+    .map(x => x.f)
+  const seen = new Set<string>()
   const out: Record<string, unknown>[] = []
-  for (const f of (data?.foods ?? []) as Food[]) {
+  for (const f of ranked) {
     const val = (id: number) => (f.foodNutrients ?? []).find(n => n.nutrientId === id)?.value
     const kcal = val(1008)
     if (!kcal) continue
@@ -65,6 +78,9 @@ Deno.serve(async (req) => {
     const factor = grams ? grams / 100 : 1
     const per = (id: number) => (val(id) ?? 0) * factor
     const brand = (f.brandName || f.brandOwner || '').trim()
+    const dupKey = `${(f.description ?? '').toLowerCase().trim()}|${Math.round(kcal * factor)}`
+    if (seen.has(dupKey)) continue
+    seen.add(dupKey)
     const base = title((f.description ?? '').trim()) || 'Food'
     const serving = grams
       ? (f.householdServingFullText?.trim() || `${Math.round(grams)} g`)

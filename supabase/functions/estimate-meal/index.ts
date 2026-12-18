@@ -25,6 +25,9 @@ async function guard(req: Request, limitPerHour: number): Promise<Response | nul
   return null
 }
 
+// Repeat descriptions are answered from memory for an hour (per instance, best effort).
+const cache = new Map<string, { at: number; body: unknown }>()
+
 const SYSTEM = `You estimate nutrition for one meal described in plain words. Reply with ONLY a JSON object:
 {"name": string (short, title case), "calories": integer, "protein_g": integer, "carbs_g": integer, "fat_g": integer, "fiber_g": integer, "sugar_g": integer, "sodium_mg": integer, "confidence": "high"|"medium"|"low"}
 Rules: use published menu values for chain restaurants when you know them; assume one standard serving unless a size or count is given; sum all items in the description; never refuse, give your best estimate.`
@@ -40,6 +43,10 @@ Deno.serve(async (req) => {
   let text = ''
   try { text = String((await req.json())?.text ?? '').trim() } catch { return json({ error: 'bad_request' }, 400) }
   if (text.length < 2 || text.length > 300) return json({ error: 'bad_text' }, 400)
+
+  const cacheKey = text.toLowerCase().replace(/\s+/g, ' ')
+  const hit = cache.get(cacheKey)
+  if (hit && Date.now() - hit.at < 3_600_000) return json(hit.body)
 
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
@@ -63,11 +70,20 @@ Deno.serve(async (req) => {
     const int = (v: unknown) => Math.max(0, Math.round(Number(v) || 0))
     const calories = int(o.calories)
     if (!calories || calories > 5000) return json({ error: 'implausible' }, 502)
-    return json({
+    const protein_g = int(o.protein_g), carbs_g = int(o.carbs_g), fat_g = int(o.fat_g)
+    let confidence = ['high', 'medium', 'low'].includes(o.confidence) ? o.confidence : 'medium'
+    let kcal = calories
+    // Sanity check: calories should roughly equal 4 x protein + 4 x carbs + 9 x fat. When they disagree a lot, trust the macros and say so.
+    const fromMacros = protein_g * 4 + carbs_g * 4 + fat_g * 9
+    if (fromMacros > 0 && Math.abs(fromMacros - calories) / calories > 0.3) { kcal = fromMacros; confidence = 'low' }
+    const body = {
       name: String(o.name ?? text).slice(0, 60),
-      calories, protein_g: int(o.protein_g), carbs_g: int(o.carbs_g), fat_g: int(o.fat_g),
-      fiber_g: int(o.fiber_g), sugar_g: int(o.sugar_g), sodium_mg: int(o.sodium_mg),
-      confidence: ['high', 'medium', 'low'].includes(o.confidence) ? o.confidence : 'medium',
-    })
+      calories: kcal, protein_g, carbs_g, fat_g,
+      fiber_g: Math.min(int(o.fiber_g), carbs_g), sugar_g: Math.min(int(o.sugar_g), carbs_g), sodium_mg: int(o.sodium_mg),
+      confidence,
+    }
+    cache.set(cacheKey, { at: Date.now(), body })
+    if (cache.size > 200) cache.delete(cache.keys().next().value as string)
+    return json(body)
   } catch { return json({ error: 'parse', stop: data?.stop_reason ?? null }, 502) }
 })

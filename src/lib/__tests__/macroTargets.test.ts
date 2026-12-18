@@ -46,3 +46,13 @@ describe('trust fixes', () => {
     expect(nutritionTargetDays([{ date: '2026-12-14', calories: 0, protein_g: 150 }], { target: 1, proteinTarget: 1 }, undefined, '2026-12-20')).toEqual([])
   })
 })
+
+describe('target snapshots', () => {
+  it('judges a day by its saved targets instead of current settings', async () => {
+    const { nutritionTargetDays } = await import('../nutrition')
+    const meals = [{ date: '2026-12-14', calories: 2000, protein_g: 150 }]
+    const now = { target: 3000, proteinTarget: 200 }
+    expect(nutritionTargetDays(meals, now, undefined, '2026-12-17')).toEqual([])
+    expect(nutritionTargetDays(meals, now, undefined, '2026-12-17', { '2026-12-14': { t: 2000, p: 150 } })).toEqual(['2026-12-14'])
+  })
+})

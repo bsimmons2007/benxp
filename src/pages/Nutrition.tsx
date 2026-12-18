@@ -28,7 +28,7 @@ import { setLastUsed } from '../lib/lastUsed'
 import { playXPGain } from '../lib/sounds'
 import { XP_RATES } from '../lib/xp'
 import {
-  getNutritionProfile, setNutritionProfile, computeTargets, getTrainingAware, adjustTargetForDay, workoutDates, retarget, nutritionTargetDays, NUTRITION_TARGET_DAY_XP,
+  getNutritionProfile, setNutritionProfile, computeTargets, getTrainingAware, adjustTargetForDay, workoutDates, retarget, nutritionTargetDays, recordTargetSnapshot, NUTRITION_TARGET_DAY_XP,
   type GoalMode, type CalorieTargets,
 } from '../lib/nutrition'
 import { useStore } from '../store/useStore'
@@ -133,6 +133,7 @@ export function Nutrition() {
 
   const todayMeals = useMemo(() => allMeals.filter(m => m.date === todayStr), [allMeals, todayStr])
   const caloriesToday = useMemo(() => todayMeals.reduce((s, m) => s + n(m.calories), 0), [todayMeals])
+  useEffect(() => { recordTargetSnapshot(todayStr, targets) }, [targets, todayStr])
   const onTargetToday = useMemo(() => !!targets && nutritionTargetDays(todayMeals, targets).includes(todayStr), [targets, todayMeals, todayStr])
   const burnToday = useMemo(() => burnOn(rawRows, todayStr, stats.latestWeight), [rawRows, todayStr, stats.latestWeight])
   const carbsToday = useMemo(() => todayMeals.reduce((s, m) => s + n(m.carbs_g), 0), [todayMeals])
