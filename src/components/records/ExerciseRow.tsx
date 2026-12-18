@@ -1,5 +1,6 @@
-import { CloseIcon } from '../ui/Icon'
-import { getWeightUnit, weightInputValue } from '../../lib/units'
+import { useState } from 'react'
+import { CloseIcon, ChevronIcon } from '../ui/Icon'
+import { getWeightUnit, weightInputValue, toDisplayWeight } from '../../lib/units'
 import { useStore } from '../../store/useStore'
 import { ExercisePicker } from './ExercisePicker'
 import type { ExerciseMeta } from './ExercisePicker'
@@ -7,9 +8,12 @@ import { Chip } from '../logs/LogHero'
 import { TIMED_EXERCISES, ASSISTED_EXERCISES, WEIGHTED_EXERCISES, FIELD_STYLE, parseDuration, fmtDuration } from './workoutSession'
 import type { SessionEntry, SetKind } from './workoutSession'
 import { SET_KIND_LABEL } from './workoutSession'
+import { platesFor, warmupSets } from '../../lib/plates'
+import { getExerciseNote, setExerciseNote } from '../../lib/exerciseNotes'
+import { suggestNext } from '../../lib/progression'
 
 export function ExerciseRow({
-  entry, exercises, index, canRemove, onChange, onRemove, onSetLogged,
+  entry, exercises, index, canRemove, onChange, onRemove, onSetLogged, onMove,
 }: {
   entry: SessionEntry
   exercises: ExerciseMeta[]
@@ -18,6 +22,7 @@ export function ExerciseRow({
   onChange: (patch: Partial<SessionEntry>) => void
   onRemove: () => void
   onSetLogged?: (kind?: SetKind) => void
+  onMove?: (dir: -1 | 1) => void
 }) {
   const isTimed = entry.isTimed || TIMED_EXERCISES.has(entry.liftName)
   const liftingRows = useStore(st => st.rawRows?.liftingRows)
@@ -37,6 +42,7 @@ export function ExerciseRow({
   const assisted = ASSISTED_EXERCISES.has(entry.liftName)
   const weightedBW = WEIGHTED_EXERCISES.has(entry.liftName)
   const live = !!entry.liftName && !isTimed && !entry.isBodyweight
+  const live0 = live && !assisted && !weightedBW
   const setLog = entry.setLog ?? []
   const lastSet = setLog[setLog.length - 1]
   const lastFromHistory = prefillFromLast(entry.liftName)
@@ -46,6 +52,12 @@ export function ExerciseRow({
   const unit = getWeightUnit()
   const step = unit === 'kg' ? 2.5 : 5
   const unitWord = unit === 'kg' ? 'kilograms' : 'pounds'
+  const [calcOpen, setCalcOpen] = useState(false)
+  const suggestion = entry.liftName && live0 ? suggestNext(liftingRows ?? [], entry.liftName, unit === 'kg' ? 5.51 : 5) : null
+  const [noteEdit, setNoteEdit] = useState(false)
+  const [noteText, setNoteText] = useState('')
+  const [noteTick, setNoteTick] = useState(0)
+  const pinned = entry.liftName ? (noteTick >= 0 ? getExerciseNote(entry.liftName) : '') : ''
   const sameAsLast = () => {
     const src = lastSet ?? { weight: lastFromHistory.weight ?? '', reps: lastFromHistory.reps ?? '' }
     onChange({ weight: src.weight, reps: src.reps })
@@ -91,9 +103,28 @@ export function ExerciseRow({
           >
             {isTimed ? 'TIMED' : 'REPS'}
           </button>
+          {onMove && (
+            <>
+              {index > 0 && (
+                <button type="button" aria-pressed={!!entry.superset} onClick={() => onChange({ superset: !entry.superset })}
+                  style={{ minHeight: 44, padding: '0 8px', background: 'none', border: 0, fontSize: 11, fontWeight: 700, cursor: 'pointer', color: entry.superset ? 'var(--accent)' : 'var(--text-muted)' }}>
+                  {entry.superset ? 'SUPERSET' : 'LINK'}
+                </button>
+              )}
+              <button type="button" aria-label="Move exercise up" disabled={index === 0} onClick={() => onMove(-1)}
+                style={{ width: 44, height: 44, background: 'none', border: 0, cursor: 'pointer', opacity: index === 0 ? 0.3 : 1 }}>
+                <span style={{ display: 'inline-block', transform: 'rotate(180deg)' }}><ChevronIcon size={16} color="var(--text-secondary)" /></span>
+              </button>
+              <button type="button" aria-label="Move exercise down" onClick={() => onMove(1)}
+                style={{ width: 44, height: 44, background: 'none', border: 0, cursor: 'pointer' }}>
+                <ChevronIcon size={16} color="var(--text-secondary)" />
+              </button>
+            </>
+          )}
           {canRemove && (
             <button
               type="button"
+              aria-label="Remove exercise"
               onClick={onRemove}
               style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 16, lineHeight: 1, padding: 2 }}
             >
@@ -111,6 +142,38 @@ export function ExerciseRow({
           onChange({ liftName: name, isBodyweight: bw, isTimed: TIMED_EXERCISES.has(name), ...(bw || name === entry.liftName ? {} : prefillFromLast(name)) })
         }}
       />
+
+      {!!entry.liftName && (
+        <div style={{ marginTop: 6 }}>
+          {noteEdit ? (
+            <div style={{ display: 'grid', gap: 6 }}>
+              <textarea value={noteText} maxLength={300} rows={2} aria-label={`Pinned note for ${entry.liftName}`} onChange={e => setNoteText(e.target.value)}
+                placeholder="Cue, seat height, grip width..."
+                style={{ width: '100%', fontSize: 14, padding: 8, borderRadius: 10, border: '1px solid var(--border-default)', background: 'var(--input-bg)', color: 'var(--text-primary)' }} />
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" onClick={() => { setExerciseNote(entry.liftName, noteText); setNoteTick(t => t + 1); setNoteEdit(false) }}
+                  style={{ minHeight: 44, padding: '0 16px', borderRadius: 22, fontWeight: 700, fontSize: 13, background: 'var(--accent)', color: 'var(--color-ink)', border: 0, cursor: 'pointer' }}>Save note</button>
+                <button type="button" onClick={() => setNoteEdit(false)}
+                  style={{ minHeight: 44, padding: '0 16px', borderRadius: 22, fontWeight: 600, fontSize: 13, background: 'transparent', color: 'var(--text-secondary)', border: '1px solid var(--border-default)', cursor: 'pointer' }}>Cancel</button>
+              </div>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+              {pinned && <p style={{ flex: 1, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.4, whiteSpace: 'pre-wrap' }}>{pinned}</p>}
+              <button type="button" onClick={() => { setNoteText(pinned); setNoteEdit(true) }}
+                style={{ minHeight: 44, padding: 0, marginLeft: pinned ? 0 : undefined, background: 'none', border: 0, color: 'var(--accent)', fontSize: 12, fontWeight: 700, cursor: 'pointer', flexShrink: 0 }}>
+                {pinned ? 'Edit note' : 'Pin a note'}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {live && suggestion && setLog.length === 0 && (
+        <p className="font-mono" style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 6 }}>
+          Last time {toDisplayWeight(suggestion.lastWeight)} x {suggestion.lastReps}. Try {Math.round(toDisplayWeight(suggestion.nextWeight) * 10) / 10} x {suggestion.nextReps}{suggestion.why === 'add_rep' ? ' (one more rep)' : ' (add weight)'}.
+        </p>
+      )}
 
       {live && (
         <div>
@@ -138,6 +201,47 @@ export function ExerciseRow({
               <Chip active color="var(--accent)" onClick={sameAsLast}>Same as last</Chip>
             )}
           </div>
+          {!assisted && !weightedBW && (
+            <div style={{ marginTop: 6 }}>
+              <button type="button" aria-expanded={calcOpen} onClick={() => setCalcOpen(o => !o)}
+                style={{ minHeight: 44, padding: 0, background: 'none', border: 0, color: 'var(--accent)', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>
+                {calcOpen ? 'Hide plates and warm-up' : 'Plates and warm-up'}
+              </button>
+              {calcOpen && (() => {
+                const target = num(entry.weight)
+                const pl = platesFor(target, unit)
+                const ramp = warmupSets(target, unit)
+                return (
+                  <div style={{ background: 'var(--surface-1)', border: '1px solid var(--border-default)', borderRadius: 14, padding: 12, display: 'grid', gap: 8 }}>
+                    {target > 0 ? (
+                      <>
+                        <p className="font-mono" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                          {target} {unit}: bar {pl.bar} {unit}, each side {pl.perSide.length ? pl.perSide.join(' + ') : 'nothing'}
+                          {pl.short > 0 ? ` (${pl.short} ${unit} short of your number)` : ''}
+                        </p>
+                        {ramp.length > 0 ? (
+                          <>
+                            <p className="font-mono" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                              Warm-up: {ramp.map(s => `${s.weight} x ${s.reps}`).join(', ')}
+                            </p>
+                            <button type="button"
+                              onClick={() => { const add = ramp.map(s => ({ weight: String(s.weight), reps: String(s.reps), kind: 'warmup' as SetKind })); const next = [...add, ...setLog]; onChange({ setLog: next, sets: String(next.length) }); setCalcOpen(false) }}
+                              style={{ minHeight: 44, borderRadius: 22, fontWeight: 700, fontSize: 13, background: 'transparent', color: 'var(--text-primary)', border: '1.5px solid var(--text-primary)', cursor: 'pointer' }}>
+                              Add these warm-up sets
+                            </button>
+                          </>
+                        ) : (
+                          <p style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>Too light to need a warm-up ramp.</p>
+                        )}
+                      </>
+                    ) : (
+                      <p style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>Enter a working weight first.</p>
+                    )}
+                  </div>
+                )
+              })()}
+            </div>
+          )}
           <div role="group" aria-label="Type of the next set" style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
             {(['warmup', 'dropset', 'failure'] as SetKind[]).map(k => {
               const on = entry.nextKind === k

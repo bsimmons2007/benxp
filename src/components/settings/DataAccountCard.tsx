@@ -91,6 +91,10 @@ async function handleDeleteAccount() {
   }
 
   // Best effort: remove the stored profile picture (files live under <user id>/avatar.<ext>)
+  try {
+    const { data: ph } = await supabase.from('progress_photos').select('path').eq('user_id', user.id)
+    if (ph?.length) await supabase.storage.from('progress-photos').remove(ph.map(x => x.path))
+  } catch { /* table may not exist */ }
   try { await supabase.storage.from('avatars').remove(['jpg', 'png', 'webp'].map(e => `${user.id}/avatar.${e}`)) } catch { /* bucket policy may refuse; the account delete still proceeds */ }
 
   // Deletes the auth user itself; every table cascades (migrations/phase15-account-delete-cascade.sql)

@@ -38,19 +38,9 @@ Everything shipped has been cleared from this list (see git history). Effort: S 
 - [x] Rest timer: sticky bar in Log Workout, auto-starts when a (non-warm-up) set is logged, -15/+15, Skip, 1:00-4:00 default chips (stored on device), sound + haptic at zero, end-timestamp based. Not yet: per-exercise lengths, a push/notification when the phone is locked (a PWA cannot ring in the background), Live Activity.
 - [x] Workout session record: name + notes fields in Log Workout, saved with duration, sets and volume in new `workout_sessions` table (needs `migrations/phase12-workout-sessions.sql` pasted into Supabase); 'Recent workouts' card on /lifting with editable notes. Not yet: show a session's exercises when tapped, per-workout XP, edit title, tie it to the calendar/report.
 - [x] Muscle volume stats: 'Sets per muscle' card on the Strength tab (groups or 25 muscles, week picker, vs last week, 10-20 set ticks). Not yet: month/year ranges, a body-figure view of the week.
-- [ ] Per-set types (warm-up/drop/failure) saved and shown in history; exclude from PR, volume and skill XP. M / 4
-- [ ] More PR types (best weight per rep count, set volume, reps). A live 'NEW PR' pill already showed on the logging hero; it now also plays the PR sound and haptic when the set is logged. S-M / 3
-- [ ] Custom exercises with muscle mapping so they light the Strength Map. S-M / 4
 - [x] Screen Wake Lock while the Log Workout panel is open (re-acquired when the tab returns).
-- [ ] Notes: exercise-level and pinned notes (workout-level notes done with the session record). S-M / 3
-- [ ] Training calendar (heat-calendar + day view). S-M / 4
-- [ ] Plate calculator and warm-up set calculator. S / 3
-- [ ] Later: supersets, replace/reorder exercise, save workout as template, progression suggestion, progress photos. Dropped (Ben, Dec 17): CSV import (no history elsewhere) and any social sharing. Supersets: not used today but wanted as an option. Ben logs live in the gym, so rest timer, wake lock and live PR banner rank first.
-- [ ] Bug: volume chart tooltip hard-codes "lbs" (ignores kg setting). S / 2
-- [ ] Bug: lifting skill XP (`skills.ts`) does not exclude warm-ups. S / 2
-- [ ] Bug: XP is per row, so identical live sets collapse into one row and earn 15 XP while three different weights earn 45. M / 3
-- [ ] Bug: RPE badge in `LiftCard.tsx` uses a hard-coded purple (use a token). S / 1
-- [ ] Cleanup: `rest_secs` and `pr_history.notes` are in the types but unused; Lifts list reads only the last 200 rows. S / 2
+
+- [ ] Progress photos: code is pushed but `migrations/phase13-progress-photos.sql` is NOT applied (auto mode blocked the Supabase call). Run it, or tell me to retry.
 
 ## Small gaps (known, low impact)
 - [x] Nutrition quest "hit your targets" progress ignores the training-aware pref (`nutrition_target_days` in `challengeTemplates.ts` passes no resolver). S / 1

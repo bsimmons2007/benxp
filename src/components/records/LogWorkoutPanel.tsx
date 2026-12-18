@@ -134,6 +134,14 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
   }, [])
 
   function addEntry() { setEntries(e => [...e, newEntry()]) }
+  function moveEntry(uid: string, dir: -1 | 1) {
+    setEntries(list => {
+      const i = list.findIndex(x => x.uid === uid), j = i + dir
+      if (i < 0 || j < 0 || j >= list.length) return list
+      const next = [...list]; [next[i], next[j]] = [next[j], next[i]]
+      return next.map((x, k) => k === 0 && x.superset ? { ...x, superset: false } : x)
+    })
+  }
   function removeEntry(uid: string) { setEntries(e => e.filter(x => x.uid !== uid)) }
   function updateEntry(uid: string, patch: Partial<SessionEntry>) {
     setEntries(e => e.map(x => x.uid === uid ? { ...x, ...patch } : x))
@@ -531,7 +539,8 @@ export function LogWorkoutPanel({ onLogged, exercises, prs, openSignal }: LogWor
                   canRemove={entries.length > 1}
                   onChange={patch => updateEntry(entry.uid, patch)}
                   onRemove={() => removeEntry(entry.uid)}
-                  onSetLogged={kind => { if (!entry.warmup && kind !== 'warmup') { const t = getRestSecs(); setRest({ endAt: Date.now() + t * 1000, total: t }) } }}
+                  onMove={entries.length > 1 ? dir => moveEntry(entry.uid, dir) : undefined}
+                  onSetLogged={kind => { if (!entry.warmup && kind !== 'warmup' && !entries[i + 1]?.superset) { const t = getRestSecs(); setRest({ endAt: Date.now() + t * 1000, total: t }) } }}
                 />
               ))}
             </div>

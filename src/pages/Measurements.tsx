@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form'
 import { TopBar } from '../components/layout/TopBar'
 import { DesktopLogHeader, LogColumns } from '../components/logs/desktopLog'
 import { PageWrapper } from '../components/layout/PageWrapper'
+import { ProgressPhotos } from '../components/ProgressPhotos'
 import { Card } from '../components/ui/Card'
 import { LedgerCard, BigStat, LedgerList, LedgerRow, MONO_LABEL } from '../components/sports/ledgerKit'
 import { Pill } from '../components/stats-pages/ledger'
@@ -406,6 +407,8 @@ export function Measurements() {
 
           </>}
         />
+
+        <div style={{ marginTop: 12 }}><ProgressPhotos /></div>
 
         {toast && <Toast message={toast} onUndo={toastUndo} onDone={() => { setToast(''); setToastUndo(undefined) }} />}
       </PageWrapper>

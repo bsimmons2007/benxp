@@ -124,6 +124,7 @@ export interface SessionEntry {
   warmup?:      boolean   // warm-up work: saved as set_type 'warmup', earns no XP, never a PR
   setType?:     'dropset' | 'failure'   // optional working-set flavour, saved as set_type
   setLog?:      { weight: string; reps: string; kind?: SetKind }[]   // UI-only live sets; grouped into rows on save
+  superset?:    boolean   // grouped with the exercise above: no rest timer between them
   nextKind?:    SetKind   // type applied to the next live set that gets logged
   lastLogged?:  string   // 'weight|reps' of the last set tapped in; anything different in the boxes is a pending set
 }

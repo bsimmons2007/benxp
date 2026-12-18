@@ -17,6 +17,7 @@ import { customExerciseMetas } from '../lib/customExercises'
 import { fetchAll } from '../lib/fetchAll'
 import { LogWorkoutPanel } from '../components/records/LogWorkoutPanel'
 import { RecentWorkouts } from '../components/records/RecentWorkouts'
+import { TrainingCalendar } from '../components/records/TrainingCalendar'
 import { LiftCard } from '../components/records/LiftCard'
 import { DesktopLogHeader, PhoneOnly, LogColumns } from '../components/logs/desktopLog'
 import { today } from '../lib/utils'
@@ -132,6 +133,7 @@ export function Records() {
           <LogColumns
             side={<LogWorkoutPanel onLogged={load} exercises={exercises} prs={prs} openSignal={openSignal} />}
             main={<>
+          <TrainingCalendar />
           <RecentWorkouts reloadKey={allLoggedLifts.length} />
           {allLoggedLifts.length > 0 && (
             <>
